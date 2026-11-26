@@ -187,6 +187,52 @@ aside{position:sticky;top:20px;display:flex;flex-direction:column;gap:16px}
   .fab.hide{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* ---------- زر الإضافة + السلة + الطلب + التتبع ---------- */
+.add-btn{border:0;background:var(--ink);color:#fff;font-weight:600;font-size:13px;padding:7px 14px;border-radius:11px;cursor:pointer;transition:opacity .2s}
+.add-btn:hover{opacity:.9}
+.thumb>img{width:100%;height:100%;object-fit:cover}
+.cart-bar{position:fixed;left:16px;right:16px;bottom:16px;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:12px;height:58px;padding:0 12px 0 18px;border-radius:16px;background:var(--ink);color:#fff;box-shadow:0 12px 30px -10px rgba(46,27,22,.5)}
+.cart-bar[hidden]{display:none}
+.cart-bar-info{font-size:14px;font-weight:600}
+.cart-bar-count{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#fff;color:var(--ink);font-size:12px;font-weight:700}
+.cart-bar .btn-dark{background:#fff;color:var(--ink);width:auto;flex:0 0 auto;height:42px;padding:0 16px}
+.modal{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center;background:rgba(46,27,22,.45)}
+.modal.open{display:flex}
+.modal-card{width:100%;max-width:460px;max-height:92vh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;padding:18px 18px 24px;box-shadow:0 -8px 40px rgba(46,27,22,.25)}
+@media (min-width:640px){.modal{align-items:center}.modal-card{border-radius:22px}}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.modal-head h2{font-size:18px}
+.modal-close{border:0;background:var(--soft);width:34px;height:34px;border-radius:10px;font-size:16px;cursor:pointer}
+#cartItems{display:grid;gap:8px;margin-bottom:12px}
+.cart-line{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:12px;padding:8px 12px;font-size:13px}
+.cart-name{flex:1;font-weight:600}
+.cart-ctrl{display:flex;align-items:center;gap:8px}
+.cart-ctrl button{width:26px;height:26px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:15px;cursor:pointer}
+.cart-ctrl b{min-width:16px;text-align:center}
+.cart-total{font-weight:700;white-space:nowrap}
+.cart-sum{display:flex;justify-content:space-between;padding:10px 4px 0;font-weight:700;margin-top:4px;border-top:1px dashed var(--line)}
+.cart-empty{font-size:13px;color:var(--muted);text-align:center;padding:16px 0}
+.checkout{margin-top:6px}
+.checkout select{width:100%;height:50px;border-radius:14px;border:1px solid var(--line);background:#fff;padding:0 14px;font:inherit}
+.order-done{text-align:center;padding:8px 0}
+.order-done-num{font-weight:700;margin-bottom:6px}
+.order-done-num b{direction:ltr;font-size:20px;color:var(--ok)}
+.order-done-status{display:inline-block;margin-bottom:14px;padding:6px 14px;border-radius:999px;background:var(--ok-soft);color:#3f6b4e;font-weight:600}
+.notice{display:none;margin-top:10px;padding:10px 14px;border-radius:12px;font-size:13px;text-align:center}
+.notice.show{display:block}
+.notice.error{background:#F6E3E1;color:var(--danger)}
+.notice.success{background:var(--ok-soft);color:#3f6b4e}
+.track-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px;margin-top:24px;box-shadow:var(--shadow)}
+.track-card h2{font-size:18px;margin-bottom:12px}
+.track-row{display:flex;gap:8px;flex-wrap:wrap}
+.track-row input{flex:1;min-width:120px;height:48px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:0 12px;font:inherit}
+.track-status{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--soft);font-weight:600;text-align:center}
+.mini-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(10px);z-index:80;background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:90vw;text-align:center}
+.mini-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+body{padding-bottom:0}
+@media (max-width:640px){body{padding-bottom:84px}}
+body:has(.cart-bar:not([hidden])) .fab{bottom:84px}
 </style>
 </head>
 <body>
@@ -280,7 +326,7 @@ aside{position:sticky;top:20px;display:flex;flex-direction:column;gap:16px}
         <div class="success" role="status" aria-live="polite">
           <div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
           <h3>وصلتنا فاتورتك 🎉</h3>
-          <p>بتنضاف النقاط لرصيدك بعد التحقق.</p>
+          <p>طلبك <b>قيد المراجعة</b> الآن، وستُضاف النقاط بعد تحقّق الفريق.</p>
           <div class="receipt">
             <div><span>الجوال</span><b id="rPhone">—</b></div>
             <div><span>رقم الفاتورة</span><b id="rInvoice">—</b></div>
@@ -294,6 +340,47 @@ aside{position:sticky;top:20px;display:flex;flex-direction:column;gap:16px}
   <p class="foot">الأسعار بالريال السعودي وتشمل ضريبة القيمة المضافة · السعرات الحرارية تقريبية</p>
 </div>
 
+<!-- شريط السلة السفلي -->
+<div class="cart-bar" id="cartBar" hidden>
+  <div class="cart-bar-info"><span class="cart-bar-count" id="cartBarCount">0</span> عناصر · <b id="cartBarTotal">0 ر.س</b></div>
+  <button class="btn btn-dark" id="cartBarOpen" type="button">عرض السلة</button>
+</div>
+
+<!-- نافذة السلة + إتمام الطلب -->
+<div class="modal" id="cartModal" role="dialog" aria-modal="true" aria-label="السلة">
+  <div class="modal-card">
+    <div class="modal-head"><h2>سلتك</h2><button class="modal-close" id="cartClose" type="button" aria-label="إغلاق">✕</button></div>
+    <div id="cartItems"></div>
+    <div class="checkout" id="checkoutBox">
+      <div class="field"><label for="oName">اسمك</label><input id="oName" placeholder="مستخدم"></div>
+      <div class="field"><label for="oPhone">رقم الجوال</label><input id="oPhone" type="tel" inputmode="numeric" placeholder="05XXXXXXXX" maxlength="14"></div>
+      <div class="field"><label for="oType">نوع الطلب</label>
+        <select id="oType"><option value="delivery">توصيل</option><option value="pickup">استلام من المحل</option></select>
+      </div>
+      <div class="field" id="oAddressField"><label for="oAddress">عنوان التوصيل</label><input id="oAddress" placeholder="الحي، الشارع، رقم المبنى…"></div>
+      <div class="field"><label for="oNotes">ملاحظات (اختياري)</label><input id="oNotes" placeholder="بدون سكر، حساسية…"></div>
+      <button class="btn btn-dark" id="orderSubmit" type="button">تأكيد الطلب</button>
+      <div class="notice" id="orderNotice"></div>
+    </div>
+    <div class="order-done" id="orderDone" hidden>
+      <div class="order-done-num">✅ تم إنشاء طلبك — رقم الطلب: <b id="orderDoneNum">—</b></div>
+      <div class="order-done-status" id="orderDoneStatus">قيد التحضير</div>
+      <button class="link-btn" id="orderAgain" type="button">طلب جديد</button>
+    </div>
+  </div>
+</div>
+
+<!-- تتبع طلب سابق -->
+<section class="track-card" id="trackCard">
+  <h2>تتبع طلبك</h2>
+  <div class="track-row">
+    <input id="trackNum" inputmode="numeric" placeholder="رقم الطلب">
+    <input id="trackPhone" type="tel" inputmode="numeric" placeholder="الجوال">
+    <button class="btn btn-dark" id="trackBtn" type="button">تتبع</button>
+  </div>
+  <div class="track-status" id="trackStatus" hidden></div>
+</section>
+
 <a class="fab" href="#loyalty" id="fab">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>
   أضف نقاط فاتورتك
@@ -306,12 +393,12 @@ const CONFIG = {
   PAGE_URL: '',
   // رابط API خارجي بديل لاستقبال بيانات الولاء (POST JSON). فارغ = استخدام Supabase أدناه.
   LOYALTY_ENDPOINT: '',
-  // اضبط هذين لتفعيل استقبال طلبات الولاء الحقيقية (PATCH 0014):
-  //   SUPABASE_URL      = https://YOUR-PROJECT.supabase.co
-  //   SUPABASE_ANON_KEY = المفتاح العام (anon) من Project Settings ← API
-  // عند ضبطهما تُرسل المطالبة إلى دالة submit_loyalty_claim ويستلمها الأدمن من لوحة الإدارة.
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: '',
+  // اضبط هذين لتفعيل الطلب الحقيقي ومطالبات الولاء (PATCH 0014):
+  //   SUPABASE_URL      = نفس VITE_SUPABASE_URL
+  //   SUPABASE_ANON_KEY = نفس VITE_SUPABASE_PUBLISHABLE_KEY (المفتاح العام sb_publishable_)
+  // عند ضبطهما تُرسل المطالبة إلى submit_loyalty_claim ويستلمها الأدمن من لوحة الإدارة.
+  SUPABASE_URL: 'https://ryoywerxnzdvgijqhyrc.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_oNckOjf0CuR6zA9i5OSzPg_5dJkfvlx',
   BRANCH: 'فرع التجربة',
   POINTS_PER_SAR: 1,
   CURRENCY: 'ر.س'
@@ -333,34 +420,48 @@ const ICONS = {
   bakery:'<circle cx="12" cy="12" r="8"/><circle cx="9" cy="10" r=".9" fill="currentColor"/><circle cx="14" cy="8.8" r=".9" fill="currentColor"/><circle cx="14.6" cy="14" r=".9" fill="currentColor"/><circle cx="9.6" cy="15" r=".9" fill="currentColor"/>'
 };
 
-/* ============ بيانات المنيو (عدّلها بحرية) ============ */
-const CATEGORIES = [
+/* ============ بيانات المنيو ============
+ * الوضع التلقائي: إذا ضُبط SUPABASE_URL/ANON_KEY تُقرأ المنتجات الحقيقية من menu (list_menu)
+ * وتظهر تعديلات لوحة الإدارة مباشرة. وإلا تُستخدم القائمة الثابتة أدناه كعرض تجريبي.
+ * منتج ثابت: { cat:'hot', name:'الاسم', desc:'الوصف', price:19, tag:'جديد', isNew:true }
+ */
+let CATS = [
   {id:'hot',     name:'قهوة ساخنة',   tint:'#F1E5D8'},
   {id:'cold',    name:'قهوة باردة',   tint:'#E3F0F7'},
   {id:'other',   name:'مشروبات أخرى', tint:'#E8F0E3'},
   {id:'dessert', name:'حلويات',       tint:'#F5E6E2'},
   {id:'bakery',  name:'مخبوزات',      tint:'#F3EADB'}
 ];
-/* ============ بيانات المنيو ============
- * أضف منتجاتك الحقيقية هنا. كل منتج:
- *   { cat:'hot', name:'الاسم', desc:'الوصف', price:19, kcal:210, tag:'جديد', isNew:true }
- * cat يجب أن يكون أحد معرّفات CATEGORIES بالأسفل (hot/cold/other/dessert/bakery).
- * tag و isNew و kcal اختيارية.
- */
-const ITEMS = [
-  // أضف منتجاتك هنا…
+let ITEMS = [
+  // أضف منتجاتك الثابتة هنا (تُستخدم فقط إذا لم تُضبط Supabase)…
 ];
+
+/* ============ أدوات Supabase (REST/RPC) ============ */
+const sbReady = () => !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);
+const sbHeaders = () => ({
+  'Content-Type': 'application/json',
+  'apikey': CONFIG.SUPABASE_ANON_KEY,
+  'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`
+});
+async function sbRpc(name, args){
+  const res = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/rpc/${name}`, {
+    method:'POST', headers: sbHeaders(), body: JSON.stringify(args || {})
+  });
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, data };
+}
 
 /* ============ عرض المنيو ============ */
 const $ = s => document.querySelector(s);
 const menuEl = $('#menu'), chipsEl = $('#chips'), qEl = $('#q'), emptyEl = $('#empty');
 let activeCat = 'all';
 
-const svgIcon = id => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[id]}</svg>`;
-const pts = price => Math.floor(price * CONFIG.POINTS_PER_SAR);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svgIcon = id => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[id] || ICONS.other}</svg>`;
+const pts = price => Math.floor((Number(price)||0) * CONFIG.POINTS_PER_SAR);
 
 function renderChips(){
-  const all = [{id:'all', name:'الكل', n:ITEMS.length}, ...CATEGORIES.map(c => ({...c, n:ITEMS.filter(i=>i.cat===c.id).length}))];
+  const all = [{id:'all', name:'الكل', n:ITEMS.length}, ...CATS.map(c => ({...c, n:ITEMS.filter(i=>i.cat===c.id).length}))];
   chipsEl.innerHTML = all.map(c =>
     `<button class="chip" type="button" data-cat="${c.id}" aria-pressed="${c.id===activeCat}">${c.name}<span class="count">${c.n}</span></button>`
   ).join('');
@@ -372,33 +473,236 @@ chipsEl.addEventListener('click', e => {
   renderMenu();
 });
 
+function itemCardHtml(i, tint){
+  const hasImg = i.imageUrl && /^https?:\/\//.test(i.imageUrl);
+  const thumb = hasImg
+    ? `<img data-menu-img src="${esc(i.imageUrl)}" alt="" loading="lazy" decoding="async">`
+    : svgIcon(i.cat);
+  return `
+    <article class="item">
+      <div class="thumb" style="background:${tint}">
+        ${i.tag ? `<span class="tag ${i.isNew?'new':''}">${esc(i.tag)}</span>` : ''}
+        ${thumb}
+      </div>
+      <h3>${esc(i.name)}</h3>
+      <p>${esc(i.desc || '')}</p>
+      <div class="item-foot">
+        <span class="price">${Number(i.price)||0}<small>${CONFIG.CURRENCY}</small></span>
+        <button class="add-btn" data-add="${esc(i.id)}" type="button">+ أضف</button>
+      </div>
+    </article>`;
+}
+
 function renderMenu(){
   const q = qEl.value.trim().toLowerCase();
   let total = 0;
-  menuEl.innerHTML = CATEGORIES.filter(c => activeCat==='all' || c.id===activeCat).map(c => {
-    const list = ITEMS.filter(i => i.cat===c.id && (!q || (i.name+i.desc).toLowerCase().includes(q)));
+  menuEl.innerHTML = CATS.filter(c => activeCat==='all' || c.id===activeCat).map(c => {
+    const list = ITEMS.filter(i => i.cat===c.id && (!q || (i.name+(i.desc||'')).toLowerCase().includes(q)));
     total += list.length;
     if(!list.length) return '';
     return `<section class="section" id="sec-${c.id}">
       <div class="section-head"><h2>${c.name}</h2><span>${list.length} أصناف</span></div>
-      <div class="grid">${list.map(i => `
-        <article class="item">
-          <div class="thumb" style="background:${c.tint}">
-            ${i.tag ? `<span class="tag ${i.isNew?'new':''}">${i.tag}</span>` : ''}
-            ${svgIcon(c.id)}
-          </div>
-          <h3>${i.name}</h3>
-          <p>${i.desc}</p>
-          <div class="item-foot">
-            <span class="price">${i.price}<small>${CONFIG.CURRENCY}</small></span>
-            <span class="meta"><span class="kcal">${i.kcal} سعرة</span><span class="pts">+${pts(i.price)} نقطة</span></span>
-          </div>
-        </article>`).join('')}
-      </div></section>`;
+      <div class="grid">${list.map(i => itemCardHtml(i, c.tint)).join('')}</div>
+    </section>`;
   }).join('');
   emptyEl.style.display = total ? 'none' : 'block';
+  menuEl.querySelectorAll('img[data-menu-img]').forEach(img => {
+    img.addEventListener('error', () => img.remove(), { once:true });
+  });
+  bindAddButtons();
 }
 qEl.addEventListener('input', renderMenu);
+
+/** تحميل المنتجات الحقيقية من Supabase (menu). تُستأنس القائمة الثابتة عند الفشل/الفراغ. */
+async function loadRemoteMenu(){
+  if(!sbReady()) { renderChips(); renderMenu(); return; }
+  try{
+    const { ok, data } = await sbRpc('list_menu', {});
+    if(ok && Array.isArray(data) && data.length){
+      ITEMS = data.filter(m => m.active !== false).map(m => ({
+        id: String(m.id), cat:'all', name: String(m.name||''),
+        desc: String(m.description||''), price: Number(m.price)||0,
+        imageUrl: String(m.imageUrl||''), allergens: Array.isArray(m.allergens)?m.allergens:[]
+      }));
+      CATS = [{ id:'all', name:'المنيو', tint:'#F1E5D8' }];
+      activeCat = 'all';
+    }
+  }catch(_){ /* تُبقى القائمة الثابتة */ }
+  renderChips(); renderMenu();
+}
+
+/* ============ السلة ============ */
+let cart = []; // { id, name, price, qty }
+const CART_KEY = 'sana.menu.cart';
+try { const r = localStorage.getItem(CART_KEY); if(r){ const a = JSON.parse(r); if(Array.isArray(a)) cart = a.filter(l => l && l.id && l.name).slice(0,30); } } catch(_){ cart = []; }
+const cartCount = () => cart.reduce((s,l)=>s+l.qty,0);
+const cartTotal = () => cart.reduce((s,l)=>s+(Number(l.price)||0)*l.qty,0);
+function saveCart(){ try{ localStorage.setItem(CART_KEY, JSON.stringify(cart)); }catch(_){} renderCartBar(); }
+function addToCart(id){
+  const it = ITEMS.find(x => x.id === id); if(!it) return;
+  const line = cart.find(l => l.id === id);
+  if(line) line.qty = Math.min(line.qty+1, 20); else cart.push({ id, name:it.name, price:Number(it.price)||0, qty:1 });
+  saveCart();
+  toastMini('أُضيف للسلة: ' + it.name);
+}
+function setQty(id, qty){
+  const i = cart.findIndex(l => l.id === id); if(i<0) return;
+  if(qty<=0) cart.splice(i,1); else cart[i].qty = Math.min(qty,20);
+  saveCart();
+}
+function bindAddButtons(){
+  menuEl.querySelectorAll('[data-add]').forEach(b => {
+    b.addEventListener('click', () => addToCart(b.dataset.add));
+  });
+}
+function renderCartBar(){
+  const bar = $('#cartBar'); if(!bar) return;
+  const n = cartCount();
+  bar.hidden = n === 0;
+  const c = $('#cartBarCount'); if(c) c.textContent = String(n);
+  const t = $('#cartBarTotal'); if(t) t.textContent = (Math.round(cartTotal()*100)/100) + ' ' + CONFIG.CURRENCY;
+}
+function openCart(){
+  renderCartItems();
+  $('#cartModal').classList.add('open');
+}
+function closeCart(){ $('#cartModal').classList.remove('open'); }
+function renderCartItems(){
+  const box = $('#cartItems'); if(!box) return;
+  if(!cart.length){ box.innerHTML = '<p class="cart-empty">السلة فارغة — أضف منتجات أولاً.</p>'; return; }
+  box.innerHTML = cart.map(l => `
+    <div class="cart-line">
+      <span class="cart-name">${esc(l.name)}</span>
+      <span class="cart-ctrl">
+        <button data-cart-minus="${esc(l.id)}" type="button">−</button>
+        <b>${l.qty}</b>
+        <button data-cart-plus="${esc(l.id)}" type="button">+</button>
+      </span>
+      <span class="cart-total">${Math.round((Number(l.price)||0)*l.qty*100)/100} ${CONFIG.CURRENCY}</span>
+    </div>`).join('') +
+    `<div class="cart-sum"><span>المجموع</span><b>${Math.round(cartTotal()*100)/100} ${CONFIG.CURRENCY}</b></div>`;
+  box.querySelectorAll('[data-cart-plus]').forEach(b => b.addEventListener('click', () => { setQty(b.dataset.cartPlus, (cart.find(l=>l.id===b.dataset.cartPlus)?.qty||0)+1); renderCartItems(); }));
+  box.querySelectorAll('[data-cart-minus]').forEach(b => b.addEventListener('click', () => { setQty(b.dataset.cartMinus, (cart.find(l=>l.id===b.dataset.cartMinus)?.qty||0)-1); renderCartItems(); }));
+}
+
+/* رسالة صغيرة عائمة */
+let toastTimer;
+function toastMini(msg){
+  let t = $('#miniToast');
+  if(!t){ t = document.createElement('div'); t.id='miniToast'; t.className='mini-toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+/* ============ إتمام الطلب + التتبع ============ */
+const ORDER_STATUS_LABEL = { preparing:'قيد التحضير', ready:'جاهز للاستلام', delivered:'تم التسليم', cancelled:'ملغي' };
+const orderStatusLabel = s => ORDER_STATUS_LABEL[s] || s || '—';
+let trackTimer;
+
+function orderNotice(msg, kind){
+  const el = $('#orderNotice'); if(!el) return;
+  el.textContent = msg || '';
+  el.className = 'notice' + (msg ? ' show ' + (kind||'error') : '');
+}
+function setOrderDone(number){
+  $('#checkoutBox').hidden = true;
+  const done = $('#orderDone'); done.hidden = false;
+  $('#orderDoneNum').textContent = number;
+  $('#orderDoneStatus').textContent = orderStatusLabel('preparing');
+  startTrack(number, ($('#oPhone').value || '').trim());
+}
+function resetOrder(){
+  cart = []; saveCart(); renderCartItems();
+  $('#orderDone').hidden = true; $('#checkoutBox').hidden = false;
+  orderNotice('');
+  $('#oNotes').value = ''; $('#oAddress').value = '';
+}
+
+$('#cartBarOpen')?.addEventListener('click', openCart);
+$('#cartClose')?.addEventListener('click', closeCart);
+$('#cartModal')?.addEventListener('click', e => { if(e.target.id === 'cartModal') closeCart(); });
+$('#orderAgain')?.addEventListener('click', resetOrder);
+$('#oType')?.addEventListener('change', () => {
+  const pickup = $('#oType').value === 'pickup';
+  $('#oAddressField').style.display = pickup ? 'none' : '';
+});
+
+$('#orderSubmit')?.addEventListener('click', async () => {
+  if(!cart.length){ orderNotice('السلة فارغة — أضف منتجات أولاً.'); return; }
+  const name = ($('#oName').value || '').trim() || 'مستخدم';
+  const phone = normPhone($('#oPhone').value || '');
+  const type = $('#oType').value === 'pickup' ? 'pickup' : 'delivery';
+  const address = ($('#oAddress').value || '').trim();
+  const notes = ($('#oNotes').value || '').trim();
+  if(!phone){ orderNotice('رقم الجوال غير صحيح (05 + 8 أرقام).'); return; }
+  if(type === 'delivery' && !address){ orderNotice('للتوصيل اكتب العنوان.'); return; }
+  if(!sbReady()){ orderNotice('الطلب غير مفعّل: اضبط Supabase في الإعدادات.'); return; }
+
+  const btn = $('#orderSubmit'); btn.disabled = true; btn.textContent = 'جارٍ الإرسال…';
+  orderNotice('');
+  try{
+    const first = cart[0];
+    const { ok, data } = await sbRpc('create_external_order', {
+      p_customer_name: name,
+      p_phone: phone,
+      p_item_id: first.id,
+      p_item_name: first.name,
+      p_quantity: first.qty,
+      p_extra_items: cart.slice(1).map(l => ({ id: l.id, name: l.name, quantity: l.qty })),
+      p_delivery_type: type,
+      p_address: address || null,
+      p_lat: null, p_lng: null, p_maps_url: null,
+      p_notes: notes || null
+    });
+    if(!ok || !data.ok || !data.number){
+      const reasons = {
+        'invalid-phone':'رقم الجوال غير صحيح (05 + 8 أرقام).',
+        'invalid-item':'اختر منتجاً من المنيو.',
+        'invalid-quantity':'الكمّية بين 1 و 20.',
+        'missing-address':'للتوصيل اكتب العنوان.',
+        'invalid-delivery-type':'نوع التوصيل غير صالح.'
+      };
+      throw new Error(reasons[data.reason] || 'تعذّر إنشاء الطلب.');
+    }
+    setOrderDone(data.number);
+    toastMini('تم إنشاء طلبك #' + data.number);
+  }catch(err){
+    orderNotice(err && err.message ? err.message : 'تعذّر إنشاء الطلب.');
+  }finally{
+    btn.disabled = false; btn.textContent = 'تأكيد الطلب';
+  }
+});
+
+/* التتبع الحي (داخل نافذة الطلب أو بطاقة التتبع) */
+async function fetchOrderStatus(number, phone){
+  if(!sbReady()) return null;
+  const { ok, data } = await sbRpc('get_external_order', { p_number: String(number), p_phone: String(phone) });
+  return (ok && data && data.ok) ? (data.status || null) : null;
+}
+function paintTrackStatus(el, status){
+  if(!el) return;
+  if(!status){ el.hidden = false; el.textContent = 'لا يوجد طلب بهذا الرقم/الجوال.'; return; }
+  el.hidden = false;
+  el.textContent = 'الحالة: ' + orderStatusLabel(status);
+}
+function startTrack(number, phone){
+  clearInterval(trackTimer);
+  const el = $('#orderDoneStatus');
+  const tick = async () => {
+    const s = await fetchOrderStatus(number, phone);
+    if(s && el) el.textContent = orderStatusLabel(s);
+  };
+  void tick();
+  trackTimer = setInterval(tick, 15000);
+}
+$('#trackBtn')?.addEventListener('click', async () => {
+  const num = ($('#trackNum').value || '').trim();
+  const phone = normPhone($('#trackPhone').value || '');
+  const el = $('#trackStatus');
+  if(!num || !phone){ paintTrackStatus(el, null); el.textContent = 'أدخل رقم الطلب والجوال.'; return; }
+  const s = await fetchOrderStatus(num, phone);
+  paintTrackStatus(el, s);
+});
 
 /* ============ كود QR بالشعار ============ */
 function loyaltyUrl(){
@@ -500,9 +804,13 @@ form.addEventListener('submit', async e => {
     store.set('sana_phone', phone);
     $('#rPhone').textContent = phone.slice(0,3) + '****' + phone.slice(-3);
     $('#rInvoice').textContent = '#' + invoice;
+    const ln = $('#loyaltyNotice'); if(ln){ ln.textContent=''; ln.className='notice'; }
     box.classList.add('done');
   }catch(err){
-    alert(err && err.message ? err.message : 'تعذّر الإرسال الآن، حاول مرة أخرى.');
+    let n = $('#loyaltyNotice');
+    if(!n){ n = document.createElement('div'); n.id = 'loyaltyNotice'; form.appendChild(n); }
+    n.textContent = err && err.message ? err.message : 'تعذّر الإرسال الآن، حاول مرة أخرى.';
+    n.className = 'notice show error';
   }finally{
     btn.disabled = false; btn.textContent = 'إضافة النقاط';
   }
@@ -517,7 +825,7 @@ $('#ruleText').textContent = `كل 1 ${CONFIG.CURRENCY} = ${CONFIG.POINTS_PER_SA
 const savedPhone = store.get('sana_phone'); if(savedPhone) phoneEl.value = savedPhone;
 const inv = new URLSearchParams(location.search).get('invoice'); if(inv) invEl.value = toLatin(inv);
 
-renderChips(); renderMenu(); renderQR();
+loadRemoteMenu(); renderCartBar(); renderQR();
 
 function focusLoyalty(){
   if(location.hash === '#loyalty'){
