@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   answerPoints,
+  basePointsForDifficulty,
   DEFAULT_SCORING,
   isWithinWindow,
   speedFactor,
@@ -81,5 +82,39 @@ describe('مجموع النقاط', () => {
 
   it('مجموعة فارغة = صفر', () => {
     expect(sumPoints([])).toBe(0);
+  });
+});
+
+describe('النقاط المرتبطة بالصعوبة', () => {
+  it('نقاط الأساس: سهل 80 · متوسط 100 · صعب 130', () => {
+    expect(basePointsForDifficulty('easy')).toBe(80);
+    expect(basePointsForDifficulty('medium')).toBe(100);
+    expect(basePointsForDifficulty('hard')).toBe(130);
+  });
+
+  it('أي قيمة غير معروفة (أو غائبة) تُعامل كمتوسطة = 100', () => {
+    expect(basePointsForDifficulty('unknown')).toBe(100);
+    expect(basePointsForDifficulty(undefined)).toBe(100);
+    expect(basePointsForDifficulty('')).toBe(100);
+  });
+
+  it('إجابة فورية: سهل 180 · متوسط 200 · صعب 230', () => {
+    expect(answerPoints({ correct: true, elapsedMs: 0, difficulty: 'easy' })).toBe(180);
+    expect(answerPoints({ correct: true, elapsedMs: 0, difficulty: 'medium' })).toBe(200);
+    expect(answerPoints({ correct: true, elapsedMs: 0, difficulty: 'hard' })).toBe(230);
+  });
+
+  it('عند انتهاء الوقت: نقاط الأساس فقط بلا مكافأة سرعة', () => {
+    expect(answerPoints({ correct: true, elapsedMs: LIMIT, difficulty: 'easy' })).toBe(80);
+    expect(answerPoints({ correct: true, elapsedMs: LIMIT, difficulty: 'medium' })).toBe(100);
+    expect(answerPoints({ correct: true, elapsedMs: LIMIT, difficulty: 'hard' })).toBe(130);
+  });
+
+  it('بدون صعوبة تُستخدم قيمة الإعدادات (100) كسابق', () => {
+    expect(answerPoints({ correct: true, elapsedMs: 0 })).toBe(200);
+  });
+
+  it('الإجابة الخاطئة = صفر مهما كانت الصعوبة', () => {
+    expect(answerPoints({ correct: false, elapsedMs: 0, difficulty: 'hard' })).toBe(0);
   });
 });

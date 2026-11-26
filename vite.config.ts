@@ -10,12 +10,22 @@ import { defineConfig } from 'vite';
  * server.host: true
  *   يسمح بفتح المعاينة من الهاتف على نفس الشبكة، وهو مفيد لاختبار رحلة QR
  *   الحقيقية (مسح الرمز → صفحة SANA).
+ *
+ * build.rollupOptions.input
+ *   صفحتان: index.html (تطبيق SANA) و menu.html (صفحة المنيو المستقلة بالثيم الجديد).
+ *   المسارات نسبية لجذر المشروع (Vite يحلّها تلقائياً).
  */
 export default defineConfig({
   base: './',
   build: {
     outDir: 'dist',
     target: 'es2022',
+    rollupOptions: {
+      input: {
+        main: './index.html',
+        menu: './menu.html',
+      },
+    },
     /**
      * تصغير CSS مُعطَّل عن قصد:
      * ملفات الأنماط في SANA منقولة حرفياً من كتلة <style> في الملف الأصلي،

@@ -35,6 +35,8 @@ export interface Question {
   ex: string;
   /** النمط المناسب — الافتراضي فردي */
   mode?: QuestionMode;
+  /** الصعوبة — تحدد نقاط الأساس في scoring.ts (الافتراضي متوسط) */
+  difficulty?: 'easy' | 'medium' | 'hard';
 }
 
 export interface Player {

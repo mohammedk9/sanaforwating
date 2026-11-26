@@ -312,10 +312,14 @@ export async function listTeams(
     .eq('match_id', matchId);
   if (error || !teams) return [];
 
+  // الترتيب بحسب player_id مطابق تماماً لترتيب الخادم في submit_answer
+  // (row_number() over (order by tm.player_id)) حتى يتطابق «دور المُرسل»
+  // المعروض في الواجهة مع ما يقبله الخادم فعلاً.
   const { data: members } = await supabase()
     .from('match_team_members')
     .select('team_id, player_id')
-    .eq('match_id', matchId);
+    .eq('match_id', matchId)
+    .order('player_id', { ascending: true });
 
   return teams.map((team) => ({
     teamId: team.team_id as string,

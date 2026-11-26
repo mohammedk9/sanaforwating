@@ -328,13 +328,22 @@ end $$;
 --  ونافذة 15 ثانية + مهلة شبكة 300ms.
 -- ============================================================================
 
-create or replace function public.sana_points(p_correct boolean, p_elapsed_ms integer)
+create or replace function public.sana_points(
+  p_correct boolean,
+  p_elapsed_ms integer,
+  p_difficulty text default null
+)
 returns integer
 language sql immutable as $$
   select case
     when not p_correct then 0
-    when p_elapsed_ms >= 15000 then 100
-    else 100 + round(100 * (1 - (p_elapsed_ms::numeric / 15000)))::int
+    when p_elapsed_ms >= 15000 then
+      -- عند انتهاء الوقت: نقاط الأساس فقط (بحسب الصعوبة) بلا مكافأة سرعة
+      case p_difficulty when 'easy' then 80 when 'hard' then 130 else 100 end
+    else
+      -- نقاط الأساس (سهل 80 · متوسط 100 · صعب 130) + حتى 100 للسرعة
+      (case p_difficulty when 'easy' then 80 when 'hard' then 130 else 100 end)
+      + round(100 * (1 - (p_elapsed_ms::numeric / 15000)))::int
   end
 $$;
 
@@ -346,6 +355,7 @@ declare
   v_uid       uuid := auth.uid();
   v_mq        record;
   v_correct_i integer;
+  v_difficulty text;
   v_elapsed   integer;
   v_correct   boolean;
   v_points    integer;
@@ -378,7 +388,7 @@ begin
     return jsonb_build_object('accepted', false, 'reason', 'not-in-room');
   end if;
 
-  select q.correct_index into v_correct_i
+  select q.correct_index, q.difficulty into v_correct_i, v_difficulty
   from public.questions q where q.id = v_mq.question_id;
 
   v_elapsed := greatest(0, (extract(epoch from (now() - v_mq.started_at)) * 1000)::int);
@@ -415,7 +425,7 @@ begin
   end if;
 
   v_correct := (p_choice = v_correct_i);
-  v_points  := public.sana_points(v_correct, v_elapsed);
+  v_points  := public.sana_points(v_correct, v_elapsed, v_difficulty);
 
   begin
     insert into public.answers

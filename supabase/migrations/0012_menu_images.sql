@@ -15,7 +15,7 @@ values (
   'menu-images',
   true,
   3145728,  -- 3 ميجابايت
-  array['image/png','image/jpeg','image/webp','image/gif']
+  array['image/png','image/jpeg','image/webp','image/gif','image/svg+xml']
 )
 on conflict (id) do update
   set public = true,

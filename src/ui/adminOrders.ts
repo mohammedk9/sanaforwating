@@ -10,17 +10,22 @@
  */
 import { $, toast } from './dom.ts';
 import {
+  addStaff,
   adminStats,
   listAudit,
   listExternalOrders,
   listInternalOrders,
+  listLoyaltyClaims,
   listStaff,
+  removeStaff,
+  reviewLoyaltyClaim,
   setExternalStatus,
   setOrderStatus,
   type AdminStats,
   type AuditRow,
   type ExternalOrder,
   type InternalOrder,
+  type LoyaltyClaim,
   type StaffRow,
 } from '../net/admin.ts';
 
@@ -28,6 +33,16 @@ export type OrderishStatus = 'preparing' | 'ready' | 'cancelled' | 'delivered';
 
 const esc = (s: string): string =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+
+/** يعرض رسالة داخل عنصر .notice بالمعرّف المعطى. */
+function notice(id: string, msg: string, kind: 'success' | 'error' = 'error'): void {
+  const el = $(id);
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.toggle('show', msg.length > 0);
+  el.classList.toggle('success', kind === 'success');
+  el.classList.toggle('error', kind === 'error' && msg.length > 0);
+}
 
 const STATUSES: Array<{ key: OrderishStatus; label: string }> = [
   { key: 'preparing', label: 'قيد التحضير' },
@@ -127,30 +142,53 @@ function statusBtns(current: string, attr: string, num: string): string {
   ).join('');
 }
 
+/* ============ تحديث تلقائي لقائمة الطلبات المعروضة (كل 20 ثانية) ============ */
+/** يُضبط أثناء عرض قسم الطلبات ليعيد جلب القائمة فقط دون مسّ شريط البحث. */
+let activeReload: (() => Promise<void>) | null = null;
+let autoTimer: number | undefined;
+
+/** يشغّل التحديث التلقائي لقسم الطلبات الحالي (يتوقف عند تبديل التبويب). */
+export function startOrdersAutoRefresh(): void {
+  stopOrdersAutoRefresh();
+  autoTimer = window.setInterval(() => {
+    void activeReload?.();
+  }, 20000);
+}
+
+/** يوقف التحديث التلقائي (عند تبديل التبويب أو تسجيل الخروج). */
+export function stopOrdersAutoRefresh(): void {
+  if (autoTimer !== undefined) {
+    window.clearInterval(autoTimer);
+    autoTimer = undefined;
+  }
+  activeReload = null;
+}
+
 /* ===================== الطلبات الحالية (orders) ===================== */
 
-export async function renderOrdersSection(refresh: () => Promise<void>): Promise<void> {
+export async function renderOrdersSection(): Promise<void> {
   const body = $('#adminBody');
   if (!body) return;
 
   let status = '';
   let search = '';
 
-  const paint = async (): Promise<void> => {
-    body.innerHTML =
-      toolbar({ status, search, placeholder: 'بحث برقم الطلب' }) +
-      '<div id="adminList"><p class="admin-empty">جار التحميل…</p></div>' +
-      '<div class="notice" id="adminNotice"></div>';
-    bindToolbar((s, q) => {
-      status = s;
-      search = q;
-      void paint();
-    });
+  body.innerHTML =
+    toolbar({ status, search, placeholder: 'بحث برقم الطلب' }) +
+    '<div id="adminList"><p class="admin-empty">جار التحميل…</p></div>' +
+    '<div class="notice" id="adminNotice"></div>';
+  bindToolbar((s, q) => {
+    status = s;
+    search = q;
+    void loadList();
+  });
 
+  /** يجلب قائمة الطلبات الداخلية فقط ويرسمها (دون إعادة بناء شريط البحث). */
+  const loadList = async (): Promise<void> => {
     const list = $<HTMLElement>('#adminList');
     if (!list) return;
 
-    let orders: InternalOrder[] = [];
+    let orders: InternalOrder[];
     try {
       orders = await listInternalOrders({ status, search });
     } catch (error) {
@@ -184,9 +222,10 @@ export async function renderOrdersSection(refresh: () => Promise<void>): Promise
         if (!num || !next) return;
         busy(b, true);
         void setOrderStatus(num, next)
-          .then(() => {
+          .then(async () => {
             toast(`الطلب ${num}: ${statusLabel(next)}`);
-            return refresh();
+            await loadList();
+            void renderStatsBar();
           })
           .catch((error: unknown) => {
             busy(b, false);
@@ -196,33 +235,36 @@ export async function renderOrdersSection(refresh: () => Promise<void>): Promise
     });
   };
 
-  await paint();
+  // يُضبط لإعادة الجلب التلقائي (كل 20 ثانية) على القائمة فقط.
+  activeReload = loadList;
+  await loadList();
 }
 
 /* ===================== الطلبات الخارجية (السلة كاملة) ===================== */
 
-export async function renderExtOrdersSection(refresh: () => Promise<void>): Promise<void> {
+export async function renderExtOrdersSection(): Promise<void> {
   const body = $('#adminBody');
   if (!body) return;
 
   let status = '';
   let search = '';
 
-  const paint = async (): Promise<void> => {
-    body.innerHTML =
-      toolbar({ status, search, placeholder: 'بحث برقم الطلب أو الجوال أو الاسم' }) +
-      '<div id="adminList"><p class="admin-empty">جار التحميل…</p></div>' +
-      '<div class="notice" id="adminNotice"></div>';
-    bindToolbar((s, q) => {
-      status = s;
-      search = q;
-      void paint();
-    });
+  body.innerHTML =
+    toolbar({ status, search, placeholder: 'بحث برقم الطلب أو الجوال أو الاسم' }) +
+    '<div id="adminList"><p class="admin-empty">جار التحميل…</p></div>' +
+    '<div class="notice" id="adminNotice"></div>';
+  bindToolbar((s, q) => {
+    status = s;
+    search = q;
+    void loadList();
+  });
 
+  /** يجلب قائمة الطلبات الخارجية فقط ويرسمها (دون إعادة بناء شريط البحث). */
+  const loadList = async (): Promise<void> => {
     const list = $<HTMLElement>('#adminList');
     if (!list) return;
 
-    let orders: ExternalOrder[] = [];
+    let orders: ExternalOrder[];
     try {
       orders = await listExternalOrders({ status, search });
     } catch (error) {
@@ -237,6 +279,11 @@ export async function renderExtOrdersSection(refresh: () => Promise<void>): Prom
 
     list.innerHTML = orders.map((o) => orderCardHtml(o)).join('');
 
+    // إخفاء أي صورة مصغّرة تعذّر تحميلها (رابط مكسور) بدل إبقاء مربع فارغ.
+    list.querySelectorAll<HTMLImageElement>('img[data-thumb]').forEach((img) => {
+      img.addEventListener('error', () => img.remove(), { once: true });
+    });
+
     list.querySelectorAll<HTMLButtonElement>('[data-ext-status]').forEach((b) => {
       b.addEventListener('click', () => {
         const num = b.dataset.num ?? '';
@@ -244,9 +291,10 @@ export async function renderExtOrdersSection(refresh: () => Promise<void>): Prom
         if (!num || !next) return;
         busy(b, true);
         void setExternalStatus(num, next)
-          .then(() => {
+          .then(async () => {
             toast(`الطلب ${num}: ${statusLabel(next)}`);
-            return refresh();
+            await loadList();
+            void renderStatsBar();
           })
           .catch((error: unknown) => {
             busy(b, false);
@@ -256,7 +304,9 @@ export async function renderExtOrdersSection(refresh: () => Promise<void>): Prom
     });
   };
 
-  await paint();
+  // يُضبط لإعادة الجلب التلقائي (كل 20 ثانية) على القائمة فقط.
+  activeReload = loadList;
+  await loadList();
 }
 
 function orderCardHtml(o: ExternalOrder): string {
@@ -267,7 +317,10 @@ function orderCardHtml(o: ExternalOrder): string {
   const itemsHtml = items
     .map((it) => {
       const allergens = it.allergens.length ? ` · ⚠️ ${esc(it.allergens.join(' '))}` : '';
-      return `<div class="order-item"><span>${esc(it.name)} ×${it.quantity}</span><small>${allergens}</small></div>`;
+      const thumb = it.imageUrl
+        ? `<img data-thumb src="${esc(it.imageUrl)}" alt="" class="order-thumb">`
+        : '';
+      return `<div class="order-item">${thumb}<div class="order-item-body"><span>${esc(it.name)} ×${it.quantity}</span><small>${allergens}</small></div></div>`;
     })
     .join('');
 
@@ -299,16 +352,18 @@ function orderCardHtml(o: ExternalOrder): string {
 
 /* ===================== الموظفون (للمدير) ===================== */
 
-export async function renderStaffSection(refresh: () => Promise<void>): Promise<void> {
+export async function renderStaffSection(): Promise<void> {
   const body = $('#adminBody');
   if (!body) return;
 
   body.innerHTML = `
     <div class="admin-card">
-      <h4>الموظفون</h4>
-      <p class="admin-hint">لإضافة موظف أو تعديل صلاحيته، شغّل في Supabase ← SQL Editor:</p>
-      <code style="display:block;margin-top:6px;font-size:10px;color:var(--muted);direction:ltr;text-align:left;white-space:pre-wrap;background:#f7f1e8;border-radius:9px;padding:8px">insert into public.staff_members (user_id, role) select id, 'staff' from auth.users where lower(email)=lower('name@cafe.com');</code>
-      <p class="admin-hint">هذه القائمة للعرض فقط.</p>
+      <h4>إضافة موظف</h4>
+      <p class="admin-hint">أدخل بريد حساب موجود مسبقاً في Supabase (Authentication ← Users). سيُمنح صلاحية موظف فوراً.</p>
+      <div class="admin-toolbar" style="margin-top:10px;margin-bottom:0">
+        <input id="staffEmail" type="email" dir="ltr" placeholder="name@cafe.com" style="flex:1">
+        <button class="btn" id="staffAdd" type="button">+ إضافة موظف</button>
+      </div>
     </div>
     <div id="staffList"><p class="admin-empty">جار التحميل…</p></div>
     <div class="notice" id="adminNotice"></div>`;
@@ -316,33 +371,89 @@ export async function renderStaffSection(refresh: () => Promise<void>): Promise<
   const list = $<HTMLElement>('#staffList');
   if (!list) return;
 
-  let staff: StaffRow[] = [];
-  try {
-    staff = await listStaff();
-  } catch (error) {
-    list.innerHTML = `<p class="admin-empty">${esc(error instanceof Error ? error.message : 'تعذر تحميل الموظفين')}</p>`;
-    return;
-  }
-  list.innerHTML = staff.length
-    ? staff
-        .map(
-          (s) => `
+  /** يجلب قائمة الموظفين ويرسمها (دون إعادة بناء نموذج الإضافة). */
+  const loadStaff = async (): Promise<void> => {
+    if (!list) return;
+    let staff: StaffRow[];
+    try {
+      staff = await listStaff();
+    } catch (error) {
+      list.innerHTML = `<p class="admin-empty">${esc(error instanceof Error ? error.message : 'تعذر تحميل الموظفين')}</p>`;
+      return;
+    }
+
+    list.innerHTML = staff.length
+      ? staff
+          .map(
+            (s) => `
         <div class="admin-row">
           <div class="admin-row-head">
             <strong>${esc(s.email ?? s.userId)}</strong>
             <span class="chip" style="color:${s.role === 'admin' ? '#2a7191' : '#8a684b'}">${s.role === 'admin' ? 'مدير' : 'موظف'}</span>
           </div>
+          <div class="admin-row-actions">
+            <button class="btn outline" data-staff-del="${esc(s.userId)}" data-staff-role="${s.role}">إزالة</button>
+          </div>
         </div>`,
-        )
-        .join('')
-    : '<p class="admin-empty">لا يوجد موظفون.</p>';
+          )
+          .join('')
+      : '<p class="admin-empty">لا يوجد موظفون.</p>';
 
-  void refresh;
+    list.querySelectorAll<HTMLButtonElement>('[data-staff-del]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const userId = b.dataset.staffDel ?? '';
+        const role = b.dataset.staffRole;
+        if (!userId) return;
+        if (role === 'admin' && !window.confirm('هذا المستخدم مدير. إزالته قد تحرمك من الصلاحية إن كان آخر مدير. المتابعة؟')) return;
+        if (role !== 'admin' && !window.confirm('إزالة هذا الموظف؟')) return;
+        busy(b, true);
+        void removeStaff(userId)
+          .then(async () => {
+            toast('تمت إزالة الموظف');
+            await loadStaff();
+          })
+          .catch((error: unknown) => {
+            busy(b, false);
+            notice('#adminNotice', error instanceof Error ? error.message : 'تعذّر الإزالة.');
+          });
+      });
+    });
+  };
+
+  $('#staffAdd')?.addEventListener('click', () => {
+    const input = $<HTMLInputElement>('#staffEmail');
+    const email = (input?.value ?? '').trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      notice('#adminNotice', 'أدخل بريداً إلكترونياً صحيحاً.');
+      return;
+    }
+    const btn = $<HTMLButtonElement>('#staffAdd');
+    if (btn) busy(btn, true);
+    void addStaff(email)
+      .then(async () => {
+        toast('تمت إضافة الموظف');
+        if (input) input.value = '';
+        notice('#adminNotice', '');
+        await loadStaff();
+      })
+      .catch((error: unknown) => {
+        notice('#adminNotice', error instanceof Error ? error.message : 'تعذّر الإضافة.');
+      })
+      .finally(() => {
+        if (btn) busy(btn, false);
+      });
+  });
+
+  $('#staffEmail')?.addEventListener('keydown', (e) => {
+    if ((e as KeyboardEvent).key === 'Enter') $<HTMLButtonElement>('#staffAdd')?.click();
+  });
+
+  await loadStaff();
 }
 
 /* ===================== سجل تغير الحالات ===================== */
 
-export async function renderAuditSection(refresh: () => Promise<void>): Promise<void> {
+export async function renderAuditSection(): Promise<void> {
   const body = $('#adminBody');
   if (!body) return;
   body.innerHTML = '<p class="admin-empty">جار التحميل…</p>';
@@ -376,8 +487,115 @@ export async function renderAuditSection(refresh: () => Promise<void>): Promise<
         )
         .join('')
     : '<p class="admin-empty">لا توجد عمليات مسجلة بعد.</p>';
+}
 
-  void refresh;
+/* ===================== مطالبات الولاء (للأدمن) ===================== */
+
+export async function renderLoyaltySection(): Promise<void> {
+  const body = $('#adminBody');
+  if (!body) return;
+
+  let status = '';
+  let search = '';
+
+  body.innerHTML =
+    toolbar({ status, search, placeholder: 'بحث بالجوال أو رقم الفاتورة' }) +
+    '<div id="loyaltyList"><p class="admin-empty">جار التحميل…</p></div>' +
+    '<div class="notice" id="adminNotice"></div>';
+  bindToolbar((s, q) => {
+    status = s;
+    search = q;
+    void loadList();
+  });
+
+  const loadList = async (): Promise<void> => {
+    const list = $<HTMLElement>('#loyaltyList');
+    if (!list) return;
+
+    let claims: LoyaltyClaim[];
+    try {
+      claims = await listLoyaltyClaims({ status, search });
+    } catch (error) {
+      list.innerHTML = `<p class="admin-empty">${esc(error instanceof Error ? error.message : 'تعذر تحميل المطالبات')}</p>`;
+      return;
+    }
+
+    if (!claims.length) {
+      list.innerHTML = '<p class="admin-empty">لا توجد مطالبات ولاء بعد.</p>';
+      return;
+    }
+
+    const statusChip = (s: LoyaltyClaim['status']): string => {
+      const color = s === 'approved' ? '#476b56' : s === 'rejected' ? '#a65448' : '#a8794f';
+      const label = s === 'approved' ? 'معتمدة' : s === 'rejected' ? 'مرفوضة' : 'قيد المراجعة';
+      return `<span class="chip" style="color:${color}">${label}</span>`;
+    };
+
+    list.innerHTML = claims
+      .map(
+        (c) => `
+        <div class="admin-row">
+          <div class="admin-row-head">
+            <strong dir="ltr">${esc(c.phone)} · فاتورة #${esc(c.invoice)}</strong>
+            ${statusChip(c.status)}
+          </div>
+          <div class="admin-row-meta">
+            ${c.branch ? `📍 ${esc(c.branch)} · ` : ''}${esc(fmtDate(c.createdAt))}
+            ${c.status === 'pending' ? '' : ` · النقاط: ${c.points}`}
+          </div>
+          ${
+            c.status === 'pending'
+              ? `<div class="admin-row-actions">
+                   <input class="loyalty-points" data-points-for="${esc(c.id)}" type="number" min="0" placeholder="النقاط" style="width:90px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:12px">
+                   <button class="btn" data-loyalty-approve="${esc(c.id)}">اعتماد ومنح</button>
+                   <button class="btn outline" data-loyalty-reject="${esc(c.id)}">رفض</button>
+                 </div>`
+              : ''
+          }
+        </div>`,
+      )
+      .join('');
+
+    list.querySelectorAll<HTMLButtonElement>('[data-loyalty-approve]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const id = b.dataset.loyaltyApprove ?? '';
+        if (!id) return;
+        const input = list.querySelector<HTMLInputElement>(`[data-points-for="${id}"]`);
+        const points = Math.max(0, Math.floor(Number(input?.value ?? '0')) || 0);
+        busy(b, true);
+        void reviewLoyaltyClaim({ id, approve: true, points })
+          .then(async () => {
+            toast(`تم اعتماد المطالبة ومنح ${points} نقطة`);
+            await loadList();
+            void renderStatsBar();
+          })
+          .catch((error: unknown) => {
+            busy(b, false);
+            notice('#adminNotice', error instanceof Error ? error.message : 'تعذّر الاعتماد.');
+          });
+      });
+    });
+
+    list.querySelectorAll<HTMLButtonElement>('[data-loyalty-reject]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const id = b.dataset.loyaltyReject ?? '';
+        if (!id || !window.confirm('رفض هذه المطالبة؟')) return;
+        busy(b, true);
+        void reviewLoyaltyClaim({ id, approve: false })
+          .then(async () => {
+            toast('تم رفض المطالبة');
+            await loadList();
+            void renderStatsBar();
+          })
+          .catch((error: unknown) => {
+            busy(b, false);
+            notice('#adminNotice', error instanceof Error ? error.message : 'تعذّر الرفض.');
+          });
+      });
+    });
+  };
+
+  await loadList();
 }
 
 /* ===================== إحصاءات سريعة ===================== */

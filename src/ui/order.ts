@@ -171,6 +171,18 @@ export function renderMenuGrid(): void {
       <span class="menu-desc">${escHtml(it.description || '')}</span>
       <span class="menu-price">${it.price ? `${it.price} ر.س` : ''}${it.allergens?.length ? ` · يحتوي: ${it.allergens.join('، ')}` : ''}</span>
     </button>`).join('');
+    // صورة مكسورة (رابط قديم أو محذوف من الـ Storage) ⇒ نعيد العنصر النائب
+    // بدل مربع رمادي فارغ، مع إبقاء باقي البطاقة كما هي.
+    grid.querySelectorAll<HTMLImageElement>('.menu-img img').forEach((img) => {
+      img.addEventListener(
+        'error',
+        () => {
+          const holder = img.parentElement;
+          if (holder) holder.textContent = '☕';
+        },
+        { once: true },
+      );
+    });
     if (note) note.textContent = menuItemsCache.length ? `${menuItemsCache.length} منتج — الضغط يضيفه للسلة.` : 'لا توجد منتجات بعد.';
   };
   if (menuLoaded) { paint(); return; }

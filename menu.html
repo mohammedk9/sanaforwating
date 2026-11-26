@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SANA | المنيو</title>
+<meta name="theme-color" content="#2E1B16">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+:root{
+  --bg:#F7F3EE;
+  --card:#FFFDFA;
+  --line:#ECE3D8;
+  --soft:#F2EADF;
+  --ink:#2E1B16;
+  --ink-2:#4A3730;
+  --muted:#8C7D72;
+  --blue:#6AAED0;
+  --blue-soft:#E7F2F8;
+  --ok:#5E9B76;
+  --ok-soft:#E8F2EB;
+  --danger:#B5524A;
+  --r-lg:24px;
+  --r-md:16px;
+  --shadow:0 1px 0 rgba(46,27,22,.03),0 10px 28px -16px rgba(46,27,22,.18);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+button,input{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1200px;margin:0 auto;padding:28px 24px 80px}
+
+/* ---------- top bar ---------- */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{width:52px;height:52px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;box-shadow:var(--shadow);overflow:hidden}
+.brand-mark img{width:100%;height:100%;object-fit:contain}
+.brand-name{font-weight:700;letter-spacing:.06em;font-size:15px}
+.brand-sub{font-size:12px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--ink-2)}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.back{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2);padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);transition:background .2s}
+.back:hover{background:var(--soft)}
+.top-actions{display:flex;gap:10px;align-items:center}
+
+/* ---------- layout ---------- */
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
+.layout>main,.layout>aside{min-width:0}
+body{overflow-x:hidden}
+
+/* ---------- hero ---------- */
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+.hero h1{font-size:clamp(30px,4vw,44px);font-weight:700;line-height:1.2;letter-spacing:-.01em}
+.hero p{color:var(--muted);margin-top:8px;font-size:15px}
+.branch{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:12px;background:var(--soft);font-size:13px;color:var(--ink-2);white-space:nowrap}
+
+/* ---------- toolbar ---------- */
+.toolbar{
+  position:sticky;top:0;z-index:20;padding:14px 0 12px;margin-bottom:8px;
+  background:linear-gradient(var(--bg) 82%,rgba(247,243,238,0));
+}
+.search{position:relative;margin-bottom:12px}
+.search input{
+  width:100%;height:52px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--card);
+  padding:0 48px 0 16px;font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s;
+}
+.search input:focus{border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-soft)}
+.search svg{position:absolute;right:16px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--muted)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;
+  font-size:14px;cursor:pointer;color:var(--ink-2);transition:all .2s;display:inline-flex;align-items:center;gap:6px
+}
+.chip:hover{background:var(--soft)}
+.chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip .count{font-size:11px;opacity:.65}
+
+/* ---------- sections ---------- */
+.section{margin-top:26px;scroll-margin-top:150px}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+.section-head h2{font-size:20px;font-weight:700}
+.section-head span{font-size:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+
+.item{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px;
+  display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow);
+  transition:transform .25s ease,border-color .25s ease;
+}
+.item:hover{transform:translateY(-3px);border-color:#DCCFBF}
+.thumb{height:112px;border-radius:16px;display:grid;place-items:center;position:relative;overflow:hidden}
+.thumb>img{width:100%;height:100%;object-fit:cover}
+.thumb svg{width:46px;height:46px;color:var(--ink);opacity:.85}
+.thumb::after{content:"";position:absolute;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.35);left:-40px;bottom:-70px}
+.tag{position:absolute;top:10px;right:10px;font-size:11px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--card);color:var(--ink);z-index:1}
+.tag.new{background:var(--blue);color:#fff}
+.item h3{font-size:16px;font-weight:600}
+.item p{font-size:13px;color:var(--muted);line-height:1.7;flex:1}
+.item-foot{display:flex;align-items:center;justify-content:space-between;border-top:1px dashed var(--line);padding-top:10px}
+.price{font-weight:700;font-size:17px}
+.price small{font-size:12px;font-weight:500;color:var(--muted);margin-inline-start:3px}
+.meta{display:flex;gap:6px;align-items:center}
+.kcal{font-size:11px;color:var(--muted)}
+.pts{font-size:11px;font-weight:600;color:#3E7FA0;background:var(--blue-soft);padding:3px 8px;border-radius:999px}
+.empty{display:none;text-align:center;padding:60px 20px;color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:var(--r-lg);margin-top:24px}
+
+/* ---------- aside ---------- */
+aside{position:sticky;top:20px;display:flex;flex-direction:column;gap:16px}
+.qr-card{background:var(--ink);color:#fff;border-radius:var(--r-lg);padding:22px;position:relative;overflow:hidden}
+.qr-card::before{content:"";position:absolute;width:220px;height:220px;border-radius:50%;border:1px solid rgba(255,255,255,.08);left:-90px;bottom:-110px}
+.eyebrow{font-size:11px;letter-spacing:.12em;opacity:.6;font-weight:600}
+.qr-card h2{font-size:20px;font-weight:700;margin:6px 0 4px}
+.qr-card p{font-size:13px;opacity:.75;line-height:1.8}
+.qr-box{background:#fff;border-radius:18px;padding:14px;margin:18px auto 14px;width:100%;max-width:230px;aspect-ratio:1;display:grid;place-items:center;position:relative}
+.qr-box svg{width:100%;height:100%;display:block}
+.qr-actions{display:flex;gap:8px;position:relative}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 18px;border-radius:14px;border:0;cursor:pointer;font-weight:600;font-size:14px;transition:transform .15s,opacity .2s,background .2s}
+.btn:active{transform:scale(.98)}
+.btn-light{background:#F2EADF;color:var(--ink);flex:1}
+.btn-light:hover{background:#fff}
+.btn-ghost{background:rgba(255,255,255,.1);color:#fff;flex:1}
+.btn-ghost:hover{background:rgba(255,255,255,.18)}
+.btn-dark{background:var(--ink);color:#fff;width:100%}
+.btn-dark:hover{opacity:.92}
+.btn-dark[disabled]{opacity:.6;cursor:progress}
+
+.loyalty{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:22px;box-shadow:var(--shadow);scroll-margin-top:20px}
+.loyalty-head{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.icon-circle{width:40px;height:40px;border-radius:12px;background:var(--blue-soft);display:grid;place-items:center;color:#3E7FA0;flex:0 0 auto}
+.icon-circle svg{width:20px;height:20px}
+.loyalty h2{font-size:17px;font-weight:700}
+.loyalty .sub{font-size:12.5px;color:var(--muted);margin-bottom:16px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;color:var(--ink-2);margin-bottom:6px;font-weight:500}
+.field input{width:100%;height:50px;border-radius:14px;border:1px solid var(--line);background:#fff;padding:0 14px;font-size:16px;outline:none;transition:border-color .2s,box-shadow .2s;direction:ltr;text-align:right;letter-spacing:.03em}
+.field input::placeholder{color:#B9ADA3;letter-spacing:0}
+.field input:focus{border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-soft)}
+.field.invalid input{border-color:var(--danger);box-shadow:0 0 0 4px #F6E3E1}
+.err{display:none;font-size:12px;color:var(--danger);margin-top:5px}
+.field.invalid .err{display:block}
+.hint{font-size:11.5px;color:var(--muted);margin-top:12px;line-height:1.8}
+.rule{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:12px;padding:10px 12px;font-size:12.5px;color:var(--ink-2);margin-bottom:16px}
+
+.success{display:none;text-align:center;padding:6px 0}
+.success .check{width:56px;height:56px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;margin:4px auto 12px}
+.success .check svg{width:26px;height:26px}
+.success h3{font-size:17px;margin-bottom:4px}
+.success p{font-size:13px;color:var(--muted);margin-bottom:14px}
+.receipt{background:var(--soft);border-radius:14px;padding:12px 14px;text-align:right;font-size:13px;margin-bottom:14px}
+.receipt div{display:flex;justify-content:space-between;padding:3px 0}
+.receipt b{direction:ltr}
+.link-btn{background:none;border:0;color:#3E7FA0;font-weight:600;cursor:pointer;font-size:13px}
+.loyalty.done form{display:none}
+.loyalty.done .success{display:block}
+
+.foot{margin-top:40px;text-align:center;font-size:12px;color:var(--muted)}
+
+.fab{display:none;position:fixed;bottom:16px;left:16px;right:16px;z-index:30;height:54px;border-radius:16px;background:var(--ink);color:#fff;font-weight:600;align-items:center;justify-content:center;gap:10px;box-shadow:0 12px 30px -10px rgba(46,27,22,.5)}
+.fab svg{width:20px;height:20px}
+
+@media (max-width:980px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  aside{position:static;display:grid;grid-template-columns:1fr 1fr}
+}
+@media (max-width:640px){
+  .wrap{padding:16px 16px 100px}
+  aside{grid-template-columns:1fr}
+  .pill{display:none}
+  .grid{grid-template-columns:1fr 1fr;gap:12px}
+  .thumb{height:88px}
+  .thumb svg{width:36px;height:36px}
+  .item{padding:10px;border-radius:18px}
+  .item p{display:none}
+  .item h3{font-size:14px}
+  .price{font-size:15px}
+  .kcal{display:none}
+  .fab{display:flex}
+  .fab.hide{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Top bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><img src="/assets/sana-logo.png" alt="شعار سَنا"></div>
+      <div>
+        <div class="brand-name">SANA</div>
+        <div class="brand-sub">مقهى سنا</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="pill"><span class="dot"></span>لا تحتاج إلى تحميل تطبيق</span>
+      <a class="back" href="/">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+        متابعة الطلب
+      </a>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- Main -->
+    <main>
+      <div class="hero">
+        <div>
+          <h1>المنيو. اختر مزاجك</h1>
+          <p>مشروبات وحلويات محضّرة بعناية، وكل ريال يرجع لك نقاط ولاء.</p>
+        </div>
+        <span class="branch">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/></svg>
+          مقهى سنا · <span id="branchName">فرع التجربة</span>
+        </span>
+      </div>
+
+      <div class="toolbar">
+        <label class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="q" type="search" placeholder="ابحث عن مشروب أو حلى…" aria-label="بحث في المنيو">
+        </label>
+        <div class="chips" id="chips" role="toolbar" aria-label="تصنيفات المنيو"></div>
+      </div>
+
+      <div id="menu"></div>
+      <div class="empty" id="empty">لا توجد نتائج مطابقة. جرّب كلمة أخرى.</div>
+    </main>
+
+    <!-- Aside -->
+    <aside>
+      <div class="qr-card">
+        <div class="eyebrow">SANA REWARDS</div>
+        <h2>امسح الكود، واجمع نقاطك</h2>
+        <p>وجّه كاميرا جوالك للكود، أدخل رقم جوالك ورقم فاتورتك، وتنضاف النقاط لرصيدك.</p>
+        <div class="qr-box" id="qrBox" aria-label="كود QR لإضافة نقاط الولاء" role="img"></div>
+        <div class="qr-actions">
+          <button class="btn btn-light" id="dlQr" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+            تحميل للطباعة
+          </button>
+          <a class="btn btn-ghost" href="#loyalty">أضف الآن</a>
+        </div>
+      </div>
+
+      <section class="loyalty" id="loyalty" aria-labelledby="loyaltyTitle">
+        <form id="loyaltyForm" novalidate>
+          <div class="loyalty-head">
+            <div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg></div>
+            <div><h2 id="loyaltyTitle">أضف نقاط فاتورتك</h2></div>
+          </div>
+          <p class="sub">بدون حساب أو تطبيق، رقم جوالك يكفي.</p>
+          <div class="rule">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+            <span id="ruleText">كل 1 ر.س = 1 نقطة</span>
+          </div>
+          <div class="field" id="fPhone">
+            <label for="phone">رقم الجوال</label>
+            <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="05XXXXXXXX" maxlength="14">
+            <div class="err">أدخل رقم جوال سعودي صحيح يبدأ بـ 05</div>
+          </div>
+          <div class="field" id="fInvoice">
+            <label for="invoice">رقم الفاتورة</label>
+            <input id="invoice" name="invoice" type="text" inputmode="numeric" placeholder="مثال: 890" maxlength="10">
+            <div class="err">رقم الفاتورة مطلوب (أرقام فقط)</div>
+          </div>
+          <button class="btn btn-dark" id="submitBtn" type="submit">إضافة النقاط</button>
+          <p class="hint">تُضاف النقاط بعد التحقق من بيانات الفاتورة. لا نستخدم رقمك لأي غرض آخر.</p>
+        </form>
+
+        <div class="success" role="status" aria-live="polite">
+          <div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+          <h3>وصلتنا فاتورتك 🎉</h3>
+          <p>بتنضاف النقاط لرصيدك بعد التحقق.</p>
+          <div class="receipt">
+            <div><span>الجوال</span><b id="rPhone">—</b></div>
+            <div><span>رقم الفاتورة</span><b id="rInvoice">—</b></div>
+          </div>
+          <button class="link-btn" id="again" type="button">إضافة فاتورة أخرى</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <p class="foot">الأسعار بالريال السعودي وتشمل ضريبة القيمة المضافة · السعرات الحرارية تقريبية</p>
+</div>
+
+<a class="fab" href="#loyalty" id="fab">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>
+  أضف نقاط فاتورتك
+</a>
+
+<script>
+/* ============ إعدادات قابلة للتعديل ============ */
+const CONFIG = {
+  // رابط الصفحة الذي يفتحه كود QR. اتركه فارغاً لاستخدام رابط الصفحة الحالي تلقائياً.
+  PAGE_URL: '',
+  // رابط API خارجي بديل لاستقبال بيانات الولاء (POST JSON). فارغ = استخدام Supabase أدناه.
+  LOYALTY_ENDPOINT: '',
+  // اضبط هذين لتفعيل استقبال طلبات الولاء الحقيقية (PATCH 0014):
+  //   SUPABASE_URL      = https://YOUR-PROJECT.supabase.co
+  //   SUPABASE_ANON_KEY = المفتاح العام (anon) من Project Settings ← API
+  // عند ضبطهما تُرسل المطالبة إلى دالة submit_loyalty_claim ويستلمها الأدمن من لوحة الإدارة.
+  SUPABASE_URL: '',
+  SUPABASE_ANON_KEY: '',
+  BRANCH: 'فرع التجربة',
+  POINTS_PER_SAR: 1,
+  CURRENCY: 'ر.س'
+};
+
+/* ============ الشعار (يُستخدم داخل كود QR) ============ */
+const LOGO = `
+  <rect width="320" height="289" rx="20" fill="#6AAED0"/>
+  <path d="M157 0H300Q320 0 320 20V269Q320 289 300 289H158Q138 289 138 269V214L84 189Q68 181 74 163L141 11Q146 0 157 0Z" fill="#2E1B16"/>
+  <path d="M134 210Q183 243 230 205" fill="none" stroke="#6AAED0" stroke-width="9" stroke-linecap="round"/>
+  <path d="M169 101V127M205 101V127" stroke="#6AAED0" stroke-width="9" stroke-linecap="round"/>`;
+
+/* ============ أيقونات الأصناف ============ */
+const ICONS = {
+  hot:'<path d="M5 10h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8.5 3c-.8 1 .8 2 0 3M12 3c-.8 1 .8 2 0 3"/>',
+  cold:'<path d="M6 8h12l-1.3 12a1.5 1.5 0 0 1-1.5 1.3H8.8a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M5 8h14"/><path d="M13 8l2-5.5h2"/><path d="M8.5 13h7"/>',
+  other:'<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14z"/><path d="M5 19l8-8"/>',
+  dessert:'<path d="M4 19h16v-8L4 15z"/><path d="M4 15v4"/><path d="M4 17h16"/><circle cx="17" cy="7" r="1.6"/>',
+  bakery:'<circle cx="12" cy="12" r="8"/><circle cx="9" cy="10" r=".9" fill="currentColor"/><circle cx="14" cy="8.8" r=".9" fill="currentColor"/><circle cx="14.6" cy="14" r=".9" fill="currentColor"/><circle cx="9.6" cy="15" r=".9" fill="currentColor"/>'
+};
+
+/* ============ بيانات المنيو (عدّلها بحرية) ============ */
+const CATEGORIES = [
+  {id:'hot',     name:'قهوة ساخنة',   tint:'#F1E5D8'},
+  {id:'cold',    name:'قهوة باردة',   tint:'#E3F0F7'},
+  {id:'other',   name:'مشروبات أخرى', tint:'#E8F0E3'},
+  {id:'dessert', name:'حلويات',       tint:'#F5E6E2'},
+  {id:'bakery',  name:'مخبوزات',      tint:'#F3EADB'}
+];
+/* ============ بيانات المنيو ============
+ * أضف منتجاتك الحقيقية هنا. كل منتج:
+ *   { cat:'hot', name:'الاسم', desc:'الوصف', price:19, kcal:210, tag:'جديد', isNew:true }
+ * cat يجب أن يكون أحد معرّفات CATEGORIES بالأسفل (hot/cold/other/dessert/bakery).
+ * tag و isNew و kcal اختيارية.
+ */
+const ITEMS = [
+  // أضف منتجاتك هنا…
+];
+
+/* ============ عرض المنيو ============ */
+const $ = s => document.querySelector(s);
+const menuEl = $('#menu'), chipsEl = $('#chips'), qEl = $('#q'), emptyEl = $('#empty');
+let activeCat = 'all';
+
+const svgIcon = id => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[id]}</svg>`;
+const pts = price => Math.floor(price * CONFIG.POINTS_PER_SAR);
+
+function renderChips(){
+  const all = [{id:'all', name:'الكل', n:ITEMS.length}, ...CATEGORIES.map(c => ({...c, n:ITEMS.filter(i=>i.cat===c.id).length}))];
+  chipsEl.innerHTML = all.map(c =>
+    `<button class="chip" type="button" data-cat="${c.id}" aria-pressed="${c.id===activeCat}">${c.name}<span class="count">${c.n}</span></button>`
+  ).join('');
+}
+chipsEl.addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if(!b) return;
+  activeCat = b.dataset.cat;
+  chipsEl.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.cat===activeCat));
+  renderMenu();
+});
+
+function renderMenu(){
+  const q = qEl.value.trim().toLowerCase();
+  let total = 0;
+  menuEl.innerHTML = CATEGORIES.filter(c => activeCat==='all' || c.id===activeCat).map(c => {
+    const list = ITEMS.filter(i => i.cat===c.id && (!q || (i.name+i.desc).toLowerCase().includes(q)));
+    total += list.length;
+    if(!list.length) return '';
+    return `<section class="section" id="sec-${c.id}">
+      <div class="section-head"><h2>${c.name}</h2><span>${list.length} أصناف</span></div>
+      <div class="grid">${list.map(i => `
+        <article class="item">
+          <div class="thumb" style="background:${c.tint}">
+            ${i.tag ? `<span class="tag ${i.isNew?'new':''}">${i.tag}</span>` : ''}
+            ${svgIcon(c.id)}
+          </div>
+          <h3>${i.name}</h3>
+          <p>${i.desc}</p>
+          <div class="item-foot">
+            <span class="price">${i.price}<small>${CONFIG.CURRENCY}</small></span>
+            <span class="meta"><span class="kcal">${i.kcal} سعرة</span><span class="pts">+${pts(i.price)} نقطة</span></span>
+          </div>
+        </article>`).join('')}
+      </div></section>`;
+  }).join('');
+  emptyEl.style.display = total ? 'none' : 'block';
+}
+qEl.addEventListener('input', renderMenu);
+
+/* ============ كود QR بالشعار ============ */
+function loyaltyUrl(){
+  const base = CONFIG.PAGE_URL || location.href.split('#')[0];
+  return base + '#loyalty';
+}
+function buildQrSvg(){
+  if(typeof qrcode === 'undefined') return null;
+  const qr = qrcode(0, 'H');
+  qr.addData(loyaltyUrl()); qr.make();
+  const n = qr.getModuleCount();
+  let d = '';
+  for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(qr.isDark(r,c)) d += `M${c} ${r}h1v1h-1z`;
+  const s = n * 0.24, x = (n - s)/2, pad = 1.2;
+  const lh = s * 289/320;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 ${n+4} ${n+4}" shape-rendering="crispEdges">
+    <rect x="-2" y="-2" width="${n+4}" height="${n+4}" fill="#fff"/>
+    <path d="${d}" fill="#2E1B16"/>
+    <rect x="${x-pad}" y="${(n-lh)/2-pad}" width="${s+pad*2}" height="${lh+pad*2}" rx="1.4" fill="#fff" shape-rendering="auto"/>
+    <svg x="${x}" y="${(n-lh)/2}" width="${s}" height="${lh}" viewBox="0 0 320 289" shape-rendering="auto">${LOGO}</svg>
+  </svg>`;
+}
+function renderQR(){
+  const svg = buildQrSvg();
+  $('#qrBox').innerHTML = svg || '<span style="color:#8C7D72;font-size:13px;text-align:center">تعذّر تحميل مولّد الكود</span>';
+}
+$('#dlQr').addEventListener('click', () => {
+  const svg = buildQrSvg(); if(!svg) return;
+  const blob = new Blob([svg], {type:'image/svg+xml'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'sana-loyalty-qr.svg';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+/* ============ نموذج نقاط الولاء ============ */
+const toLatin = s => s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+function normPhone(v){
+  v = toLatin(v).replace(/[\s\-()]/g,'');
+  const m = v.match(/^(?:\+?966|00966|0)?(5\d{8})$/);
+  return m ? '0' + m[1] : null;
+}
+const form = $('#loyaltyForm'), phoneEl = $('#phone'), invEl = $('#invoice'), btn = $('#submitBtn'), box = $('#loyalty');
+const store = {
+  get(k){ try{ return localStorage.getItem(k) }catch(e){ return null } },
+  set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} }
+};
+
+[phoneEl, invEl].forEach(el => el.addEventListener('input', () => {
+  el.value = toLatin(el.value);
+  el.closest('.field').classList.remove('invalid');
+}));
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const phone = normPhone(phoneEl.value);
+  const invoice = toLatin(invEl.value).trim();
+  const invOk = /^\d{1,10}$/.test(invoice);
+  $('#fPhone').classList.toggle('invalid', !phone);
+  $('#fInvoice').classList.toggle('invalid', !invOk);
+  if(!phone){ phoneEl.focus(); return; }
+  if(!invOk){ invEl.focus(); return; }
+
+  btn.disabled = true; btn.textContent = 'جارٍ الإرسال…';
+  try{
+    const payload = {phone, invoice, branch:CONFIG.BRANCH, submittedAt:new Date().toISOString()};
+    let ok = false;
+    if(CONFIG.LOYALTY_ENDPOINT){
+      const res = await fetch(CONFIG.LOYALTY_ENDPOINT, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+      if(!res.ok) throw new Error('bad response');
+      ok = true;
+    }else if(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY){
+      // إرسال المطالبة إلى دالة submit_loyalty_claim ليستلمها الأدمن
+      const res = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/rpc/submit_loyalty_claim`, {
+        method:'POST',
+        headers:{
+          'Content-Type':'application/json',
+          'apikey': CONFIG.SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`
+        },
+        body: JSON.stringify({ p_phone: phone, p_invoice: invoice, p_branch: CONFIG.BRANCH })
+      });
+      const data = await res.json().catch(() => ({}));
+      if(!res.ok || !data.ok){
+        const reasons = {
+          'invalid-phone':'رقم الجوال غير صحيح (05 + 8 أرقام).',
+          'invalid-invoice':'رقم الفاتورة مطلوب (أرقام فقط).',
+          'duplicate':'سبق إرسال هذه الفاتورة لهذا الجوال.',
+          'rate-limited':'محاولات كثيرة — حاول لاحقاً.'
+        };
+        throw new Error(reasons[data.reason] || 'تعذّر إرسال المطالبة.');
+      }
+      ok = true;
+    }else{
+      await new Promise(r => setTimeout(r, 700)); // وضع تجريبي (غير مضبوط)
+      ok = true;
+    }
+    if(!ok) throw new Error('no-mode');
+    store.set('sana_phone', phone);
+    $('#rPhone').textContent = phone.slice(0,3) + '****' + phone.slice(-3);
+    $('#rInvoice').textContent = '#' + invoice;
+    box.classList.add('done');
+  }catch(err){
+    alert(err && err.message ? err.message : 'تعذّر الإرسال الآن، حاول مرة أخرى.');
+  }finally{
+    btn.disabled = false; btn.textContent = 'إضافة النقاط';
+  }
+});
+$('#again').addEventListener('click', () => {
+  box.classList.remove('done'); invEl.value = ''; invEl.focus();
+});
+
+/* ============ تهيئة ============ */
+$('#branchName').textContent = CONFIG.BRANCH;
+$('#ruleText').textContent = `كل 1 ${CONFIG.CURRENCY} = ${CONFIG.POINTS_PER_SAR} نقطة`;
+const savedPhone = store.get('sana_phone'); if(savedPhone) phoneEl.value = savedPhone;
+const inv = new URLSearchParams(location.search).get('invoice'); if(inv) invEl.value = toLatin(inv);
+
+renderChips(); renderMenu(); renderQR();
+
+function focusLoyalty(){
+  if(location.hash === '#loyalty'){
+    setTimeout(() => (phoneEl.value ? invEl : phoneEl).focus({preventScroll:true}), 400);
+  }
+}
+window.addEventListener('hashchange', focusLoyalty); focusLoyalty();
+
+if('IntersectionObserver' in window){
+  new IntersectionObserver(([en]) => $('#fab').classList.toggle('hide', en.isIntersecting), {threshold:.2}).observe(box);
+}
+</script>
+</body>
+</html>

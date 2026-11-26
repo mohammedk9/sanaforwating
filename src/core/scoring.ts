@@ -2,7 +2,8 @@
  * احتساب نقاط SANA — منطق نقي (بلا DOM وبلا شبكة).
  *
  * القاعدة المعتمدة:
- *   إجابة صحيحة = 100 نقطة أساس + حتى 100 نقطة سرعة
+ *   إجابة صحيحة = نقاط أساس بحسب صعوبة السؤال (سهل 80 · متوسط 100 · صعب 130)
+ *                 + حتى 100 نقطة سرعة
  *   إجابة خاطئة أو انتهاء الوقت = صفر، بلا أي خصم
  *
  * مرجع الوقت هو الخادم دائماً، ولهذا تستقبل الدوال «الزمن المنقضي» كوسيط
@@ -34,6 +35,20 @@ export const DEFAULT_SCORING: ScoringConfig = {
   graceMs: 300,
 };
 
+/** صعوبة السؤال — تحدد نقاط الأساس. */
+export type Difficulty = 'easy' | 'medium' | 'hard';
+
+/**
+ * نقاط الأساس بحسب الصعوبة:
+ *   سهل 80 · متوسط 100 · صعب 130 (وأي قيمة أخرى تُعامل كمتوسطة).
+ * بهذا يصبح السؤال الصعب يستحق أكثر فعلاً بدل أن تكون كل الأسئلة بنفس القيمة.
+ */
+export function basePointsForDifficulty(difficulty?: string): number {
+  if (difficulty === 'easy') return 80;
+  if (difficulty === 'hard') return 130;
+  return 100;
+}
+
 /** هل وصلت الإجابة داخل النافذة المقبولة (الوقت + مهلة الشبكة)؟ */
 export function isWithinWindow(
   elapsedMs: number,
@@ -56,12 +71,15 @@ export function speedFactor(elapsedMs: number, config: ScoringConfig = DEFAULT_S
 export function answerPoints(input: {
   correct: boolean;
   elapsedMs: number;
+  /** صعوبة السؤال — تحدد نقاط الأساس (بدونها تُستخدم قيمة الإعدادات = متوسط) */
+  difficulty?: string;
   config?: ScoringConfig;
 }): number {
   const config = input.config ?? DEFAULT_SCORING;
   if (!input.correct) return 0;
+  const base = input.difficulty ? basePointsForDifficulty(input.difficulty) : config.basePoints;
   return (
-    config.basePoints +
+    base +
     Math.round(config.speedBonusPoints * speedFactor(input.elapsedMs, config))
   );
 }

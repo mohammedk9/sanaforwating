@@ -1,19 +1,37 @@
 /**
- * لوحة الإدارة — داخل تبويب «الإدارة» في صفحة الحساب.
- * تتطلب تسجيل موظف + تشغيل migrations/0004_admin.sql + إضافة الحساب إلى staff_members.
+ * لوحة الإدارة — صفحة مستقلة بأقسام تُحمَّل عند الطلب (Lazy).
+ * كل قسم يجلب بياناته عند فتحه فقط، وأي تعديل يعيد رسم القسم نفسه دون إعادة
+ * تحميل اللوحة كاملة. تتطلب تسجيل موظف + تشغيل migrations/0004_admin.sql
+ * + إضافة الحساب إلى staff_members.
  */
 import { $, toast } from './dom.ts';
 import { hasSupabase } from '../env.ts';
 import { signIn, signOut, setPassword } from '../net/account.ts';
-import { isStaff, listQuestions, upsertQuestion, deleteQuestion, setQuestionActive, listAdminMenu, upsertMenuItem, deleteMenuItem, setMenuActive, adminListPrizes, adminSetPrize, adminDeletePrize, uploadMenuItemImage, esc, type MenuItem } from '../net/admin.ts';
-import { renderOrdersSection, renderExtOrdersSection, renderStaffSection, renderAuditSection, renderStatsBar } from './adminOrders.ts';
+import { isStaff, listQuestions, upsertQuestion, deleteQuestion, setQuestionActive, listAdminMenu, upsertMenuItem, deleteMenuItem, setMenuActive, adminListPrizes, adminSetPrize, adminDeletePrize, uploadMenuItemImage, esc, type AdminQuestion, type MenuItem } from '../net/admin.ts';
+import { renderOrdersSection, renderExtOrdersSection, renderStaffSection, renderAuditSection, renderLoyaltySection, renderStatsBar, startOrdersAutoRefresh, stopOrdersAutoRefresh } from './adminOrders.ts';
 
-import { listArtworks, deleteArtwork, artworkCardHtml } from '../net/artwork.ts';
+import { listArtworks, deleteArtwork, artworkCardHtml, type Artwork } from '../net/artwork.ts';
 
-let questions: Awaited<ReturnType<typeof listQuestions>> = [];
+type Section = 'orders' | 'extOrders' | 'menu' | 'questions' | 'artworks' | 'loyalty' | 'staff' | 'prizes' | 'audit' | 'security';
+
+/** تعريف التبويبات: التسمية ودالة العدّاد الاختيارية. */
+const SECTIONS: Array<{ key: Section; label: string; count?: () => number }> = [
+  { key: 'orders', label: 'الطلبات' },
+  { key: 'extOrders', label: 'الطلبات الخارجية' },
+  { key: 'loyalty', label: 'مطالبات الولاء' },
+  { key: 'menu', label: 'المنيو' },
+  { key: 'questions', label: 'الأسئلة', count: () => questions.length },
+  { key: 'artworks', label: 'الرسومات', count: () => artworksCache.length },
+  { key: 'staff', label: 'الموظفون' },
+  { key: 'prizes', label: 'الجوائز' },
+  { key: 'audit', label: 'السجل' },
+  { key: 'security', label: 'الأمان' },
+];
+
+let questions: AdminQuestion[] = [];
 let menuItems: MenuItem[] = [];
-let artworksCache: Awaited<ReturnType<typeof listArtworks>> = []; // للعرض
-let section: 'orders' | 'questions' | 'menu' | 'extOrders' | 'artworks' | 'staff' | 'audit' | 'prizes' | 'security' = 'orders';
+let artworksCache: Artwork[] = []; // للعرض
+let section: Section = 'orders';
 
 function notice(id: string, msg: string, kind: 'success' | 'error' = 'error'): void {
   const el = $(id);
@@ -22,9 +40,24 @@ function notice(id: string, msg: string, kind: 'success' | 'error' = 'error'): v
   el.classList.add('show', kind);
 }
 
-/** إعادة رسم اللوحة الحالية بعد أي تعديل. */
-async function refresh(): Promise<void> {
-  await renderAdmin();
+/** إعادة جلب الأسئلة وإعادة رسم قسمها فقط (مع تحديث العدّاد في التبويبات). */
+async function reloadQuestions(): Promise<void> {
+  questions = await listQuestions().catch(() => []);
+  paintTabs();
+  renderQuestionsSection();
+}
+
+/** إعادة جلب المنيو وإعادة رسم قسمه فقط. */
+async function reloadMenu(): Promise<void> {
+  menuItems = await listAdminMenu().catch(() => []);
+  renderMenuSection();
+}
+
+/** إعادة جلب الرسومات وإعادة رسم قسمها فقط (مع تحديث العدّاد). */
+async function reloadArtworks(): Promise<void> {
+  artworksCache = await listArtworks().catch(() => []);
+  paintTabs();
+  renderArtworksSection();
 }
 /** تعطيل الزر أثناء التنفيذ لمنع الضغط المزدوج. */
 function busy(btn: HTMLButtonElement, on: boolean, label?: string): void {
@@ -79,76 +112,95 @@ export async function renderAdmin(): Promise<void> {
     return;
   }
 
-  questions = await listQuestions().catch(() => []);
-  menuItems = await listAdminMenu().catch(() => []);
-  artworksCache = await listArtworks().catch(() => []);
+  // الهيكل فقط: بيانات كل تبويب تُجلب عند فتحه (loadSection) لا هنا.
   box.innerHTML = `${hero}
     <div id="adminStats" class="admin-stats"></div>
-    <div class="admin-tabs">
-      <button class="btn ${section === 'orders' ? '' : 'light'}" id="secOrders">الطلبات</button>
-      <button class="btn ${section === 'extOrders' ? '' : 'light'}" id="secExtOrders">الطلبات الخارجية</button>
-      <button class="btn ${section === 'menu' ? '' : 'light'}" id="secMenu">المنيو</button>
-      <button class="btn ${section === 'questions' ? '' : 'light'}" id="secQuestions">الأسئلة (${questions.length})</button>
-      <button class="btn ${section === 'artworks' ? '' : 'light'}" id="secArtworks">الرسومات (${artworksCache.length})</button>
-      <button class="btn ${section === 'staff' ? '' : 'light'}" id="secStaff">الموظفون</button>
-      <button class="btn ${section === 'prizes' ? '' : 'light'}" id="secPrizes">الجوائز</button>
-      <button class="btn ${section === 'audit' ? '' : 'light'}" id="secAudit">السجل</button>
-      <button class="btn ${section === 'security' ? '' : 'light'}" id="secSecurity">الأمان</button>
-      <button class="btn outline" id="adminLogout">خروج</button>
-    </div>
+    <div class="admin-tabs" id="adminTabs"></div>
     <div id="adminBody" class="admin-panel"></div>`;
-  void renderStatsBar();
 
-  $('#secOrders')?.addEventListener('click', () => {
-    section = 'orders';
-    void renderAdmin();
-  });
-  $('#secQuestions')?.addEventListener('click', () => {
-    section = 'questions';
-    void renderAdmin();
-  });
-  $('#secMenu')?.addEventListener('click', () => {
-    section = 'menu';
-    void renderAdmin();
-  });
-  $('#secExtOrders')?.addEventListener('click', () => {
-    section = 'extOrders';
-    void renderAdmin();
-  });
-  $('#secArtworks')?.addEventListener('click', () => {
-    section = 'artworks';
-    void renderAdmin();
-  });
-  $('#secStaff')?.addEventListener('click', () => {
-    section = 'staff';
-    void renderAdmin();
-  });
-  $('#secPrizes')?.addEventListener('click', () => {
-    section = 'prizes';
-    void renderAdmin();
-  });
-  $('#secAudit')?.addEventListener('click', () => {
-    section = 'audit';
-    void renderAdmin();
-  });
-  $('#secSecurity')?.addEventListener('click', () => {
-    section = 'security';
-    void renderAdmin();
+  paintTabs();
+  void renderStatsBar();
+  await loadSection(section);
+}
+
+/** يرسم شريط التبويبات مع العدّادات (بلا أي جلب بيانات — رخيص للاستدعاء المتكرر). */
+function paintTabs(): void {
+  const tabs = $('#adminTabs');
+  if (!tabs) return;
+
+  tabs.innerHTML =
+    SECTIONS.map((s) => {
+      const count = s.count?.() ?? null;
+      return `<button class="btn ${s.key === section ? '' : 'light'}" data-tab="${s.key}">${s.label}${
+        count !== null ? ` <span class="tab-count">${count}</span>` : ''
+      }</button>`;
+    }).join('') + `<button class="btn outline" id="adminLogout">خروج</button>`;
+
+  tabs.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const next = b.dataset.tab as Section | undefined;
+      if (!next || next === section) return;
+      section = next;
+      paintTabs();
+      void loadSection(next);
+    });
   });
   $('#adminLogout')?.addEventListener('click', () => {
+    stopOrdersAutoRefresh();
     void signOut().then(() => void renderAdmin());
     toast('تم تسجيل الخروج');
   });
+}
 
-  if (section === 'orders') void renderOrdersSection(refresh);
-  else if (section === 'menu') renderMenuSection();
-  else if (section === 'extOrders') void renderExtOrdersSection(refresh);
-  else if (section === 'artworks') renderArtworksSection();
-  else if (section === 'staff') void renderStaffSection(refresh);
-  else if (section === 'prizes') void renderPrizesSection(refresh);
-  else if (section === 'audit') void renderAuditSection(refresh);
-  else if (section === 'security') renderSecuritySection();
-  else renderQuestionsSection();
+/**
+ * يفتح تبويباً: يجلب بيانات هذا التبويب فقط ثم يرسمه.
+ * التبديل بين التبويبات لا يعيد جلب بقية الأقسام — هذا كان سبب بطء اللوحة.
+ */
+async function loadSection(target: Section): Promise<void> {
+  stopOrdersAutoRefresh();
+  const body = $('#adminBody');
+  if (!body) return;
+  body.innerHTML = `<p class="admin-empty">جار التحميل…</p>`;
+
+  switch (target) {
+    case 'orders':
+      await renderOrdersSection();
+      startOrdersAutoRefresh();
+      return;
+    case 'extOrders':
+      await renderExtOrdersSection();
+      startOrdersAutoRefresh();
+      return;
+    case 'loyalty':
+      await renderLoyaltySection();
+      return;
+    case 'menu':
+      menuItems = await listAdminMenu().catch(() => []);
+      renderMenuSection();
+      return;
+    case 'questions':
+      questions = await listQuestions().catch(() => []);
+      paintTabs(); // تحديث عدّاد الأسئلة
+      renderQuestionsSection();
+      return;
+    case 'artworks':
+      artworksCache = await listArtworks().catch(() => []);
+      paintTabs(); // تحديث عدّاد الرسومات
+      renderArtworksSection();
+      return;
+    case 'staff':
+      await renderStaffSection();
+      return;
+    case 'prizes':
+      await renderPrizesSection();
+      return;
+    case 'audit':
+      await renderAuditSection();
+      return;
+    case 'security':
+      renderSecuritySection();
+      return;
+  }
 }
 
 /** قسم الأمان — تعيين رقم سري جديد للحساب الحالي بعد الدخول بالبريد. */
@@ -216,7 +268,7 @@ function renderArtworksSection(): void {
       try {
         await deleteArtwork(id);
         toast('تم حذف الصورة');
-        await renderAdmin();
+        await reloadArtworks();
       } catch (error) {
         notice('#adminNotice', error instanceof Error ? error.message : 'تعذّر الحذف.');
       }
@@ -225,7 +277,7 @@ function renderArtworksSection(): void {
 }
 
 /** قسم الجوائز الأسبوعية — للمدير (جائزة واحدة موحّدة للمراكز الثلاثة الأولى). */
-async function renderPrizesSection(refresh: () => Promise<void>): Promise<void> {
+async function renderPrizesSection(): Promise<void> {
   const body = $('#adminBody');
   if (!body) return;
   body.innerHTML = `<div style="font-size:11px;color:var(--muted)">جارٍ التحميل…</div>`;
@@ -270,7 +322,7 @@ async function renderPrizesSection(refresh: () => Promise<void>): Promise<void> 
       // نحفظ على المركز الأول (مكان التخزين) كجائزة موحّدة
       await adminSetPrize({ week: weekStr, place: 1, title, note });
       toast('تم حفظ الجائزة');
-      await refresh();
+      await renderPrizesSection();
     } catch (error) {
       notice('#adminNotice', error instanceof Error ? error.message : 'تعذّر الحفظ.');
       if (b) busy(b, false);
@@ -288,7 +340,7 @@ async function renderPrizesSection(refresh: () => Promise<void>): Promise<void> 
       const weekStr = week.toISOString().slice(0, 10);
       await adminDeletePrize(weekStr, 1);
       toast('تم إلغاء الجائزة');
-      await refresh();
+      await renderPrizesSection();
     } catch (error) {
       notice('#adminNotice', error instanceof Error ? error.message : 'تعذّر الإلغاء.');
       if (b) busy(b, false);
@@ -366,7 +418,7 @@ function renderQuestionsSection(): void {
       try {
         await setQuestionActive(q.id, !q.active);
         toast(q.active ? 'تم تعطيل السؤال' : 'تم تفعيل السؤال');
-        await renderAdmin();
+        await reloadQuestions();
       } catch (error) {
         notice('#adminNotice', error instanceof Error ? error.message : 'تعذّر التغيير.');
       }
@@ -378,7 +430,7 @@ function renderQuestionsSection(): void {
       try {
         await deleteQuestion(b.dataset.del);
         toast('تم حذف السؤال');
-        await renderAdmin();
+        await reloadQuestions();
       } catch (error) {
         notice('#adminNotice', error instanceof Error ? error.message : 'تعذّر الحذف.');
       }
@@ -451,7 +503,7 @@ function showQuestionForm(q: Awaited<ReturnType<typeof listQuestions>>[number] |
         active: ($<HTMLInputElement>('#qActive')?.checked ?? true),
       });
       toast(q ? 'تم تحديث السؤال' : 'تمت إضافة السؤال');
-      await renderAdmin();
+      await reloadQuestions();
     } catch (error) {
       notice('#adminNotice', error instanceof Error ? error.message : 'تعذّر الحفظ.');
     }
@@ -502,7 +554,7 @@ function renderMenuSection(): void {
       try {
         await deleteMenuItem(b.dataset.mdel);
         toast('تم حذف المنتج');
-        await renderAdmin();
+        await reloadMenu();
       } catch (error) {
         busy(b, false);
         notice('#adminNotice', error instanceof Error ? error.message : 'تعذر الحذف.');
@@ -519,7 +571,7 @@ function renderMenuSection(): void {
       try {
         await setMenuActive(id, next);
         toast(next ? 'المنتج متاح للطلب الآن' : 'تم تعطيل المنتج (نفد المخزون)');
-        await renderAdmin();
+        await reloadMenu();
       } catch (error) {
         busy(b, false);
         notice('#adminNotice', error instanceof Error ? error.message : 'تعذر التحديث.');
@@ -540,8 +592,8 @@ function showMenuForm(item: MenuItem | null): void {
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           <div id="mImgPreview" style="width:64px;height:64px;border-radius:12px;overflow:hidden;background:#f3eee6;display:grid;place-items:center;flex:none;font-size:22px">${item?.imageUrl ? `<img src="${esc(item.imageUrl)}" alt="" style="width:100%;height:100%;object-fit:cover">` : '☕'}</div>
           <div style="flex:1;min-width:160px">
-            <input id="mImageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="font:inherit;font-size:12px;width:100%">
-            <div class="admin-hint" style="margin:4px 0 0">اختر صورة من جهازك (حتى 3 م.ب) أو الصق رابطاً بالأسفل.</div>
+            <input id="mImageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" style="font:inherit;font-size:12px;width:100%">
+            <div class="admin-hint" style="margin:4px 0 0">اختر صورة من جهازك (PNG / JPG / WEBP / GIF / SVG — حتى 3 م.ب، والنقطية تُصغَّر تلقائياً) أو الصق رابطاً بالأسفل.</div>
           </div>
         </div>
         <input id="mImage" dir="ltr" value="${esc(item?.imageUrl ?? '')}" placeholder="https://…" style="margin-top:8px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:12px">
@@ -618,7 +670,7 @@ function showMenuForm(item: MenuItem | null): void {
         sortOrder: Number.isFinite(sortOrder) ? sortOrder : 0,
       });
       toast(item ? 'تم تحديث المنتج' : 'تمت إضافة المنتج');
-      await renderAdmin();
+      await reloadMenu();
     } catch (error) {
       notice('#adminNotice', error instanceof Error ? error.message : 'تعذّر الحفظ.');
     }

@@ -220,27 +220,70 @@ export async function listAdminMenu(): Promise<MenuItem[]> {
 }
 
 /**
+ * تصغير الصورة النقطية إلى عرض/ارتفاع أقصى 1024px ثم تحويلها إلى webp (جودة 0.85)
+ * لتقليل حجم الرفع. صور SVG و GIF تُمرّ كما هي (SVG متجهي و GIF قد يكون متحركاً).
+ * خارج المتصفح (typeof document === 'undefined') تُعاد الصورة الأصلية كما هي.
+ */
+export async function compressImageFile(file: File): Promise<File> {
+  const type = file.type.toLowerCase();
+  // SVG (متجهي) و GIF (قد يكون متحركاً) لا تُصغَّر.
+  if (type === 'image/svg+xml' || type === 'image/gif') return file;
+  if (typeof document === 'undefined') return file;
+
+  const MAX = 1024;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const { width, height } = bitmap;
+    const scale = Math.min(1, MAX / Math.max(width, height));
+    const w = Math.max(1, Math.round(width * scale));
+    const h = Math.max(1, Math.round(height * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) { bitmap.close(); return file; }
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    bitmap.close();
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/webp', 0.85),
+    );
+    if (!blob) return file;
+
+    const base = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'img';
+    return new File([blob], `${base}.webp`, { type: 'image/webp' });
+  } catch {
+    return file;
+  }
+}
+
+/**
  * رفع صورة منتج إلى Supabase Storage (bucket: menu-images) وإرجاع رابطها العام.
  * يجب أن يكون المستخدم موظفاً (سياسة الرفع تتحقق من is_staff على الخادم).
+ * الصور النقطية تُصغَّر تلقائياً (webp 0.85) قبل الرفع؛ SVG و GIF تُرفع كما هي.
  */
 export async function uploadMenuItemImage(file: File): Promise<string> {
   if (!hasSupabase()) throw new Error('رفع الصور غير متاح: إعدادات Supabase غير مكتملة.');
   await ensureSession();
 
   const db = supabase();
-  // تحقق من النوع والحجم قبل الرفع
-  const allowed = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
-  if (!allowed.includes(file.type)) throw new Error('صيغة غير مدعومة. استخدم PNG أو JPG أو WEBP أو GIF.');
+  // تحقق من النوع والحجم قبل الرفع (SVG مسموح الآن)
+  const allowed = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/svg+xml'];
+  if (!allowed.includes(file.type)) throw new Error('صيغة غير مدعومة. استخدم PNG أو JPG أو WEBP أو GIF أو SVG.');
   if (file.size > 3 * 1024 * 1024) throw new Error('حجم الصورة يتجاوز 3 ميجابايت.');
 
+  // تصغير الصور النقطية قبل الرفع لتوفير المساحة وتسريع التحميل.
+  const uploadFile = await compressImageFile(file);
+
   // اسم فريد لتجنّب الكتابة فوق ملفات أخرى
-  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+  const ext = (uploadFile.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
   const path = `menu/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
-  const { error } = await db.storage.from('menu-images').upload(path, file, {
+  const { error } = await db.storage.from('menu-images').upload(path, uploadFile, {
     cacheControl: '3600',
     upsert: false,
-    contentType: file.type,
+    contentType: uploadFile.type,
   });
   if (error) {
     const msg = error.message || '';
@@ -506,6 +549,72 @@ function staffReason(reason?: string): string {
       return 'تعذر تنفيذ العملية.';
   }
 }
+/* ===== مطالبات الولاء (0014) ===== */
+
+export interface LoyaltyClaim {
+  id: string;
+  phone: string;
+  invoice: string;
+  branch: string;
+  points: number;
+  status: 'pending' | 'approved' | 'rejected';
+  note: string;
+  createdAt: string;
+  reviewedAt: string | null;
+}
+
+/** (للموظف) قائمة مطالبات الولاء — الأحدث أولاً والمعلّقة في المقدمة. */
+export async function listLoyaltyClaims(filter?: { status?: string; search?: string }): Promise<LoyaltyClaim[]> {
+  const data = (await rpc('admin_list_loyalty_claims', {
+    p_status: filter?.status || null,
+    p_search: filter?.search || null,
+    p_limit: 200,
+  })) as Array<Record<string, unknown>>;
+  if (!Array.isArray(data)) return [];
+  return data.map((row) => ({
+    id: String(row.id ?? ''),
+    phone: String(row.phone ?? ''),
+    invoice: String(row.invoice ?? ''),
+    branch: String(row.branch ?? ''),
+    points: Number(row.points ?? 0),
+    status: (row.status === 'approved' ? 'approved' : row.status === 'rejected' ? 'rejected' : 'pending') as LoyaltyClaim['status'],
+    note: String(row.note ?? ''),
+    createdAt: String(row.createdAt ?? ''),
+    reviewedAt: row.reviewedAt ? String(row.reviewedAt) : null,
+  }));
+}
+
+/** (للموظف) اعتماد مطالبة بمنح نقاط أو رفضها. */
+export async function reviewLoyaltyClaim(input: {
+  id: string;
+  approve: boolean;
+  points?: number;
+  note?: string;
+}): Promise<void> {
+  const data = (await rpc('admin_review_loyalty_claim', {
+    p_id: input.id,
+    p_approve: input.approve,
+    p_points: input.points ?? 0,
+    p_note: input.note ?? null,
+  })) as { ok?: boolean; reason?: string };
+  if (!data?.ok) throw new Error(loyaltyReason(data?.reason));
+}
+
+function loyaltyReason(reason?: string): string {
+  switch (reason) {
+    case 'not-found':
+      return 'المطالبة غير موجودة.';
+    case 'already-reviewed':
+      return 'تمت مراجعة هذه المطالبة بالفعل.';
+    case 'invalid-points':
+      return 'قيمة النقاط غير صالحة.';
+    case 'not-staff':
+      return 'ليس لديك صلاحية موظف.';
+    default:
+      return 'تعذّر تنفيذ العملية.';
+  }
+}
+
 /* ===== الجوائز الأسبوعية (0011) ===== */
 
 export interface WeeklyPrize {

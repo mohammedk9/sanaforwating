@@ -403,7 +403,12 @@ export class MatchEngine {
     }
 
     const correct = input.choiceIndex === question.c;
-    const points = answerPoints({ correct, elapsedMs, config: this.config.scoring });
+    const points = answerPoints({
+      correct,
+      elapsedMs,
+      difficulty: question.difficulty,
+      config: this.config.scoring,
+    });
 
     this.state.answers.push({
       playerId: input.playerId,
