@@ -183,13 +183,6 @@ export interface ExternalOrder {
   updatedAt: string;
 }
 
-const FALLBACK_MENU: MenuItem[] = [
-  { id: 'local-1', name: 'قهوة عربية أصيلة', imageUrl: '', allergens: [], price: 18, description: 'هيل وقرنفل على النار الهادئة' },
-  { id: 'local-2', name: 'لاتيه حليب الشوفان', imageUrl: '', allergens: ['شوفان'], price: 22, description: 'رغوة كريمية وحليب شوفان' },
-  { id: 'local-3', name: 'كرواسون بالزبدة', imageUrl: '', allergens: ['جلوتين', 'ألبان'], price: 14, description: 'يُخبز يومياً — يحتوي جلوتين' },
-  { id: 'local-4', name: 'شاي مغربي', imageUrl: '', allergens: [], price: 16, description: 'نعناع طازج وعسل' },
-];
-
 const extReason = (reason?: string): string => {
   const map: Record<string, string> = {
     'invalid-phone': 'رقم الجوال غير صحيح (05 + 8 أرقام).',
@@ -205,13 +198,13 @@ const extReason = (reason?: string): string => {
 };
 
 export async function listMenu(): Promise<MenuItem[]> {
-  if (!hasSupabase()) return FALLBACK_MENU;
+  if (!hasSupabase()) return [];
   try {
     await ensureSession();
     const data = (await rpc('list_menu', {})) as MenuItem[];
-    return Array.isArray(data) && data.length ? data : FALLBACK_MENU;
+    return Array.isArray(data) ? data : [];
   } catch {
-    return FALLBACK_MENU;
+    return [];
   }
 }
 

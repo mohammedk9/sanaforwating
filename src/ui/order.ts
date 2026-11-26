@@ -383,7 +383,8 @@ export function initOrderView(): void {
 
   // التنقل بين الصفحات المنفصلة — القائمة الجانبية فقط
   $('#navOrder')?.addEventListener('click', () => showView('order'));
-  $('#navMenu')?.addEventListener('click', () => showMenuView());
+  // «اطلب الآن» يفتح صفحة المنيو المستقلة (menu.html) التي تعرض المنتجات الحقيقية وتتيح الطلب والتتبع
+  $('#navMenu')?.addEventListener('click', () => { window.location.href = new URL('menu.html', window.location.href).href; });
   $('#navSanaGames')?.addEventListener('click', () => showView('sana'));
   $('#navLoyalty')?.addEventListener('click', () => showView('loyalty'));
   $('#navAccount')?.addEventListener('click', () => showView('account'));
