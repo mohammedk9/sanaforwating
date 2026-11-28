@@ -152,6 +152,7 @@ export interface MenuItem {
   allergens: string[];
   price: number;
   description: string;
+  category?: string;
   active?: boolean;
   sortOrder?: number;
 }
@@ -297,6 +298,7 @@ export async function upsertMenuItem(input: {
   allergens: string[];
   price: number;
   description: string;
+  category?: string;
   active: boolean;
   sortOrder: number;
 }): Promise<void> {
@@ -309,6 +311,7 @@ export async function upsertMenuItem(input: {
     p_description: input.description || null,
     p_active: input.active,
     p_sort: input.sortOrder,
+    p_category: input.category || null,
   })) as { ok?: boolean; reason?: string };
   if (!data?.ok) throw new Error(extReason(data?.reason));
 }
@@ -316,6 +319,96 @@ export async function upsertMenuItem(input: {
 export async function deleteMenuItem(id: string): Promise<void> {
   const data = (await rpc('admin_delete_menu_item', { p_id: id })) as { ok?: boolean; reason?: string };
   if (!data?.ok) throw new Error(extReason(data?.reason));
+}
+
+/* ===== العروض (0015) ===== */
+
+export interface Offer {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  imageUrl: string;
+  active?: boolean;
+  sortOrder?: number;
+}
+
+/** قائمة العروض المفعّلة (للعميل). */
+export async function listOffers(): Promise<Offer[]> {
+  try {
+    const data = (await rpc('list_offers', {})) as Array<Record<string, unknown>>;
+    if (!Array.isArray(data)) return [];
+    return data.map((row) => ({
+      id: String(row.id ?? ''),
+      name: String(row.name ?? ''),
+      description: String(row.description ?? ''),
+      price: Number(row.price ?? 0),
+      imageUrl: String(row.imageUrl ?? ''),
+      sortOrder: Number(row.sortOrder ?? 0),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+/** (للموظف) قائمة كل العروض. */
+export async function adminListOffers(): Promise<Offer[]> {
+  const data = (await rpc('admin_list_offers', {})) as Array<Record<string, unknown>>;
+  if (!Array.isArray(data)) return [];
+  return data.map((row) => ({
+    id: String(row.id ?? ''),
+    name: String(row.name ?? ''),
+    description: String(row.description ?? ''),
+    price: Number(row.price ?? 0),
+    imageUrl: String(row.imageUrl ?? ''),
+    active: row.active !== false,
+    sortOrder: Number(row.sortOrder ?? 0),
+  }));
+}
+
+/** (للموظف) إضافة/تعديل عرض. */
+export async function adminUpsertOffer(input: {
+  id?: string | null;
+  name: string;
+  description: string;
+  price: number;
+  imageUrl: string;
+  active: boolean;
+  sortOrder: number;
+}): Promise<void> {
+  const data = (await rpc('admin_upsert_offer', {
+    p_id: input.id ?? null,
+    p_name: input.name,
+    p_description: input.description || null,
+    p_price: input.price,
+    p_image_url: input.imageUrl || null,
+    p_active: input.active,
+    p_sort: input.sortOrder,
+  })) as { ok?: boolean; reason?: string };
+  if (!data?.ok) throw new Error(offerReason(data?.reason));
+}
+
+/** (للموظف) تفعيل/تعطيل عرض. */
+export async function adminSetOfferActive(id: string, active: boolean): Promise<void> {
+  const data = (await rpc('admin_set_offer_active', { p_id: id, p_active: active })) as { ok?: boolean; reason?: string };
+  if (!data?.ok) throw new Error(offerReason(data?.reason));
+}
+
+/** (للموظف) حذف عرض. */
+export async function adminDeleteOffer(id: string): Promise<void> {
+  const data = (await rpc('admin_delete_offer', { p_id: id })) as { ok?: boolean; reason?: string };
+  if (!data?.ok) throw new Error(offerReason(data?.reason));
+}
+
+function offerReason(reason?: string): string {
+  switch (reason) {
+    case 'invalid-name': return 'اسم العرض فارغ.';
+    case 'invalid-price': return 'السعر لا يمكن أن يكون سالباً.';
+    case 'invalid-id': return 'معرّف غير صالح.';
+    case 'not-found': return 'العرض غير موجود.';
+    case 'not-staff': return 'ليس لديك صلاحية موظف.';
+    default: return 'تعذّر تنفيذ العملية.';
+  }
 }
 
 export async function listExternalOrders(filter?: { status?: string; search?: string }): Promise<ExternalOrder[]> {

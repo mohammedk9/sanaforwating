@@ -11,7 +11,11 @@
 import { $, toast } from './dom.ts';
 import {
   addStaff,
+  adminDeleteOffer,
+  adminListOffers,
+  adminSetOfferActive,
   adminStats,
+  adminUpsertOffer,
   listAudit,
   listExternalOrders,
   listInternalOrders,
@@ -26,6 +30,7 @@ import {
   type ExternalOrder,
   type InternalOrder,
   type LoyaltyClaim,
+  type Offer,
   type StaffRow,
 } from '../net/admin.ts';
 
@@ -596,6 +601,131 @@ export async function renderLoyaltySection(): Promise<void> {
   };
 
   await loadList();
+}
+
+/* ===================== العروض (للأدمن) ===================== */
+
+let offersCache: Offer[] = [];
+
+export async function renderOffersSection(): Promise<void> {
+  const body = $('#adminBody');
+  if (!body) return;
+
+  body.innerHTML = `
+    <button class="btn" id="addOffer" style="margin-bottom:10px">+ إضافة عرض</button>
+    <div id="oForm"></div>
+    <div id="offersList"><p class="admin-empty">جار التحميل…</p></div>
+    <div class="notice" id="adminNotice"></div>`;
+
+  $('#addOffer')?.addEventListener('click', () => showOfferForm(null));
+
+  const list = $<HTMLElement>('#offersList');
+  if (!list) return;
+
+  let offers: Offer[];
+  try {
+    offers = await adminListOffers();
+  } catch (error) {
+    list.innerHTML = `<p class="admin-empty">${esc(error instanceof Error ? error.message : 'تعذر تحميل العروض')}</p>`;
+    return;
+  }
+  offersCache = offers;
+
+  list.innerHTML = offers.length
+    ? offers.map((o) => `
+      <div style="display:flex;gap:10px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;background:#fffdfa;align-items:center">
+        ${o.imageUrl ? `<img src="${esc(o.imageUrl)}" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:10px;flex:none">` : `<div style="width:52px;height:52px;border-radius:10px;background:#f3eee6;display:grid;place-items:center;flex:none;font-size:18px">🏷</div>`}
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:start">
+            <strong style="font-size:12px">${esc(o.name)}</strong>
+            <span style="font-size:10px;color:${o.active === false ? '#a65448' : '#2a7191'}">${o.active === false ? '○ معطّل' : '● نشط'}</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin:2px 0">${esc(o.description || '')}</div>
+          <div style="font-size:11px;color:var(--muted)">السعر: ${o.price} ر.س</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+            <button class="btn light" data-oedit="${o.id}">تعديل</button>
+            <button class="btn outline" data-odel="${o.id}">حذف</button>
+            <button class="btn light" data-ostock="${o.id}" data-oactive="${o.active === false ? 0 : 1}">${o.active === false ? 'إتاحة' : 'تعطيل'}</button>
+          </div>
+        </div>
+      </div>`).join('')
+    : '<p class="admin-empty">لا توجد عروض بعد.</p>';
+
+  list.querySelectorAll<HTMLButtonElement>('[data-oedit]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const o = offersCache.find((x) => x.id === b.dataset.oedit);
+      if (o) showOfferForm(o);
+    });
+  });
+  list.querySelectorAll<HTMLButtonElement>('[data-odel]').forEach((b) => {
+    b.addEventListener('click', () => {
+      if (!b.dataset.odel || !window.confirm('حذف هذا العرض نهائياً؟')) return;
+      busy(b, true);
+      void adminDeleteOffer(b.dataset.odel)
+        .then(async () => { toast('تم حذف العرض'); await renderOffersSection(); })
+        .catch((error: unknown) => { busy(b, false); notice('#adminNotice', error instanceof Error ? error.message : 'تعذر الحذف.'); });
+    });
+  });
+  list.querySelectorAll<HTMLButtonElement>('[data-ostock]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const id = b.dataset.ostock ?? '';
+      const next = b.dataset.oactive !== '1';
+      if (!id) return;
+      busy(b, true);
+      void adminSetOfferActive(id, next)
+        .then(async () => { toast(next ? 'العرض متاح الآن' : 'تم تعطيل العرض'); await renderOffersSection(); })
+        .catch((error: unknown) => { busy(b, false); notice('#adminNotice', error instanceof Error ? error.message : 'تعذر التحديث.'); });
+    });
+  });
+}
+
+function showOfferForm(o: Offer | null): void {
+  const form = $('#oForm');
+  if (!form) return;
+  form.innerHTML = `
+    <div style="border:1px dashed var(--line);border-radius:14px;padding:12px;margin-bottom:12px;background:#fcf9f4">
+      <strong style="font-size:12px">${o ? 'تعديل عرض' : 'عرض جديد'}</strong>
+      <div class="field" style="margin-top:8px"><label>اسم العرض</label><input id="oName" value="${esc(o?.name ?? '')}" placeholder="عرض القهوة + الكرواسون"></div>
+      <div class="field" style="margin-top:8px"><label>الوصف</label><input id="oDesc" value="${esc(o?.description ?? '')}" placeholder="تفاصيل مختصرة"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+        <div class="field"><label>السعر (ر.س)</label><input id="oPrice" type="number" min="0" step="0.5" value="${o?.price ?? 0}"></div>
+        <div class="field"><label>ترتيب العرض</label><input id="oSort" type="number" min="0" value="${o?.sortOrder ?? 0}"></div>
+      </div>
+      <div class="field" style="margin-top:8px"><label>رابط صورة (اختياري)</label><input id="oImage" dir="ltr" value="${esc(o?.imageUrl ?? '')}" placeholder="https://…"></div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:12px;margin-top:8px">
+        <input id="oActive" type="checkbox" ${o?.active === false ? '' : 'checked'}> عرض نشط (يظهر للعميل)
+      </label>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn" id="saveO">حفظ</button>
+        <button class="btn light" id="cancelO">إلغاء</button>
+      </div>
+    </div>`;
+
+  $('#cancelO')?.addEventListener('click', () => (form.innerHTML = ''));
+  $('#saveO')?.addEventListener('click', async () => {
+    const name = ($<HTMLInputElement>('#oName')?.value ?? '').trim();
+    const description = ($<HTMLInputElement>('#oDesc')?.value ?? '').trim();
+    const imageUrl = ($<HTMLInputElement>('#oImage')?.value ?? '').trim();
+    const price = Number(($<HTMLInputElement>('#oPrice')?.value ?? '0'));
+    const sortOrder = Number(($<HTMLInputElement>('#oSort')?.value ?? '0'));
+    if (!name) { notice('#adminNotice', 'اسم العرض فارغ.'); return; }
+    if (imageUrl && !/^https?:\/\//.test(imageUrl)) { notice('#adminNotice', 'رابط الصورة يجب أن يبدأ بـ https://'); return; }
+    try {
+      await adminUpsertOffer({
+        id: o?.id ?? null,
+        name,
+        description,
+        imageUrl,
+        price: Number.isFinite(price) && price > 0 ? price : 0,
+        active: ($<HTMLInputElement>('#oActive')?.checked ?? true),
+        sortOrder: Number.isFinite(sortOrder) ? sortOrder : 0,
+      });
+      toast(o ? 'تم تحديث العرض' : 'تمت إضافة العرض');
+      await renderOffersSection();
+    } catch (error) {
+      notice('#adminNotice', error instanceof Error ? error.message : 'تعذّر الحفظ.');
+    }
+  });
 }
 
 /* ===================== إحصاءات سريعة ===================== */

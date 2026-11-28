@@ -385,6 +385,8 @@ export function initOrderView(): void {
   $('#navOrder')?.addEventListener('click', () => showView('order'));
   // «اطلب الآن» يفتح صفحة المنيو المستقلة (menu.html) التي تعرض المنتجات الحقيقية وتتيح الطلب والتتبع
   $('#navMenu')?.addEventListener('click', () => { window.location.href = new URL('menu.html', window.location.href).href; });
+  // «العروض» يفتح صفحة المنيو عند قسم العروض مباشرة
+  $('#navOffers')?.addEventListener('click', () => { window.location.href = new URL('menu.html#sec-offers', window.location.href).href; });
   $('#navSanaGames')?.addEventListener('click', () => showView('sana'));
   $('#navLoyalty')?.addEventListener('click', () => showView('loyalty'));
   $('#navAccount')?.addEventListener('click', () => showView('account'));

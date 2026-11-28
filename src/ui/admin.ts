@@ -8,11 +8,11 @@ import { $, toast } from './dom.ts';
 import { hasSupabase } from '../env.ts';
 import { signIn, signOut, setPassword } from '../net/account.ts';
 import { isStaff, listQuestions, upsertQuestion, deleteQuestion, setQuestionActive, listAdminMenu, upsertMenuItem, deleteMenuItem, setMenuActive, adminListPrizes, adminSetPrize, adminDeletePrize, uploadMenuItemImage, esc, type AdminQuestion, type MenuItem } from '../net/admin.ts';
-import { renderOrdersSection, renderExtOrdersSection, renderStaffSection, renderAuditSection, renderLoyaltySection, renderStatsBar, startOrdersAutoRefresh, stopOrdersAutoRefresh } from './adminOrders.ts';
+import { renderOrdersSection, renderExtOrdersSection, renderStaffSection, renderAuditSection, renderLoyaltySection, renderOffersSection, renderStatsBar, startOrdersAutoRefresh, stopOrdersAutoRefresh } from './adminOrders.ts';
 
 import { listArtworks, deleteArtwork, artworkCardHtml, type Artwork } from '../net/artwork.ts';
 
-type Section = 'orders' | 'extOrders' | 'menu' | 'questions' | 'artworks' | 'loyalty' | 'staff' | 'prizes' | 'audit' | 'security';
+type Section = 'orders' | 'extOrders' | 'menu' | 'offers' | 'questions' | 'artworks' | 'loyalty' | 'staff' | 'prizes' | 'audit' | 'security';
 
 /** تعريف التبويبات: التسمية ودالة العدّاد الاختيارية. */
 const SECTIONS: Array<{ key: Section; label: string; count?: () => number }> = [
@@ -20,6 +20,7 @@ const SECTIONS: Array<{ key: Section; label: string; count?: () => number }> = [
   { key: 'extOrders', label: 'الطلبات الخارجية' },
   { key: 'loyalty', label: 'مطالبات الولاء' },
   { key: 'menu', label: 'المنيو' },
+  { key: 'offers', label: 'العروض' },
   { key: 'questions', label: 'الأسئلة', count: () => questions.length },
   { key: 'artworks', label: 'الرسومات', count: () => artworksCache.length },
   { key: 'staff', label: 'الموظفون' },
@@ -177,6 +178,9 @@ async function loadSection(target: Section): Promise<void> {
     case 'menu':
       menuItems = await listAdminMenu().catch(() => []);
       renderMenuSection();
+      return;
+    case 'offers':
+      await renderOffersSection();
       return;
     case 'questions':
       questions = await listQuestions().catch(() => []);
@@ -603,6 +607,7 @@ function showMenuForm(item: MenuItem | null): void {
         <div class="field"><label>السعر (ر.س)</label><input id="mPrice" type="number" min="0" step="0.5" value="${item?.price ?? 0}"></div>
         <div class="field"><label>ترتيب العرض</label><input id="mSort" type="number" min="0" value="${item?.sortOrder ?? 0}"></div>
       </div>
+      <div class="field" style="margin-top:8px"><label>التصنيف (مثال: قهوة ساخنة، حلويات)</label><input id="mCategory" value="${esc(item?.category ?? '')}" placeholder="اتركه فارغاً لإظهار المنتج في «المنيو»"></div>
       <div class="field" style="margin-top:8px"><label>مسببات الحساسية (مفصولة بفاصلة ،)</label><input id="mAllergens" value="${esc((item?.allergens ?? []).join('، '))}" placeholder="جلوتين، ألبان، مكسرات"></div>
       <label style="display:flex;gap:8px;align-items:center;font-size:12px;margin-top:8px">
         <input id="mActive" type="checkbox" ${item?.active === false ? '' : 'checked'}> منتج نشط (يظهر للعميل)
@@ -666,6 +671,7 @@ function showMenuForm(item: MenuItem | null): void {
         allergens,
         price: Number.isFinite(price) && price > 0 ? price : 0,
         description: ($<HTMLInputElement>('#mDesc')?.value ?? '').trim(),
+        category: ($<HTMLInputElement>('#mCategory')?.value ?? '').trim(),
         active: ($<HTMLInputElement>('#mActive')?.checked ?? true),
         sortOrder: Number.isFinite(sortOrder) ? sortOrder : 0,
       });

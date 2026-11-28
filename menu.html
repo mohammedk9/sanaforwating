@@ -233,6 +233,19 @@ aside{position:sticky;top:20px;display:flex;flex-direction:column;gap:16px}
 body{padding-bottom:0}
 @media (max-width:640px){body{padding-bottom:84px}}
 body:has(.cart-bar:not([hidden])) .fab{bottom:84px}
+
+/* ---------- تكبير الصورة + خانات الصنف/النوع ---------- */
+.thumb{cursor:zoom-in}
+.zoom-btn{position:absolute;top:8px;left:8px;width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.92);display:grid;place-items:center;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,.18);z-index:2}
+.card-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.meta-field{font-size:11px;background:var(--soft);border-radius:999px;padding:3px 10px;color:var(--ink-2)}
+.meta-field b{color:var(--ink)}
+.lightbox{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:rgba(20,12,9,.85);padding:20px}
+.lightbox.open{display:flex}
+.lightbox-inner{max-width:92vw;max-height:88vh;display:flex;flex-direction:column;align-items:center;gap:12px}
+.lightbox-inner img{max-width:92vw;max-height:78vh;border-radius:16px;object-fit:contain;background:#fff}
+.lightbox-icon svg{width:min(60vw,320px);height:auto;color:#fff}
+.lightbox-cap{color:#fff;font-weight:700;font-size:16px;text-align:center}
 </style>
 </head>
 <body>
@@ -379,7 +392,11 @@ body:has(.cart-bar:not([hidden])) .fab{bottom:84px}
     <button class="btn btn-dark" id="trackBtn" type="button">تتبع</button>
   </div>
   <div class="track-status" id="trackStatus" hidden></div>
+  <button class="btn light" id="enableNotify" type="button" style="margin-top:10px;width:100%">تفعيل إشعار جاهزية الطلب</button>
 </section>
+
+<!-- نافذة تكبير صورة الصنف -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="تكبير الصورة"></div>
 
 <a class="fab" href="#loyalty" id="fab">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>
@@ -436,6 +453,14 @@ let ITEMS = [
   // أضف منتجاتك الثابتة هنا (تُستخدم فقط إذا لم تُضبط Supabase)…
 ];
 
+/* ============ العروض ============
+ * تظهر دائماً في قسم «العروض» أعلى المنيو (مستقلة عن منتجات Supabase).
+ * أضف عرضاً: { id:'offer-1', name:'اسم العرض', desc:'الوصف', price:19, imageUrl:'' }
+ */
+let OFFERS = [
+  // أضف عروضك هنا…
+];
+
 /* ============ أدوات Supabase (REST/RPC) ============ */
 const sbReady = () => !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);
 const sbHeaders = () => ({
@@ -473,19 +498,23 @@ chipsEl.addEventListener('click', e => {
   renderMenu();
 });
 
-function itemCardHtml(i, tint){
+function itemCardHtml(i, tint, catName){
   const hasImg = i.imageUrl && /^https?:\/\//.test(i.imageUrl);
   const thumb = hasImg
     ? `<img data-menu-img src="${esc(i.imageUrl)}" alt="" loading="lazy" decoding="async">`
     : svgIcon(i.cat);
   return `
     <article class="item">
-      <div class="thumb" style="background:${tint}">
+      <div class="thumb" style="background:${tint}" data-zoom="${esc(i.id)}" role="button" tabindex="0" aria-label="تكبير ${esc(i.name)}">
         ${i.tag ? `<span class="tag ${i.isNew?'new':''}">${esc(i.tag)}</span>` : ''}
         ${thumb}
+        <span class="zoom-btn" aria-hidden="true">🔍</span>
       </div>
       <h3>${esc(i.name)}</h3>
       <p>${esc(i.desc || '')}</p>
+      <div class="card-meta">
+        <span class="meta-field">الصنف: <b>${esc(catName || '—')}</b></span>
+      </div>
       <div class="item-foot">
         <span class="price">${Number(i.price)||0}<small>${CONFIG.CURRENCY}</small></span>
         <button class="add-btn" data-add="${esc(i.id)}" type="button">+ أضف</button>
@@ -496,39 +525,76 @@ function itemCardHtml(i, tint){
 function renderMenu(){
   const q = qEl.value.trim().toLowerCase();
   let total = 0;
-  menuEl.innerHTML = CATS.filter(c => activeCat==='all' || c.id===activeCat).map(c => {
+
+  // قسم العروض (يظهر دائماً أعلى المنيو عند عرض «الكل»)
+  const offers = (activeCat==='all')
+    ? OFFERS.filter(o => !q || (o.name+(o.desc||'')).toLowerCase().includes(q))
+    : [];
+  total += offers.length;
+  const offersHtml = offers.length
+    ? `<section class="section" id="sec-offers">
+        <div class="section-head"><h2>العروض</h2><span>${offers.length} عروض</span></div>
+        <div class="grid">${offers.map(o => itemCardHtml(o, '#FCE9D6', 'العروض')).join('')}</div>
+      </section>`
+    : '';
+
+  const catsHtml = CATS.filter(c => activeCat==='all' || c.id===activeCat).map(c => {
     const list = ITEMS.filter(i => i.cat===c.id && (!q || (i.name+(i.desc||'')).toLowerCase().includes(q)));
     total += list.length;
     if(!list.length) return '';
     return `<section class="section" id="sec-${c.id}">
       <div class="section-head"><h2>${c.name}</h2><span>${list.length} أصناف</span></div>
-      <div class="grid">${list.map(i => itemCardHtml(i, c.tint)).join('')}</div>
+      <div class="grid">${list.map(i => itemCardHtml(i, c.tint, c.name)).join('')}</div>
     </section>`;
   }).join('');
+
+  menuEl.innerHTML = offersHtml + catsHtml;
   emptyEl.style.display = total ? 'none' : 'block';
   menuEl.querySelectorAll('img[data-menu-img]').forEach(img => {
     img.addEventListener('error', () => img.remove(), { once:true });
   });
   bindAddButtons();
+  bindZoom();
 }
 qEl.addEventListener('input', renderMenu);
 
-/** تحميل المنتجات الحقيقية من Supabase (menu). تُستأنس القائمة الثابتة عند الفشل/الفراغ. */
+/** تحميل المنتجات الحقيقية من Supabase (menu) مجمّعة بالتصنيف. */
 async function loadRemoteMenu(){
-  if(!sbReady()) { renderChips(); renderMenu(); return; }
+  if(!sbReady()) return;
   try{
     const { ok, data } = await sbRpc('list_menu', {});
     if(ok && Array.isArray(data) && data.length){
-      ITEMS = data.filter(m => m.active !== false).map(m => ({
-        id: String(m.id), cat:'all', name: String(m.name||''),
-        desc: String(m.description||''), price: Number(m.price)||0,
-        imageUrl: String(m.imageUrl||''), allergens: Array.isArray(m.allergens)?m.allergens:[]
-      }));
-      CATS = [{ id:'all', name:'المنيو', tint:'#F1E5D8' }];
+      const palette = ['#F1E5D8','#E3F0F7','#E8F0E3','#F5E6E2','#F3EADB'];
+      const order = [];
+      const items = data.filter(m => m.active !== false).map(m => {
+        const cat = (String(m.category||'').trim()) || 'المنيو';
+        if(!order.includes(cat)) order.push(cat);
+        return {
+          id: String(m.id), cat, name: String(m.name||''),
+          desc: String(m.description||''), price: Number(m.price)||0,
+          imageUrl: String(m.imageUrl||''), allergens: Array.isArray(m.allergens)?m.allergens:[]
+        };
+      });
+      ITEMS = items;
+      CATS = order.map((name, i) => ({ id: name, name, tint: palette[i % palette.length] }));
       activeCat = 'all';
     }
   }catch(_){ /* تُبقى القائمة الثابتة */ }
-  renderChips(); renderMenu();
+}
+
+/** تحميل العروض المفعّلة من Supabase (offers). تُستأنس العروض الثابتة عند الفراغ. */
+async function loadRemoteOffers(){
+  if(!sbReady()) return;
+  try{
+    const { ok, data } = await sbRpc('list_offers', {});
+    if(ok && Array.isArray(data) && data.length){
+      OFFERS = data.map(o => ({
+        id: String(o.id), name: String(o.name||''),
+        desc: String(o.description||''), price: Number(o.price)||0,
+        imageUrl: String(o.imageUrl||'')
+      }));
+    }
+  }catch(_){ /* تُبقى العروض الثابتة */ }
 }
 
 /* ============ السلة ============ */
@@ -538,8 +604,9 @@ try { const r = localStorage.getItem(CART_KEY); if(r){ const a = JSON.parse(r); 
 const cartCount = () => cart.reduce((s,l)=>s+l.qty,0);
 const cartTotal = () => cart.reduce((s,l)=>s+(Number(l.price)||0)*l.qty,0);
 function saveCart(){ try{ localStorage.setItem(CART_KEY, JSON.stringify(cart)); }catch(_){} renderCartBar(); }
+const findItem = id => ITEMS.find(x => x.id === id) || OFFERS.find(x => x.id === id);
 function addToCart(id){
-  const it = ITEMS.find(x => x.id === id); if(!it) return;
+  const it = findItem(id); if(!it) return;
   const line = cart.find(l => l.id === id);
   if(line) line.qty = Math.min(line.qty+1, 20); else cart.push({ id, name:it.name, price:Number(it.price)||0, qty:1 });
   saveCart();
@@ -555,6 +622,28 @@ function bindAddButtons(){
     b.addEventListener('click', () => addToCart(b.dataset.add));
   });
 }
+
+/* تكبير صورة الصنف (lightbox) */
+function bindZoom(){
+  menuEl.querySelectorAll('[data-zoom]').forEach(el => {
+    const open = () => openZoom(el.dataset.zoom);
+    el.addEventListener('click', open);
+    el.addEventListener('keydown', e => {
+      if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); open(); }
+    });
+  });
+}
+function openZoom(id){
+  const it = findItem(id); if(!it) return;
+  const lb = $('#lightbox'); if(!lb) return;
+  const hasImg = it.imageUrl && /^https?:\/\//.test(it.imageUrl);
+  const inner = hasImg
+    ? `<img src="${esc(it.imageUrl)}" alt="${esc(it.name)}">`
+    : `<div class="lightbox-icon">${svgIcon(it.cat)}</div>`;
+  lb.innerHTML = `<div class="lightbox-inner">${inner}<div class="lightbox-cap">${esc(it.name)}</div></div>`;
+  lb.classList.add('open');
+}
+function closeZoom(){ const lb = $('#lightbox'); if(lb) lb.classList.remove('open'); }
 function renderCartBar(){
   const bar = $('#cartBar'); if(!bar) return;
   const n = cartCount();
@@ -688,13 +777,28 @@ function paintTrackStatus(el, status){
 function startTrack(number, phone){
   clearInterval(trackTimer);
   const el = $('#orderDoneStatus');
+  let notifiedReady = false;
   const tick = async () => {
     const s = await fetchOrderStatus(number, phone);
     if(s && el) el.textContent = orderStatusLabel(s);
+    if(s === 'ready' && !notifiedReady){
+      notifiedReady = true;
+      toastMini('طلبك جاهز للاستلام');
+      if('Notification' in window && Notification.permission === 'granted'){
+        try{ new Notification('طلبك جاهز', { body: 'طلبك #'+number+' جاهز للاستلام.' }); }catch(_){}
+      }
+    }
   };
   void tick();
   trackTimer = setInterval(tick, 15000);
 }
+$('#enableNotify')?.addEventListener('click', async () => {
+  if(!('Notification' in window)){ toastMini('المتصفح لا يدعم الإشعارات'); return; }
+  try{
+    const perm = await Notification.requestPermission();
+    toastMini(perm === 'granted' ? 'تم تفعيل إشعار الجاهزية' : 'لم يُفعَّل الإشعار');
+  }catch(_){ toastMini('تعذّر تفعيل الإشعارات'); }
+});
 $('#trackBtn')?.addEventListener('click', async () => {
   const num = ($('#trackNum').value || '').trim();
   const phone = normPhone($('#trackPhone').value || '');
@@ -825,7 +929,21 @@ $('#ruleText').textContent = `كل 1 ${CONFIG.CURRENCY} = ${CONFIG.POINTS_PER_SA
 const savedPhone = store.get('sana_phone'); if(savedPhone) phoneEl.value = savedPhone;
 const inv = new URLSearchParams(location.search).get('invoice'); if(inv) invEl.value = toLatin(inv);
 
-loadRemoteMenu(); renderCartBar(); renderQR();
+Promise.all([loadRemoteMenu(), loadRemoteOffers()]).then(() => { renderChips(); renderMenu(); scrollToHash(); });
+renderCartBar(); renderQR();
+
+// التمرير إلى قسم العروض عند الوصول عبر رابط #sec-offers
+function scrollToHash(){
+  if(location.hash === '#sec-offers'){
+    const el = document.getElementById('sec-offers');
+    if(el) el.scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+}
+window.addEventListener('hashchange', scrollToHash);
+
+// إغلاق نافذة التكبير
+$('#lightbox')?.addEventListener('click', closeZoom);
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeZoom(); });
 
 function focusLoyalty(){
   if(location.hash === '#loyalty'){
