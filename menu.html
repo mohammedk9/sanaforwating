@@ -279,7 +279,7 @@ body:has(.cart-bar:not([hidden])) .fab{bottom:84px}
         </div>
         <span class="branch">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/></svg>
-          كافي سنا · <span id="branchName">فرع التجربة</span>
+          كافي سنا
         </span>
       </div>
 
@@ -320,7 +320,7 @@ body:has(.cart-bar:not([hidden])) .fab{bottom:84px}
           <p class="sub">بدون حساب أو تطبيق، رقم جوالك يكفي.</p>
           <div class="rule">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
-            <span id="ruleText">كل 1 ر.س = 1 نقطة</span>
+            <span id="ruleText">كل 4 زيارات قهوة من اختيارك، وآخر كل 7 زيارات حلى من اختيارك</span>
           </div>
           <div class="field" id="fPhone">
             <label for="phone">رقم الجوال</label>
@@ -350,7 +350,14 @@ body:has(.cart-bar:not([hidden])) .fab{bottom:84px}
     </aside>
   </div>
 
-  <p class="foot">الأسعار بالريال السعودي وتشمل ضريبة القيمة المضافة · السعرات الحرارية تقريبية</p>
+  <footer class="foot" style="margin-top:40px;display:flex;gap:22px;justify-content:center;align-items:center">
+    <a href="https://www.tiktok.com/@sanacafesa" target="_blank" rel="noopener" aria-label="TikTok" style="display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--shadow)">
+      <img src="/assets/tiktokicon.svg" alt="TikTok" width="40" height="40" style="width:40px;height:40px;object-fit:contain;display:block">
+    </a>
+    <a href="https://www.instagram.com/sana.cafe" target="_blank" rel="noopener" aria-label="Instagram" style="display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--shadow)">
+      <img src="/assets/instigramicon.svg" alt="Instagram" width="40" height="40" style="width:40px;height:40px;object-fit:contain;display:block">
+    </a>
+  </footer>
 </div>
 
 <!-- شريط السلة السفلي -->
@@ -531,10 +538,12 @@ function renderMenu(){
     ? OFFERS.filter(o => !q || (o.name+(o.desc||'')).toLowerCase().includes(q))
     : [];
   total += offers.length;
-  const offersHtml = offers.length
+  const offersHtml = (activeCat==='all')
     ? `<section class="section" id="sec-offers">
         <div class="section-head"><h2>العروض</h2><span>${offers.length} عروض</span></div>
-        <div class="grid">${offers.map(o => itemCardHtml(o, '#FCE9D6', 'العروض')).join('')}</div>
+        ${offers.length
+          ? `<div class="grid">${offers.map(o => itemCardHtml(o, '#FCE9D6', 'العروض')).join('')}</div>`
+          : `<div class="empty" style="display:block;margin-top:0">لا توجد عروض متاحة حالياً.</div>`}
       </section>`
     : '';
 
@@ -924,8 +933,8 @@ $('#again').addEventListener('click', () => {
 });
 
 /* ============ تهيئة ============ */
-$('#branchName').textContent = CONFIG.BRANCH;
-$('#ruleText').textContent = `كل 1 ${CONFIG.CURRENCY} = ${CONFIG.POINTS_PER_SAR} نقطة`;
+$('#branchName') && ($('#branchName').textContent = CONFIG.BRANCH);
+$('#ruleText').textContent = 'كل 4 زيارات قهوة من اختيارك، وآخر كل 7 زيارات حلى من اختيارك';
 const savedPhone = store.get('sana_phone'); if(savedPhone) phoneEl.value = savedPhone;
 const inv = new URLSearchParams(location.search).get('invoice'); if(inv) invEl.value = toLatin(inv);
 
