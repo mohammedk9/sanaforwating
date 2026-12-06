@@ -7,6 +7,7 @@ import { $ } from '../ui/dom.ts';
 import { BONUS_LINE_1, BONUS_LINE_2 } from './baristaRush.ts';
 import { recordCasualScore } from '../net/scores.ts';
 import { icon } from '../ui/icons.ts';
+import { mountGameRank } from '../ui/gamesRank.ts';
 
 const AR = (n: number): string => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -199,8 +200,8 @@ export function startCupTower(box: HTMLElement, signal?: AbortSignal): void {
         : isBest
           ? `سقط البرج عند ${AR(score)} كوب — رقم قياسي جديد! اضغط «العب مرة أخرى».`
           : `سقط البرج عند ${AR(score)} كوب. اضغط «العب مرة أخرى» للمحاولة مجدداً.`);
-      // تسجيل النقاط على الخادم (الخادم يضع السقف ويمنح XP)
-      void recordCasualScore('cupTower', score);
+      // تسجيل النقاط على الخادم (أكواب ×10 — الخادم يضع السقف ويمنح XP)
+      void recordCasualScore('cupTower', score * 10);
       return;
     }
     if (Math.abs(cur.x - t.x) < 5) {
@@ -319,6 +320,7 @@ export function startCupTower(box: HTMLElement, signal?: AbortSignal): void {
   paintStartButton();
   setMsg(`ابنِ ${AR(GOAL)} كوباً لتربح المكافأة. اضغط «ابدأ التكديس» للبدء.`);
 
+  mountGameRank(box, 'cupTower');
   running = true;
   prev = 0;
   rafId = requestAnimationFrame(loop);

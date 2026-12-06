@@ -1,5 +1,5 @@
 /**
- * «ادمج القهوة» — لعبة دمج (2048) مستقلة داخل ألعاب سَنا (تبويب خامس).
+ * «ادمج كلمات القهوة» — لعبة دمج (2048) مستقلة داخل ألعاب سَنا (تبويب خامس).
  * محوّلة من نسخة HTML الأصلية إلى لغة التطبيق الحالية:
  * شبكة ٤×٤، دمج القطع المتشابهة، أفضل نتيجة في localStorage.
  */
@@ -7,6 +7,7 @@ import { $ } from '../ui/dom.ts';
 import { BONUS_LINE_1, BONUS_LINE_2 } from './baristaRush.ts';
 import { recordCasualScore } from '../net/scores.ts';
 import { icon } from '../ui/icons.ts';
+import { mountGameRank } from '../ui/gamesRank.ts';
 
 const AR = (n: number): string => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 
@@ -70,7 +71,7 @@ const KEYMAP: Record<string, number> = { ArrowLeft: 0, ArrowRight: 1, ArrowUp: 2
 let abort: AbortController | null = null;
 let running = false;
 
-/** نقطة الدخول: تُستدعى عند فتح تبويب «ادمج القهوة». */
+/** نقطة الدخول: تُستدعى عند فتح تبويب «ادمج كلمات القهوة». */
 export function startMergeCoffee(box: HTMLElement, signal?: AbortSignal): void {
   stopMergeCoffee();
   injectMergeCoffeeStyles();
@@ -236,8 +237,8 @@ export function startMergeCoffee(box: HTMLElement, signal?: AbortSignal): void {
         '<br><button type="button" class="mc-nw" id="mcAgain">↻ العب مرة أخرى</button>';
       msg.hidden = false;
       msg.querySelector<HTMLButtonElement>('#mcAgain')?.addEventListener('click', reset);
-      // تسجيل النقاط على الخادم (الخادم يضع السقف ويمنح XP)
-      void recordCasualScore('mergeCoffee', score);
+      // تسجيل النقاط على الخادم (نقاط الدمج ÷20 لتوحيد المقياس مع بقية الألعاب)
+      void recordCasualScore('mergeCoffee', Math.round(score / 20));
     }
   };
 
@@ -268,6 +269,7 @@ export function startMergeCoffee(box: HTMLElement, signal?: AbortSignal): void {
     if (b) b.innerHTML = mute ? icon('mute') : icon('sound');
   }, { signal: sig });
 
+  mountGameRank(box, 'mergeCoffee');
   running = true;
   reset();
 }

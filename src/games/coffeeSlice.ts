@@ -1,5 +1,5 @@
 /**
- * «نينجا البُن | سنا» — لعبة تقطيع أكياس المحاصيل والحلويات لكافي سنا (تبويب سادس في ألعاب سَنا).
+ * «قطع المحاصيل | سنا» — لعبة تقطيع أكياس المحاصيل والحلويات لكافي سنا (تبويب سادس في ألعاب سَنا).
  * نسخة معدّلة من game.ts الأصلية لتناسب بنية المشروع:
  *  - تُبنى عناصرها (كانفس + HUD + طبقة البداية/النهاية) داخل الحاوية ولا تعتمد على IDs خارجية.
  *  - تُنظَّف المستمعات والمؤقّتات عند إيقافها (تبديل التبويب / إغلاق اللوحة) عبر AbortSignal.
@@ -8,6 +8,7 @@
 import { $ } from '../ui/dom.ts';
 import { recordCasualScore } from '../net/scores.ts';
 import { icon } from '../ui/icons.ts';
+import { mountGameRank } from '../ui/gamesRank.ts';
 
 type Group = 'bean' | 'dessert' | 'sugar' | 'cocoa' | 'x';
 type Kind = 'brazil' | 'ethio' | 'yemen' | 'colombia' | 'rwanda' | 'cake' | 'cookie' | 'donut' | 'croissant' | 'sugar' | 'cocoa' | 'gold' | 'ice' | 'burnt' | 'saffron' | 'sana';
@@ -288,7 +289,7 @@ function drawPart(c: CanvasRenderingContext2D, p: Part): void {
   c.restore();
 }
 
-/** نقطة الدخول: تُستدعى عند فتح تبويب «نينجا البُن». */
+/** نقطة الدخول: تُستدعى عند فتح تبويب «قطع المحاصيل». */
 export function startCoffeeSlice(box: HTMLElement, signal?: AbortSignal): void {
   stopCoffeeSlice();
   injectCoffeeSliceStyles();
@@ -311,7 +312,7 @@ export function startCoffeeSlice(box: HTMLElement, signal?: AbortSignal): void {
       <div class="ordt" id="bnOrdt"></div>
       <div class="ordbar"><div class="ordb" id="bnOrdb"></div></div>
     </div>
-    <canvas id="bnCv" width="340" height="453" tabindex="0" aria-label="لعبة نينجا البُن — مرّر بسرعة لتقطيع الأكياس وتجنّب المحروق"></canvas>
+    <canvas id="bnCv" width="340" height="453" tabindex="0" aria-label="لعبة قطع المحاصيل — مرّر بسرعة لتقطيع الأكياس وتجنّب المحروق"></canvas>
     <div class="bn-face" id="bnFaceH">${FACE}</div>
     <div class="bn-ov" id="bnOv"></div>
     <div class="cs-actions">
@@ -500,8 +501,8 @@ export function startCoffeeSlice(box: HTMLElement, signal?: AbortSignal): void {
       best = S.score;
       try { localStorage.setItem('sana_coffee_slice.best', String(best)); } catch { /* ignore */ }
     }
-    // تسجيل النقاط على الخادم (الخادم يضع السقف ويمنح XP)
-    void recordCasualScore('coffeeSlice', S.score);
+    // تسجيل النقاط على الخادم (مقسومة على ٣ لتوحيد المقياس مع بقية الألعاب)
+    void recordCasualScore('coffeeSlice', Math.round(S.score / 3));
     updateGo();
     window.clearTimeout(overTimer);
     overTimer = window.setTimeout(() => showOv('end'), 700);
@@ -704,7 +705,7 @@ export function startCoffeeSlice(box: HTMLElement, signal?: AbortSignal): void {
   const showOv = (mode: 'start' | 'end'): void => {
     ov.classList.remove('hide');
     if (mode === 'start') {
-      ov.innerHTML = '<div class="panel"><div class="brand">' + FACE + '<span class="sana" aria-hidden="true"></span></div><h1>نينجا البُن</h1><p>اسحب إصبعك لتقطيع أكياس المحاصيل ودع البُن يتناثر. جهّز طلبات العملاء قبل أن ينتهي الوقت.</p><ul class="lg"><li>الطلب: قطّع العدد المطلوب من نوع واحد لتنال مكافأة وفنجاناً إضافياً</li><li>الكيس الذهبي: نقاط ×2 لمدة 7 ثوانٍ</li><li>الكيس الثلجي: يبطّئ كل شيء</li><li>الكيس المحروق: لا تقطعه، يكلّفك فنجاناً</li><li>لا تترك كيساً عادياً يسقط، فكل كيس يفوتك يكلّفك فنجاناً</li><li>قطّع 3 أكياس أو أكثر بسحبة واحدة لتنال كومبو</li><li>كيس سنا يقطّع كل ما على الشاشة بضربة واحدة، والزعفران يمنحك 40 نقطة</li><li>قطّع 10 أكياس متتالية دون خطأ لترفع مضاعف النقاط حتى ×3</li></ul><button id="bnOvGo">▶ ابدأ الخدمة</button></div>';
+      ov.innerHTML = '<div class="panel"><div class="brand">' + FACE + '<span class="sana" aria-hidden="true"></span></div><h1>قطع المحاصيل</h1><p>اسحب إصبعك لتقطيع أكياس المحاصيل ودع البُن يتناثر. جهّز طلبات العملاء قبل أن ينتهي الوقت.</p><ul class="lg"><li>الطلب: قطّع العدد المطلوب من نوع واحد لتنال مكافأة وفنجاناً إضافياً</li><li>الكيس الذهبي: نقاط ×2 لمدة 7 ثوانٍ</li><li>الكيس الثلجي: يبطّئ كل شيء</li><li>الكيس المحروق: لا تقطعه، يكلّفك فنجاناً</li><li>لا تترك كيساً عادياً يسقط، فكل كيس يفوتك يكلّفك فنجاناً</li><li>قطّع 3 أكياس أو أكثر بسحبة واحدة لتنال كومبو</li><li>كيس سنا يقطّع كل ما على الشاشة بضربة واحدة، والزعفران يمنحك 40 نقطة</li><li>قطّع 10 أكياس متتالية دون خطأ لترفع مضاعف النقاط حتى ×3</li></ul><button id="bnOvGo">▶ ابدأ الخدمة</button></div>';
     } else {
       const nb = S.score >= best && S.score > 0;
       const faceHtml = nb ? FACE.replace('class="face"', 'class="face wink"') : FACE;
@@ -785,6 +786,7 @@ export function startCoffeeSlice(box: HTMLElement, signal?: AbortSignal): void {
     muBtn.innerHTML = mute ? icon('mute') : icon('sound');
   }, { signal: sig });
 
+  mountGameRank(box, 'coffeeSlice');
   reset();
   showOv('start');
   updateGo();

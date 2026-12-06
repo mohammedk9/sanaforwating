@@ -15,6 +15,8 @@ import { showView } from './order.ts';
 import { hasSupabase } from '../env.ts';
 import { ensureSession } from '../net/supabase.ts';
 import { listPublicPrizes, type WeeklyPrize } from '../net/admin.ts';
+import { gameLeaderboard, GAME_LABELS, type CasualGame } from '../net/scores.ts';
+import { injectGameRankStyles } from './gamesRank.ts';
 import {
   getAccount,
   linkAccount,
@@ -106,6 +108,14 @@ function render(): void {
       <h3>الترتيب الأسبوعي</h3>
       <p>أفضل المستخدمين بنقاط هذا الأسبوع — من المباريات وكل ألعاب سَنا.</p>
       <div id="leaderboard"><div style="font-size:11px;color:var(--muted)">جارٍ التحميل…</div></div>
+    </div>
+    <div class="card loyalty-form" style="margin-top:16px">
+      <h3>رانك الألعاب</h3>
+      <p>أفضل ٥ لاعبين في كل لعبة على حدة (أعلى نتيجة).</p>
+      <select id="gameRankSelect" class="game-rank-select" aria-label="اختر اللعبة">
+        ${(Object.keys(GAME_LABELS) as CasualGame[]).map((g) => `<option value="${g}">${GAME_LABELS[g]}</option>`).join('')}
+      </select>
+      <div id="gameLeaderboard"><div style="font-size:11px;color:var(--muted)">جارٍ التحميل…</div></div>
     </div>`;
 
   $('#tabAdmin')?.addEventListener('click', () => {
@@ -117,6 +127,7 @@ function render(): void {
 
   renderTab();
   void renderLeaderboard();
+  initGameRanksSection();
 }
 
 /** محتوى التبويب المختار. */
@@ -345,6 +356,41 @@ function renderUnifiedPrize(prizes: WeeklyPrize[]): string {
       <strong style="font-size:14px;color:var(--ink)">${title}${note ? ` — ${note}` : ''}</strong>
     </div>
   </div>`;
+}
+
+const GAME_ORDER: CasualGame[] = ['coffeeSlice', 'mergeCoffee', 'cupTower', 'beanHunt', 'baristaRush', 'memory', 'riddle'];
+
+/** قسم «رانك الألعاب»: منتقي لعبة + أفضل ٥ فيها. */
+function initGameRanksSection(): void {
+  injectGameRankStyles();
+  const select = $<HTMLSelectElement>('#gameRankSelect');
+  if (!select) return;
+  select.innerHTML = GAME_ORDER.map((g) => `<option value="${g}">${GAME_LABELS[g]}</option>`).join('');
+  const load = async (): Promise<void> => {
+    const box = $('#gameLeaderboard');
+    if (!box) return;
+    const game = (select.value || 'coffeeSlice') as CasualGame;
+    box.innerHTML = '<div style="font-size:11px;color:var(--muted)">جارٍ التحميل…</div>';
+    const rows = await gameLeaderboard(game, 5);
+    if (!box.isConnected) return;
+    if (!rows.length) {
+      box.innerHTML = `<div style="font-size:11px;color:var(--muted)">لا نتائج بعد في ${GAME_LABELS[game]} — كن أول من يسجّل رقماً قياسياً.</div>`;
+      return;
+    }
+    const medal = (place: number): string => place <= 3 ? icon('medal') : `${place}.`;
+    box.innerHTML = rows.map((r) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px dashed #eee7df">
+        <span style="font-size:12px;display:flex;align-items:center;gap:6px;min-width:0">
+          <span>${medal(r.place)}</span><span>${r.displayName}</span>
+        </span>
+        <span style="text-align:left">
+          <strong style="font-size:13px;color:#2a7191">${r.bestPoints}</strong>
+          <span style="display:block;font-size:9px;color:var(--muted)">${r.plays} جولة</span>
+        </span>
+      </div>`).join('');
+  };
+  select.addEventListener('change', () => { void load(); });
+  void load();
 }
 
 /** تهيئة صفحة الحساب (تُستدعى مرة من نقطة الدخول). */

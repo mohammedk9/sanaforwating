@@ -1,10 +1,11 @@
 /**
- * ورديّة الباريستا — لعبة جديدة داخل ألعاب سَنا (تبويب ثالث).
+ * جرّب تكون باريستا — لعبة جديدة داخل ألعاب سَنا (تبويب ثالث).
  * محوّلة من نسخة HTML الأصلية إلى لغة التطبيق الحالية.
  */
 import { $ } from '../ui/dom.ts';
 import { recordCasualScore } from '../net/scores.ts';
 import { icon } from '../ui/icons.ts';
+import { mountGameRank } from '../ui/gamesRank.ts';
 
 export const BONUS_LINE_1 = 'اعرض هذه الشاشة للكاشير';
 export const BONUS_LINE_2 = 'واحصل على خصم على طلبك القادم';
@@ -245,8 +246,8 @@ function summary(): void {
   if (bh) bh.textContent = '';
   paintBaristaHud();
   if (Q >= 0.6) [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => snd(f, 0.18, 'triangle'), i * 100));
-  // تسجيل النقاط على الخادم (نسبة الجودة 0..100؛ الخادم يمنح XP)
-  void recordCasualScore('baristaRush', p);
+  // تسجيل النقاط على الخادم (جودة ×10؛ الخادم يضع السقف ويمنح XP)
+  void recordCasualScore('baristaRush', p * 10);
 }
 
 function bupd(dt: number): void {
@@ -475,7 +476,7 @@ function bdraw(): void {
     bx.save();
     bx.translate(118, 64); bx.scale(0.3, 0.3); bx.fill(LOGO); bx.restore();
     bx.font = '900 30px Tajawal,sans-serif';
-    bx.fillText('ورديّة الباريستا', 170, 175);
+    bx.fillText('جرّب تكون باريستا', 170, 175);
     bx.font = '700 17px Tajawal,sans-serif';
     bx.fillText('٣ زبائن بانتظار قهوتك', 170, 212);
     bx.fillText('إسبريسو وV60 وقهوة تركية، قبل أن ينفد صبرهم', 170, 240);
@@ -542,7 +543,7 @@ function bloop(now: number): void {
   rafId = requestAnimationFrame(bloop);
 }
 
-/** نقطة الدخول: تُستدعى عند فتح تبويب «ورديّة الباريستا». */
+/** نقطة الدخول: تُستدعى عند فتح تبويب «جرّب تكون باريستا». */
 export function startBaristaRush(box: HTMLElement, signal?: AbortSignal): void {
   stopBaristaRush();
   injectBaristaStyles();
@@ -552,7 +553,7 @@ export function startBaristaRush(box: HTMLElement, signal?: AbortSignal): void {
   box.innerHTML = `<div class="barista-rush">
     <div class="bc-header">
       <svg class="bc-logo" viewBox="0 0 347 244" role="img" aria-label="شعار سنا"><path fill="currentColor" d="M16,0H72Q88,0 88,16V140A21,21 0 0 0 130,140V16Q130,0 146,0H200Q216,0 216,16V140A22,22 0 0 0 260,140V16Q260,0 276,0H331Q347,0 347,16V222Q347,244 325,244H22Q0,244 0,222V16Q0,0 16,0Z"/></svg>
-      <div><h3>ورديّة الباريستا</h3><p class="sub">٣ زبائن ينتظرون قهوتك، هل تلحق؟</p></div>
+      <div><h3>جرّب تكون باريستا</h3><p class="sub">٣ زبائن ينتظرون قهوتك، هل تلحق؟</p></div>
     </div>
     <p class="bc-best" id="bcBest" aria-live="polite">أفضل نتيجة: —</p>
     <section class="stage">
@@ -606,6 +607,7 @@ export function startBaristaRush(box: HTMLElement, signal?: AbortSignal): void {
   canvas.addEventListener('pointerup', brel, { signal: effSig });
   canvas.addEventListener('pointercancel', brel, { signal: effSig });
 
+  mountGameRank(box, 'baristaRush');
   const bh = box.querySelector<HTMLElement>('#bh');
   if (bh) bh.textContent = 'المس الشاشة لتبدأ الوردية';
   bl = 0;

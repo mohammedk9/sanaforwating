@@ -1,15 +1,16 @@
 /**
  * «ألعاب سَنا» — صفحة منفصلة داخل لوحة اللعب:
- * تبويب 1: ارسم على فنجانك (مع مشاركة + لايكات + حذف الأدمن)
- * تبويب 2: اصطد الحبوب
- * تبويب 3: ورديّة الباريستا
+ * تبويب 1: ارسم على كوبك وانشره (مع مشاركة + لايكات + حذف الأدمن)
+ * تبويب 2: اصطد حبوب القهوة
+ * تبويب 3: جرّب تكون باريستا
  * تبويب 4: برج الأكواب
- * تبويب 5: ادمج القهوة
- * تبويب 6: نينجا البُن
+ * تبويب 5: ادمج كلمات القهوة
+ * تبويب 6: قطع المحاصيل
  * يُكتب عبر editor فقط (بدون shell) لتفادي تلف ترميز العربية.
  */
 import { $, toast, readNumber, writeNumberBest } from '../ui/dom.ts';
 import { icon } from '../ui/icons.ts';
+import { mountGameRank } from '../ui/gamesRank.ts';
 import { recordCasualScore } from '../net/scores.ts';
 import { isStaff } from '../net/admin.ts';
 import { publishArtwork, listArtworks, likeArtwork, deleteArtwork, artworkCardHtml, likedLocally, markLiked, type Artwork } from '../net/artwork.ts';
@@ -78,12 +79,12 @@ export function startSanaGameArt(): void {
 
   content.innerHTML = `<div class="sana-games">
       <div class="sg-tabs" role="tablist">
-        <button role="tab" id="sgT1" aria-selected="true">ارسم على فنجانك</button>
-        <button role="tab" id="sgT2" aria-selected="false">اصطد الحبوب</button>
-        <button role="tab" id="sgT3" aria-selected="false">ورديّة الباريستا</button>
+        <button role="tab" id="sgT1" aria-selected="true">ارسم على كوبك وانشره</button>
+        <button role="tab" id="sgT2" aria-selected="false">اصطد حبوب القهوة</button>
+        <button role="tab" id="sgT3" aria-selected="false">جرّب تكون باريستا</button>
         <button role="tab" id="sgT4" aria-selected="false">برج الأكواب</button>
-        <button role="tab" id="sgT5" aria-selected="false">ادمج القهوة</button>
-        <button role="tab" id="sgT6" aria-selected="false">نينجا البُن</button>
+        <button role="tab" id="sgT5" aria-selected="false">ادمج كلمات القهوة</button>
+        <button role="tab" id="sgT6" aria-selected="false">قطع المحاصيل</button>
       </div>
       <section id="sgP1" class="sg-stage">
         <div class="sg-wrap">
@@ -112,7 +113,7 @@ export function startSanaGameArt(): void {
       </section>
       <section id="sgP2" class="sg-stage" hidden>
         <div class="sg-hud"><span id="sgSc">النقاط: ٠</span><span id="sgLv"></span><span id="sgBs">الأفضل: ٠</span></div>
-        <canvas id="sgGame" width="340" height="440" tabindex="0" aria-label="لعبة اصطد الحبوب — استخدم الأسهم أو اسحب باللمس"></canvas>
+        <canvas id="sgGame" width="340" height="440" tabindex="0" aria-label="لعبة اصطد حبوب القهوة — استخدم الأسهم أو اسحب باللمس"></canvas>
         <div class="sg-tools">
           <button type="button" id="sgBeanStart">ابدأ اللعب</button>
         </div>
@@ -472,7 +473,7 @@ export function startSanaGameArt(): void {
       if (btn) { btn.disabled = false; btn.textContent = 'مشاركة الرسم'; }
     }
   }, sig);
-  /* ===== اللعبة 2: اصطد الحبوب ===== */
+  /* ===== اللعبة 2: اصطد حبوب القهوة ===== */
   const gx = game.getContext('2d')!;
   interface Bean { x: number; y: number; rot: number; bad?: boolean; v?: number }
   let beans2: Bean[] = [];
@@ -687,8 +688,8 @@ export function startSanaGameArt(): void {
       loopPrev = 0;
       hud();
       paintBeanButton();
-      // تسجيل النقاط على الخادم (نقاط اصطياد الحبوب؛ الخادم يمنح XP)
-      void recordCasualScore('beanHunt', score);
+      // تسجيل النقاط على الخادم (حبوب ×10؛ الخادم يضع السقف ويمنح XP)
+      void recordCasualScore('beanHunt', score * 10);
       return;
     }
     raf = requestAnimationFrame(loop);
@@ -715,6 +716,8 @@ export function startSanaGameArt(): void {
     }
   }, sig);
   $('#sgBeanStart')?.addEventListener('click', () => start(), sig);
+  const beanBox = $<HTMLElement>('#sgP2');
+  if (beanBox) mountGameRank(beanBox, 'beanHunt');
   hud();
   paintBeanButton();
 
@@ -727,7 +730,7 @@ export function startSanaGameArt(): void {
   gx.fillStyle = '#F3E6D3';
   gx.textAlign = 'center';
   gx.font = '900 28px Tajawal,sans-serif';
-  gx.fillText('اصطد الحبوب', 170, 170);
+  gx.fillText('اصطد حبوب القهوة', 170, 170);
   gx.font = '700 18px Tajawal,sans-serif';
   gx.fillText('اضغط «ابدأ اللعب» للبدء', 170, 210);
   beans2 = [

@@ -1,6 +1,8 @@
 /**
  * «لغز سريع» — لعبة خفيفة مستقلة.
- * ثلاثة ألغاز متعاقبة مع تلميحات متدرجة. كل لغز يُحل مرة واحدة (10 نقاط على الخادم).
+ * ثلاثة ألغاز متعاقبة مع تلميحات متدرجة. النقاط حسب الأداء:
+ * إجابة أولى بلا تلميح 120، ثم تنقص مع المحاولات والتلميحات (حد أدنى 40).
+ * تُسجَّل مرة واحدة في نهاية الجولة (حتى 360 نقطة).
  */
 import { $ } from '../ui/dom.ts';
 import { recordCasualScore } from '../net/scores.ts';
@@ -52,6 +54,8 @@ export function startRiddle(): void {
   let hintLevel = 0;
   let attempts = 0;
   let solvedCount = 0;
+  let roundPoints = 0;
+  let recorded = false;
 
   const feedback = $('#riddleFeedback');
   const input = $<HTMLInputElement>('#riddleAnswer');
@@ -65,7 +69,7 @@ export function startRiddle(): void {
     const score = $('#riddleScore');
     const question = $('#riddleQuestion');
     if (progress) progress.textContent = `اللغز ${index + 1} من ${RIDDLES.length}`;
-    if (score) score.textContent = `النقاط: ${solvedCount * 10}`;
+    if (score) score.textContent = `النقاط: ${roundPoints}`;
     if (question) question.textContent = riddle.question;
     if (input) { input.value = ''; input.disabled = false; }
     if (checkBtn) checkBtn.disabled = false;
@@ -97,8 +101,9 @@ export function startRiddle(): void {
     attempts++;
     if (riddle.answers.test(value)) {
       solvedCount++;
-      void recordCasualScore('riddle', 10);
-      feedback.textContent = `صحيح! الإجابة هي ${riddle.solution}`;
+      const gained = Math.max(40, 120 - (attempts - 1) * 20 - hintLevel * 20);
+      roundPoints += gained;
+      feedback.textContent = `صحيح! الإجابة هي ${riddle.solution} (+${gained} نقطة)`;
       if (input) input.disabled = true;
       if (checkBtn) checkBtn.disabled = true;
       if (hintBtn) hintBtn.disabled = true;
@@ -107,7 +112,12 @@ export function startRiddle(): void {
         nextBtn.textContent = index === RIDDLES.length - 1 ? 'إنهاء والعب مرة أخرى' : 'اللغز التالي';
       }
       const score = $('#riddleScore');
-      if (score) score.textContent = `النقاط: ${solvedCount * 10}`;
+      if (score) score.textContent = `النقاط: ${roundPoints}`;
+      // تسجيل النقاط مرة واحدة في نهاية الجولة (الخادم يضع السقف)
+      if (index === RIDDLES.length - 1 && !recorded) {
+        recorded = true;
+        void recordCasualScore('riddle', roundPoints);
+      }
       return;
     }
     feedback.textContent = attempts >= 2
@@ -123,6 +133,8 @@ export function startRiddle(): void {
     if (index >= RIDDLES.length - 1) {
       index = 0;
       solvedCount = 0;
+      roundPoints = 0;
+      recorded = false;
     } else {
       index++;
     }

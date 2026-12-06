@@ -1,7 +1,8 @@
 /**
  * «اختبار الذاكرة» — لعبة خفيفة مستقلة.
  * صعوبتان (6 أو 12 بطاقة)، محاولات ووقت، وأفضل نتيجة محلية.
- * تُسجَّل النقاط على الخادم عند الإكمال فقط (30 نقطة — سقف الخادم).
+ * النقاط على الخادم حسب الأداء عند الإكمال فقط (حتى 300):
+ * ٦ بطاقات حتى 150، و١٢ بطاقة حتى 300 — كلما قلّت المحاولات والوقت زادت النقاط.
  */
 import { $, $$, safeDelay, readNumber, writeNumberBest } from '../ui/dom.ts';
 import { recordCasualScore } from '../net/scores.ts';
@@ -142,14 +143,22 @@ export function startMemory(): void {
           const feedbackEl = $('#memoryFeedback');
           if (matched === pairs) {
             finished = true;
-            const elapsed = formatTime(Date.now() - startedAt);
+            const elapsedMs = Date.now() - startedAt;
+            const elapsed = formatTime(elapsedMs);
             const isBest = writeNumberBest(bestKey(), tries);
             stopClock();
             paintHud();
+            // نقاط حسب الأداء: أساس حسب الحجم، وخصم على المحاولات الزائدة والوقت الطويل.
+            const base = pairs === 3 ? 150 : 300;
+            const perfectTries = pairs === 3 ? 3 : 6;
+            const extraTries = Math.max(0, tries - perfectTries);
+            const seconds = Math.floor(elapsedMs / 1000);
+            const timePenalty = pairs === 3 ? Math.max(0, seconds - 30) : Math.max(0, Math.floor((seconds - 60) / 2));
+            const pts = Math.max(30, base - extraTries * 8 - timePenalty);
             if (feedbackEl) {
-              feedbackEl.textContent = `رائع! أكملت اللوحة في ${tries} محاولة و${elapsed}${isBest ? ' — رقم قياسي جديد' : '.'}`;
+              feedbackEl.textContent = `رائع! أكملت اللوحة في ${tries} محاولة و${elapsed} — نقاطك ${pts}${isBest ? ' (رقم قياسي جديد)' : ''}`;
             }
-            void recordCasualScore('memory', 30);
+            void recordCasualScore('memory', pts);
           } else if (feedbackEl) {
             feedbackEl.textContent = `صحيح! تبقّى ${pairs - matched} ${pairs - matched === 1 ? 'زوج' : 'أزواج'}.`;
           }
