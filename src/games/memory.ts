@@ -1,81 +1,188 @@
 /**
- * «اختبار الذاكرة» — لعبة خفيفة مستقلة (بلا مؤقت وبلا نقاط).
- * السلوك مطابق للملف الأصلي، مع الإبقاء على صف واحد من الأزواج كقيمة ثابتة.
+ * «اختبار الذاكرة» — لعبة خفيفة مستقلة.
+ * صعوبتان (6 أو 12 بطاقة)، محاولات ووقت، وأفضل نتيجة محلية.
+ * تُسجَّل النقاط على الخادم عند الإكمال فقط (30 نقطة — سقف الخادم).
  */
-import { $, $$ } from '../ui/dom.ts';
+import { $, $$, safeDelay, readNumber, writeNumberBest } from '../ui/dom.ts';
 import { recordCasualScore } from '../net/scores.ts';
 
-const ICONS = ['☕', '✦', '☕', '✿', '✦', '✿'];
-const TOTAL_PAIRS = 3;
+const PAIR_ICONS = ['☕', '✦', '✿', '♥', '☾', '❀'];
+const BEST_KEY_6 = 'sanamemory.best.6';
+const BEST_KEY_12 = 'sanamemory.best.12';
+let cancelHide: (() => void) | null = null;
+let clockTimer: number | undefined;
+
+function shuffle<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function formatTime(ms: number): string {
+  const seconds = Math.max(0, Math.round(ms / 1000));
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  return minutes > 0 ? `${minutes}:${String(rest).padStart(2, '0')}` : `${rest} ث`;
+}
 
 export function startMemory(): void {
-  const order = [...ICONS].sort(() => Math.random() - 0.5);
-  let opened: HTMLButtonElement[] = [];
-  let matched = 0;
-
+  stopMemory();
   const title = $('#gameTitle');
   const content = $('#gameContent');
   if (title) title.textContent = 'اختبار الذاكرة';
   if (!content) return;
 
   content.innerHTML = `
-    <p style="font-size:11px;color:#8c8178;margin-top:0">اكشف البطاقات واعثر على الأزواج المتشابهة.</p>
-    <div id="memoryGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px">
-      ${order
-        .map(
-          (_icon, i) =>
-            `<button data-card="${i}" style="height:66px;border:1px solid #e9e0d5;border-radius:14px;background:#f1e9de;font-size:23px;color:transparent">?</button>`,
-        )
-        .join('')}
+    <p style="font-size:12px;color:#8c8178;margin-top:0">اكشف البطاقات واعثر على الأزواج المتشابهة. كلما قلّت المحاولات والوقت كانت نتيجتك أفضل.</p>
+    <div class="skill-row" role="group" aria-label="اختر حجم الشبكة">
+      <button type="button" class="btn light" id="memorySize6" aria-pressed="true">سريعة · ٦ بطاقات</button>
+      <button type="button" class="btn light" id="memorySize12" aria-pressed="false">متوسطة · ١٢ بطاقة</button>
     </div>
-    <div class="game-feedback" id="memoryFeedback">الأزواج المكتشفة: 0 / ${TOTAL_PAIRS}</div>`;
+    <div class="memory-hud" aria-live="polite">
+      <span id="memoryPairs">الأزواج: ٠ / ٣</span>
+      <span id="memoryTries">المحاولات: ٠</span>
+      <span id="memoryTime">الوقت: ٠ ث</span>
+      <span id="memoryBest">الأفضل: —</span>
+    </div>
+    <div id="memoryGrid" class="memory-grid memory-grid-3"></div>
+    <div class="game-feedback" id="memoryFeedback" aria-live="polite">ابدأ بقلب بطاقتين.</div>
+    <div class="game-actions">
+      <small>النقاط تُسجَّل عند إكمال اللوحة كاملة.</small>
+      <button type="button" class="btn light" id="memoryRestart">جولة جديدة</button>
+    </div>`;
 
-  $$<HTMLButtonElement>('[data-card]').forEach((card) => {
-    card.addEventListener('click', () => {
-      if (card.dataset.done || opened.length === 2 || card.dataset.open) return;
+  let pairs = 3;
+  let order: string[] = [];
+  let opened: HTMLButtonElement[] = [];
+  let matched = 0;
+  let tries = 0;
+  let startedAt = 0;
+  let finished = false;
 
-      const cardIndex = Number(card.dataset.card);
-      card.textContent = order[cardIndex];
-      card.style.color = '#3a261d';
-      card.style.background = '#fffdfa';
-      card.dataset.open = '1';
-      opened.push(card);
+  const bestKey = (): string => (pairs === 3 ? BEST_KEY_6 : BEST_KEY_12);
 
-      if (opened.length < 2) return;
+  const paintHud = (): void => {
+    const pairsEl = $('#memoryPairs');
+    const triesEl = $('#memoryTries');
+    const timeEl = $('#memoryTime');
+    const bestEl = $('#memoryBest');
+    if (pairsEl) pairsEl.textContent = `الأزواج: ${matched} / ${pairs}`;
+    if (triesEl) triesEl.textContent = `المحاولات: ${tries}`;
+    if (timeEl) timeEl.textContent = `الوقت: ${startedAt ? formatTime(Date.now() - startedAt) : '٠ ث'}`;
+    if (bestEl) {
+      const best = readNumber(bestKey());
+      bestEl.textContent = best > 0 ? `الأفضل: ${best} محاولة` : 'الأفضل: —';
+    }
+  };
 
-      const [first, second] = opened;
+  const stopClock = (): void => {
+    window.clearInterval(clockTimer);
+    clockTimer = undefined;
+  };
+  const startClock = (): void => {
+    stopClock();
+    clockTimer = window.setInterval(paintHud, 500);
+  };
 
-      if (order[Number(first.dataset.card)] === order[Number(second.dataset.card)]) {
-        for (const open of opened) {
-          open.dataset.done = '1';
-          open.style.background = '#e7f0e6';
+  const newRound = (nextPairs: number): void => {
+    cancelHide?.();
+    cancelHide = null;
+    stopClock();
+    pairs = nextPairs;
+    order = shuffle([...PAIR_ICONS.slice(0, pairs), ...PAIR_ICONS.slice(0, pairs)]);
+    opened = [];
+    matched = 0;
+    tries = 0;
+    startedAt = 0;
+    finished = false;
+
+    $('#memorySize6')?.setAttribute('aria-pressed', String(pairs === 3));
+    $('#memorySize12')?.setAttribute('aria-pressed', String(pairs === 6));
+
+    const grid = $('#memoryGrid');
+    if (!grid) return;
+    grid.className = pairs === 3 ? 'memory-grid memory-grid-3' : 'memory-grid memory-grid-4';
+    grid.innerHTML = order
+      .map((_icon, i) => `<button type="button" data-card="${i}" class="memory-card" aria-label="بطاقة مخفية ${i + 1}">؟</button>`)
+      .join('');
+
+    const feedback = $('#memoryFeedback');
+    if (feedback) feedback.textContent = 'ابدأ بقلب بطاقتين.';
+    paintHud();
+
+    $$<HTMLButtonElement>('[data-card]').forEach((card) => {
+      card.addEventListener('click', () => {
+        if (finished || card.dataset.done || card.dataset.open || opened.length >= 2) return;
+        if (!startedAt) { startedAt = Date.now(); startClock(); }
+
+        const cardIndex = Number(card.dataset.card);
+        const icon = order[cardIndex];
+        card.textContent = icon;
+        card.classList.add('open');
+        card.dataset.open = '1';
+        card.setAttribute('aria-label', `بطاقة ${icon}`);
+        opened.push(card);
+        if (opened.length < 2) return;
+
+        tries++;
+        const [first] = opened;
+
+        if (order[Number(first.dataset.card)] === icon) {
+          for (const open of opened) {
+            open.dataset.done = '1';
+            open.classList.add('done');
+            open.setAttribute('disabled', 'true');
+          }
+          matched++;
+          opened = [];
+          paintHud();
+          const feedbackEl = $('#memoryFeedback');
+          if (matched === pairs) {
+            finished = true;
+            const elapsed = formatTime(Date.now() - startedAt);
+            const isBest = writeNumberBest(bestKey(), tries);
+            stopClock();
+            paintHud();
+            if (feedbackEl) {
+              feedbackEl.textContent = `رائع! أكملت اللوحة في ${tries} محاولة و${elapsed}${isBest ? ' — رقم قياسي جديد 🎉' : '.'}`;
+            }
+            void recordCasualScore('memory', 30);
+          } else if (feedbackEl) {
+            feedbackEl.textContent = `صحيح! تبقّى ${pairs - matched} ${pairs - matched === 1 ? 'زوج' : 'أزواج'}.`;
+          }
+          return;
         }
-        matched += 1;
-        const feedback = $('#memoryFeedback');
+
+        const pair = [...opened];
         opened = [];
-        if (feedback) feedback.textContent = `الأزواج المكتشفة: ${matched} / ${TOTAL_PAIRS}`;
-        if (matched === TOTAL_PAIRS && feedback) {
-          feedback.textContent = 'رائع! أكملت التحدي 🎉';
-          // تسجيل نقاط الذاكرة عند الإكمال (الخادم يمنح XP)
-          void recordCasualScore('memory', 30);
-        }
-        return;
-      }
-
-      const pair = [...opened];
-      opened = [];
-      window.setTimeout(() => {
-        for (const open of pair) {
-          open.textContent = '?';
-          open.style.color = 'transparent';
-          open.style.background = '#f1e9de';
-          delete open.dataset.open;
-        }
-      }, 700);
+        const feedbackEl = $('#memoryFeedback');
+        if (feedbackEl) feedbackEl.textContent = 'ليست متطابقة — تذكّر أماكنهما.';
+        paintHud();
+        cancelHide?.();
+        cancelHide = safeDelay(720, () => {
+          for (const open of pair) {
+            open.textContent = '؟';
+            open.classList.remove('open');
+            delete open.dataset.open;
+            open.setAttribute('aria-label', `بطاقة مخفية ${Number(open.dataset.card) + 1}`);
+          }
+        });
+      });
     });
-  });
+  };
+
+  $('#memorySize6')?.addEventListener('click', () => newRound(3));
+  $('#memorySize12')?.addEventListener('click', () => newRound(6));
+  $('#memoryRestart')?.addEventListener('click', () => newRound(pairs));
+  newRound(3);
 }
 
 export function stopMemory(): void {
-  // بلا مؤقّتات أو طلبات — التنظيف عند تبديل المحتوى.
+  cancelHide?.();
+  cancelHide = null;
+  window.clearInterval(clockTimer);
+  clockTimer = undefined;
 }

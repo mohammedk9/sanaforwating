@@ -219,7 +219,7 @@ export function startMergeCoffee(box: HTMLElement, signal?: AbortSignal): void {
       snd(300 + a.v * 60, 0.1, 'triangle');
       if (a.v === 9 && !won) {
         won = true;
-        msg.innerHTML = '🏆 <strong>وصلت إلى شعار سنا!</strong><br>' + BONUS_LINE_1 + '<br>' + BONUS_LINE_2 + '<br><small>تابع اللعب لرفع نقاطك</small>';
+        msg.innerHTML = '🏆 <strong>وصلت إلى شعار سنا!</strong><br>' + BONUS_LINE_1 + '<br>' + BONUS_LINE_2 + '<br><small>تابع اللعب لرفع نقاطك، أو ابدأ جولة جديدة من الزر أعلاه</small>';
         msg.hidden = false;
       }
     });
@@ -228,8 +228,13 @@ export function startMergeCoffee(box: HTMLElement, signal?: AbortSignal): void {
     hud();
     if (!canMove()) {
       dead = true;
-      msg.innerHTML = 'انتهت الحركات، نقاطك ' + AR(score) + (won ? '' : '<br>الهدف: ادمج حتى تصل إلى شعار سنا');
+      const isBest = score >= store.get('sana_merge') && score > 0;
+      msg.innerHTML = 'انتهت الحركات، نقاطك ' + AR(score) +
+        (won ? '' : '<br>الهدف: ادمج حتى تصل إلى شعار سنا') +
+        (isBest ? '<br>🏆 رقم قياسي جديد!' : '') +
+        '<br><button type="button" class="mc-nw" id="mcAgain">العب مرة أخرى</button>';
       msg.hidden = false;
+      msg.querySelector<HTMLButtonElement>('#mcAgain')?.addEventListener('click', reset);
       // تسجيل النقاط على الخادم (الخادم يضع السقف ويمنح XP)
       void recordCasualScore('mergeCoffee', score);
     }

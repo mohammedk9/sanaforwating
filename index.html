@@ -95,19 +95,19 @@
           <div class="store-label">☕ كافي سَنا</div>
         </div>
 
-        <section class="card order-card" id="orderCard">
+        <section class="card order-card" id="orderCard" aria-describedby="statusHint">
           <div class="section-top">
             <div class="section-title"><span class="mini-icon">◷</span> متابعة طلبك</div>
-            <span class="status" id="statusBadge">قيد التحضير</span>
+            <span class="status" id="statusBadge">أدخل رقم الطلب</span>
           </div>
           <div class="lookup">
-            <div class="field"><label for="orderInput">أدخل رقم الطلب الموجود في فاتورتك</label><input id="orderInput" value="890" inputmode="numeric" placeholder="مثال: 890"></div>
-            <button class="btn" id="lookupBtn">عرض حالة الطلب</button>
+            <div class="field"><label for="orderInput">رقم الطلب في فاتورتك</label><input id="orderInput" inputmode="numeric" autocomplete="off" placeholder="مثال: 482913" aria-describedby="orderHelp"></div>
+            <button class="btn" id="lookupBtn" type="button">عرض حالة الطلب</button>
           </div>
-          <div class="hint">وصلت إلى هذه الصفحة عبر رمز QR الخاص بالمحل. أدخل رقم طلبك لمتابعته.</div>
+          <div class="hint" id="orderHelp">رقم الطلب يظهر في «تم إنشاء طلبك» بعد الطلب، أو في فاتورتك.</div>
           <div class="order-summary">
-            <div class="order-no">رقم الطلب <strong id="orderNumber">890</strong></div>
-            <div class="eta" id="statusHint">يتم تجهيز طلبك الآن</div>
+            <div class="order-no">رقم الطلب <strong id="orderNumber">—</strong></div>
+            <div class="eta" id="statusHint" aria-live="polite">أدخل رقم طلبك لمتابعة حالته هنا.</div>
           </div>
           <div class="timeline" id="timeline">
             <div class="step done"><div class="step-icon">✓</div><strong>تم الاستلام</strong><small>وصل طلبك بنجاح</small></div>
@@ -232,9 +232,9 @@
             <div class="field"><label for="invoiceInput">رقم الفاتورة</label><input id="invoiceInput" inputmode="numeric" placeholder="مثال: 10482"></div>
             <div class="field"><label for="phoneInput">رقم الجوال المسجل بالولاء</label><input id="phoneInput" inputmode="tel" placeholder="05XXXXXXXX"></div>
           </div>
-          <button class="btn" id="claimBtn">إرسال طلب إضافة النقاط</button>
-          <div class="notice" id="claimNotice"></div>
-          <div class="loyalty-note">🔒 تتم مراجعة الفاتورة قبل إضافة النقاط. لا يؤدي إرسال الطلب وحده إلى منح نقاط. يُقبل رقم الفاتورة مرة واحدة، وتُطبق سياسة المحل لمنع تكرار المطالبة خلال الفترة المحددة.</div>
+          <button class="btn" id="claimBtn" type="button">إرسال طلب إضافة النقاط</button>
+          <div class="notice" id="claimNotice" aria-live="polite"></div>
+          <div class="loyalty-note">🔒 تتم مراجعة الفاتورة قبل إضافة النقاط. يمكنك إرسال فاتورة واحدة فقط كل يوم لكل رقم جوال، ولا يمكن تكرار نفس الفاتورة.</div>
         </section>
         <div class="loyalty-rule">
           <div class="rule"><b>فاتورة صحيحة</b><span>يجب أن تكون صادرة من المحل.</span></div>

@@ -49,6 +49,9 @@ export function injectBaristaStyles(): void {
   style.id = STYLE_ID;
   style.textContent = `
     .barista-rush .bc-header{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+    .barista-rush .bc-best{font-size:13px;font-weight:700;color:var(--muted);margin:0 0 8px}
+    .barista-rush .bc-start{display:block;margin:10px auto 0;font:inherit;font-weight:700;padding:10px 18px;border-radius:999px;border:0;background:var(--acc,#301A14);color:var(--card,#FFFDF8);cursor:pointer;min-height:44px}
+    .barista-rush .bc-start:disabled{opacity:.55;cursor:default}
     .barista-rush .bc-logo{width:44px;color:var(--ink);flex:none}
     .barista-rush h3{margin:0;font-size:18px}
     .barista-rush .sub{color:var(--muted);margin:2px 0 0;font-size:13px}
@@ -133,6 +136,18 @@ function burst(x: number, y: number, c: string, n: number): void {
   for (let i = 0; i < n; i++) parts.push({ x, y, vx: (Math.random() - 0.5) * 240, vy: -Math.random() * 220 - 40, l: 0.7, c });
 }
 
+function paintBaristaHud(): void {
+  const bestEl = $<HTMLElement>('#bcBest');
+  const bb = store.get('sana_rush' + dfi);
+  if (bestEl) bestEl.textContent = bb > 0 ? `أفضل نتيجة (${DF[dfi].n}): ${AR(bb)}٪` : 'أفضل نتيجة: لا شيء بعد — كن أول رقم قياسي!';
+  const btn = $<HTMLButtonElement>('#bcStart');
+  if (btn) {
+    const playing = bs >= 0 && bs < 9;
+    btn.textContent = !playing && bs !== 9 ? 'ابدأ الوردية' : playing ? 'الوردية جارية…' : 'وردية جديدة';
+    btn.disabled = playing;
+  }
+}
+
 function startShift(): void {
   shift = [...MENU].sort(() => Math.random() - 0.5).slice(0, 3).sort((a, b) => MENU.indexOf(a) - MENU.indexOf(b));
   ci = 0;
@@ -140,6 +155,7 @@ function startShift(): void {
   const r = $<HTMLElement>('#bres');
   if (r) r.hidden = true;
   newOrder();
+  paintBaristaHud();
 }
 function newOrder(): void {
   ord = shift[ci];
@@ -208,6 +224,7 @@ function summary(): void {
   const bb = store.get('sana_rush' + dfi);
   const tips = res.reduce((a, x) => a + x.tip, 0);
   const ok = Q >= [0.85, 0.8, 0.7][dfi] && !res.some((x) => x.left);
+  const isBest = p > bb;
   if (p > bb) store.set('sana_rush' + dfi, p);
   const rank = Q >= 0.9 ? 'أسطورة سنا 🏆' : Q >= 0.75 ? 'باريستا محترف' : Q >= 0.55 ? 'باريستا متدرب' : 'باريستا مبتدئ';
   const r = $<HTMLElement>('#bres');
@@ -219,11 +236,13 @@ function summary(): void {
     r.innerHTML = '<h3 style="margin:0;font-size:22px">' + rank + '</h3><br>' +
       res.map((x) => x.o.e + ' ' + x.o.n + ' ' + (x.left ? '😠 غادر قبل أن يستلم' : '<span style="letter-spacing:2px">' + stars(x.q) + '</span> ' + AR(Math.round(x.q * 100)) + '٪')).join('<br>') +
       '<br><br>🪙 البقشيش: ' + AR(tips) + ' ريال<br>مستواك ' + AR(p) + '٪ وأفضل نتيجة ' + AR(Math.max(p, bb)) + '٪' +
+      (isBest ? '<br>🏆 رقم قياسي جديد!' : '') +
       (ok ? '<br><br><strong>' + BONUS_LINE_1 + '<br>' + BONUS_LINE_2 + '</strong>' : '') +
-      '<br><small>المس الشاشة لوردية جديدة</small>';
+      '<br><small>اضغط «وردية جديدة» أو المس الشاشة للعب مجدداً</small>';
   }
   const bh = $('#bh');
   if (bh) bh.textContent = '';
+  paintBaristaHud();
   if (Q >= 0.6) [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => snd(f, 0.18, 'triangle'), i * 100));
   // تسجيل النقاط على الخادم (نسبة الجودة 0..100؛ الخادم يمنح XP)
   void recordCasualScore('baristaRush', p);
@@ -534,6 +553,7 @@ export function startBaristaRush(box: HTMLElement, signal?: AbortSignal): void {
       <svg class="bc-logo" viewBox="0 0 347 244" role="img" aria-label="شعار سنا"><path fill="currentColor" d="M16,0H72Q88,0 88,16V140A21,21 0 0 0 130,140V16Q130,0 146,0H200Q216,0 216,16V140A22,22 0 0 0 260,140V16Q260,0 276,0H331Q347,0 347,16V222Q347,244 325,244H22Q0,244 0,222V16Q0,0 16,0Z"/></svg>
       <div><h3>ورديّة الباريستا</h3><p class="sub">٣ زبائن ينتظرون قهوتك، هل تلحق؟</p></div>
     </div>
+    <p class="bc-best" id="bcBest" aria-live="polite">أفضل نتيجة: —</p>
     <section class="stage">
       <canvas id="bcv" width="340" height="400" aria-label="محاكاة تحضير القهوة"></canvas>
       <div class="dif" id="dif" role="group" aria-label="الصعوبة">
@@ -541,6 +561,7 @@ export function startBaristaRush(box: HTMLElement, signal?: AbortSignal): void {
         <button data-d="1" aria-pressed="true">متوسط</button>
         <button data-d="2" aria-pressed="false">صعب</button>
       </div>
+      <button type="button" id="bcStart" class="bc-start">ابدأ الوردية</button>
       <p id="bh" class="hint"></p>
       <div id="bres" class="res" hidden></div>
     </section>
@@ -562,7 +583,11 @@ export function startBaristaRush(box: HTMLElement, signal?: AbortSignal): void {
     dfi = +b.dataset.d!;
     PAT = DF[dfi].pat;
     dif.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    paintBaristaHud();
   }, { signal: effSig });
+
+  $<HTMLButtonElement>('#bcStart')?.addEventListener('click', () => { if (bs < 0 || bs === 9) startShift(); }, { signal: effSig });
+  paintBaristaHud();
 
   const mu = box.querySelector<HTMLElement>('#mu');
   mu?.addEventListener('click', () => {

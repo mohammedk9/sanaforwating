@@ -1,9 +1,32 @@
 /**
  * «لغز سريع» — لعبة خفيفة مستقلة.
- * لا تدخل في احتساب نقاط المباراة التنافسية، وتبقى كما هي في الملف الأصلي.
+ * ثلاثة ألغاز متعاقبة مع تلميحات متدرجة. كل لغز يُحل مرة واحدة (10 نقاط على الخادم).
  */
 import { $ } from '../ui/dom.ts';
 import { recordCasualScore } from '../net/scores.ts';
+
+interface Riddle { question: string; answers: RegExp; solution: string; hints: string[] }
+
+const RIDDLES: Riddle[] = [
+  {
+    question: 'شيء كلما أخذت منه كبر، ما هو؟',
+    answers: /حفر|حفرة|الحفرة/,
+    solution: 'الحفرة',
+    hints: ['قد تجده في الأرض.', 'أنت تحفره بيديك أو بآلة.'],
+  },
+  {
+    question: 'ما الذي يمشي بلا قدمين ويدخل الأذن؟',
+    answers: /صوت|الصوت/,
+    solution: 'الصوت',
+    hints: ['لا يُرى بالعين.', 'تسمعه بأذنك كل يوم.'],
+  },
+  {
+    question: 'له أسنان ولا يعض، ما هو؟',
+    answers: /مشط|المشط/,
+    solution: 'المشط',
+    hints: ['تستخدمه كل صباح على شعرك.', 'له أسنان صغيرة مرتبة في صف.'],
+  },
+];
 
 export function startRiddle(): void {
   const title = $('#gameTitle');
@@ -12,31 +35,105 @@ export function startRiddle(): void {
   if (!content) return;
 
   content.innerHTML = `
-    <div style="font-size:10px;color:#9a8878">فكر قبل أن تجيب</div>
-    <div class="question">شيء كلما أخذت منه كبر، ما هو؟</div>
-    <div class="field"><input id="riddleAnswer" placeholder="اكتب إجابتك هنا"></div>
-    <div class="game-feedback" id="riddleFeedback"></div>
-    <div class="game-actions">
-      <small>تلميح: قد تجده في الأرض.</small>
-      <button class="btn" id="checkRiddle">تحقق من الإجابة</button>
+    <div class="riddle-meta"><span id="riddleProgress">اللغز ١ من ٣</span><span id="riddleScore">النقاط: ٠</span></div>
+    <div class="question" id="riddleQuestion"></div>
+    <div class="field">
+      <label for="riddleAnswer">إجابتك</label>
+      <input id="riddleAnswer" placeholder="اكتب إجابتك هنا" autocomplete="off">
+    </div>
+    <div class="game-feedback" id="riddleFeedback" aria-live="polite"></div>
+    <div class="game-actions riddle-actions">
+      <button type="button" class="btn light" id="riddleHint">تلميح</button>
+      <button type="button" class="btn" id="checkRiddle">تحقق من الإجابة</button>
+      <button type="button" class="btn light" id="riddleNext" hidden>اللغز التالي</button>
     </div>`;
 
-  $('#checkRiddle')?.addEventListener('click', () => {
-    const value = ($<HTMLInputElement>('#riddleAnswer')?.value ?? '').trim();
-    const feedback = $('#riddleFeedback');
-    if (!feedback) return;
-    feedback.textContent = /الحفر|حفرة|الحفرة/.test(value)
-      ? 'صحيح! الإجابة هي الحفرة 🎉'
-      : 'حاول مرة أخرى. فكر في شيء يزداد حجماً كلما أخذت منه.';
-    if (/الحفر|حفرة|الحفرة/.test(value)) {
-      // تسجيل نقاط اللغز (لغز واحد صحيح؛ الخادم يمنح XP)
-      void recordCasualScore('riddle', 10);
-      const btn = $<HTMLButtonElement>('#checkRiddle');
-      if (btn) btn.disabled = true; // منع تكرار النقاط على نفس اللغز
+  let index = 0;
+  let hintLevel = 0;
+  let attempts = 0;
+  let solvedCount = 0;
+
+  const feedback = $('#riddleFeedback');
+  const input = $<HTMLInputElement>('#riddleAnswer');
+  const checkBtn = $<HTMLButtonElement>('#checkRiddle');
+  const nextBtn = $<HTMLButtonElement>('#riddleNext');
+  const hintBtn = $<HTMLButtonElement>('#riddleHint');
+
+  const paint = (): void => {
+    const riddle = RIDDLES[index];
+    const progress = $('#riddleProgress');
+    const score = $('#riddleScore');
+    const question = $('#riddleQuestion');
+    if (progress) progress.textContent = `اللغز ${index + 1} من ${RIDDLES.length}`;
+    if (score) score.textContent = `النقاط: ${solvedCount * 10}`;
+    if (question) question.textContent = riddle.question;
+    if (input) { input.value = ''; input.disabled = false; }
+    if (checkBtn) checkBtn.disabled = false;
+    if (hintBtn) { hintBtn.disabled = false; hintBtn.textContent = 'تلميح'; }
+    if (nextBtn) nextBtn.hidden = true;
+    if (feedback) feedback.textContent = '';
+    input?.focus();
+  };
+
+  hintBtn?.addEventListener('click', () => {
+    const riddle = RIDDLES[index];
+    if (!feedback || hintLevel >= riddle.hints.length) {
+      if (feedback) feedback.textContent = 'هذا كل ما لدي من تلميحات — ركّز!';
+      return;
     }
+    feedback.textContent = `تلميح: ${riddle.hints[hintLevel]}`;
+    hintLevel++;
+    if (hintLevel >= riddle.hints.length && hintBtn) hintBtn.textContent = 'لا تلميحات أخرى';
   });
+
+  const check = (): void => {
+    const riddle = RIDDLES[index];
+    const value = (input?.value ?? '').trim();
+    if (!feedback || !value) {
+      if (feedback) feedback.textContent = 'اكتب إجابتك أولاً.';
+      input?.focus();
+      return;
+    }
+    attempts++;
+    if (riddle.answers.test(value)) {
+      solvedCount++;
+      void recordCasualScore('riddle', 10);
+      feedback.textContent = `صحيح! الإجابة هي ${riddle.solution} 🎉`;
+      if (input) input.disabled = true;
+      if (checkBtn) checkBtn.disabled = true;
+      if (hintBtn) hintBtn.disabled = true;
+      if (nextBtn) {
+        nextBtn.hidden = false;
+        nextBtn.textContent = index === RIDDLES.length - 1 ? 'إنهاء والعب مرة أخرى' : 'اللغز التالي';
+      }
+      const score = $('#riddleScore');
+      if (score) score.textContent = `النقاط: ${solvedCount * 10}`;
+      return;
+    }
+    feedback.textContent = attempts >= 2
+      ? 'قريب؟ جرّب تلميحاً إن علقت.'
+      : 'ليست الإجابة — حاول مرة أخرى.';
+  };
+
+  checkBtn?.addEventListener('click', check);
+  input?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') { event.preventDefault(); check(); }
+  });
+  nextBtn?.addEventListener('click', () => {
+    if (index >= RIDDLES.length - 1) {
+      index = 0;
+      solvedCount = 0;
+    } else {
+      index++;
+    }
+    hintLevel = 0;
+    attempts = 0;
+    paint();
+  });
+
+  paint();
 }
 
 export function stopRiddle(): void {
-  // اللعبة بلا مؤقّتات أو طلبات — التنظيف يحدث عند تبديل المحتوى.
+  // اللعبة بلا مؤقّتات — التنظيف يحدث عند تبديل المحتوى.
 }

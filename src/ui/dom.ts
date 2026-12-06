@@ -27,6 +27,30 @@ export function toast(message: string): void {
   toastTimer = window.setTimeout(() => el.classList.remove('show'), 2600);
 }
 
+/** تأخير قابل للإلغاء للألعاب الخفيفة: يعيد دالة إلغاء، ويتجاهل النداء بعد الإلغاء. */
+export function safeDelay(ms: number, fn: () => void): () => void {
+  let cancelled = false;
+  const id = window.setTimeout(() => { if (!cancelled) fn(); }, ms);
+  return () => { cancelled = true; window.clearTimeout(id); };
+}
+
+/** قراءة/كتابة رقم من localStorage بأمان (لأفضل النتائج المحلية). */
+export function readNumber(key: string): number {
+  try {
+    const value = Number(localStorage.getItem(key) ?? '');
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  } catch { return 0; }
+}
+
+export function writeNumberBest(key: string, value: number): boolean {
+  try {
+    const current = readNumber(key);
+    if (value <= current) return false;
+    localStorage.setItem(key, String(Math.round(value)));
+    return true;
+  } catch { return false; }
+}
+
 /** هل يعمل داخل تطبيق مثبت (standalone)؟ */
 export function isStandalone(): boolean {
   return window.matchMedia('(display-mode: standalone)').matches || (window.navigator as unknown as { standalone?: boolean }).standalone === true;

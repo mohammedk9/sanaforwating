@@ -27,6 +27,7 @@ export function openGame(type: string, target: 'home' | 'sana' = 'home'): void {
   const content = isSana ? $('#sanaGamesContent') ?? $('#gameContent') : $('#gameContent');
   if (!panel || !content) return;
   panel.classList.add('open');
+  panel.removeAttribute('hidden');
   // تأكد أن الصفحة المنفصلة ظاهرة
   if (isSana) {
     $('#sanaGamesView')?.classList.remove('hidden');

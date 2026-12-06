@@ -189,7 +189,16 @@ aside{position:sticky;top:20px;display:flex;flex-direction:column;gap:16px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 
 /* ---------- زر الإضافة + السلة + الطلب + التتبع ---------- */
-.add-btn{border:0;background:var(--ink);color:#fff;font-weight:600;font-size:13px;padding:7px 14px;border-radius:11px;cursor:pointer;transition:opacity .2s}
+.add-btn{border:0;background:var(--ink);color:#fff;font-weight:600;font-size:13px;padding:10px 16px;border-radius:11px;cursor:pointer;transition:opacity .2s;min-height:42px}
+.add-btn:focus-visible,.btn:focus-visible,.chip:focus-visible,.cart-ctrl button:focus-visible,.modal-close:focus-visible,.link-btn:focus-visible,a:focus-visible{outline:3px solid rgba(106,174,208,.55);outline-offset:2px}
+.cart-ctrl button{min-width:38px;height:38px;font-size:17px}
+.modal-close{min-width:42px;height:42px}
+.order-done-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:6px}
+.order-done-link{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:14px;background:var(--ink);color:#fff;font-weight:600;text-decoration:none}
+.order-done-link.secondary{background:var(--soft);color:var(--ink)}
+.track-status.is-ready{background:var(--ok-soft);color:#3f6b4e}
+.track-status.is-delivered{background:var(--blue-soft);color:#2f5f7a}
+.track-status.is-cancelled{background:#F6E3E1;color:var(--danger)}
 .add-btn:hover{opacity:.9}
 .thumb>img{width:100%;height:100%;object-fit:cover}
 .cart-bar{position:fixed;left:16px;right:16px;bottom:16px;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:12px;height:58px;padding:0 12px 0 18px;border-radius:16px;background:var(--ink);color:#fff;box-shadow:0 12px 30px -10px rgba(46,27,22,.5)}
@@ -380,12 +389,16 @@ body:has(.cart-bar:not([hidden])) .fab{bottom:84px}
       <div class="field" id="oAddressField"><label for="oAddress">عنوان التوصيل</label><input id="oAddress" placeholder="الحي، الشارع، رقم المبنى…"></div>
       <div class="field"><label for="oNotes">ملاحظات (اختياري)</label><input id="oNotes" placeholder="بدون سكر، حساسية…"></div>
       <button class="btn btn-dark" id="orderSubmit" type="button">تأكيد الطلب</button>
-      <div class="notice" id="orderNotice"></div>
+      <div class="notice" id="orderNotice" aria-live="polite"></div>
     </div>
     <div class="order-done" id="orderDone" hidden>
       <div class="order-done-num">✅ تم إنشاء طلبك — رقم الطلب: <b id="orderDoneNum">—</b></div>
-      <div class="order-done-status" id="orderDoneStatus">قيد التحضير</div>
-      <button class="link-btn" id="orderAgain" type="button">طلب جديد</button>
+      <div class="order-done-status" id="orderDoneStatus" aria-live="polite">قيد التحضير</div>
+      <div class="order-done-actions">
+        <a class="order-done-link" href="./" id="trackOnHome">متابعة الطلب والألعاب</a>
+        <a class="order-done-link secondary" href="./#loyalty" id="pointsOnHome">أضف نقاط فاتورتك</a>
+        <button class="link-btn" id="orderAgain" type="button">طلب جديد</button>
+      </div>
     </div>
   </div>
 </div>
@@ -709,11 +722,33 @@ function setOrderDone(number){
   $('#orderDoneStatus').textContent = orderStatusLabel('preparing');
   startTrack(number, ($('#oPhone').value || '').trim());
 }
+const CUSTOMER_KEY = 'sana.menu.customer';
+function loadMenuCustomer(){
+  try{
+    const raw = localStorage.getItem(CUSTOMER_KEY);
+    if(!raw) return {name:'', phone:'', address:'', notes:''};
+    const p = JSON.parse(raw) || {};
+    return {name:String(p.name||''), phone:String(p.phone||''), address:String(p.address||''), notes:String(p.notes||'')};
+  }catch(_){ return {name:'', phone:'', address:'', notes:''}; }
+}
+function saveMenuCustomer(c){
+  try{ localStorage.setItem(CUSTOMER_KEY, JSON.stringify(c)); }catch(_){}
+}
+function fillMenuCustomer(){
+  const c = loadMenuCustomer();
+  const nameEl = $('#oName'), phoneEl = $('#oPhone'), addrEl = $('#oAddress'), notesEl = $('#oNotes');
+  if(nameEl && c.name && !nameEl.value) nameEl.value = c.name;
+  if(phoneEl && c.phone && !phoneEl.value) phoneEl.value = c.phone;
+  if(addrEl && c.address && !addrEl.value) addrEl.value = c.address;
+  if(notesEl && c.notes && !notesEl.value) notesEl.value = c.notes;
+}
 function resetOrder(){
   cart = []; saveCart(); renderCartItems();
-  $('#orderDone').hidden = true; $('#checkoutBox').hidden = false;
+  clearInterval(trackTimer);
+  $('#orderDone').hidden = true; $('#checkoutBox').hidden = false; $('#checkoutBox').style.display = '';
   orderNotice('');
   $('#oNotes').value = ''; $('#oAddress').value = '';
+  fillMenuCustomer();
 }
 
 $('#cartBarOpen')?.addEventListener('click', openCart);
@@ -725,16 +760,19 @@ $('#oType')?.addEventListener('change', () => {
   $('#oAddressField').style.display = pickup ? 'none' : '';
 });
 
+let orderSubmitting = false;
 $('#orderSubmit')?.addEventListener('click', async () => {
+  if(orderSubmitting) return;
   if(!cart.length){ orderNotice('السلة فارغة — أضف منتجات أولاً.'); return; }
   const name = ($('#oName').value || '').trim() || 'مستخدم';
   const phone = normPhone($('#oPhone').value || '');
   const type = $('#oType').value === 'pickup' ? 'pickup' : 'delivery';
   const address = ($('#oAddress').value || '').trim();
   const notes = ($('#oNotes').value || '').trim();
-  if(!phone){ orderNotice('رقم الجوال غير صحيح (05 + 8 أرقام).'); return; }
-  if(type === 'delivery' && !address){ orderNotice('للتوصيل اكتب العنوان.'); return; }
-  if(!sbReady()){ orderNotice('الطلب غير مفعّل: اضبط Supabase في الإعدادات.'); return; }
+  if(!phone){ orderNotice('رقم الجوال غير صحيح (05 + 8 أرقام).'); $('#oPhone').focus(); return; }
+  if(type === 'delivery' && !address){ orderNotice('للتوصيل اكتب العنوان.'); $('#oAddress').focus(); return; }
+  if(!sbReady()){ orderNotice('خدمة الطلبات غير متاحة الآن — تحقق من الاتصال وحاول لاحقاً.'); return; }
+  orderSubmitting = true;
 
   const btn = $('#orderSubmit'); btn.disabled = true; btn.textContent = 'جارٍ الإرسال…';
   orderNotice('');
@@ -762,11 +800,15 @@ $('#orderSubmit')?.addEventListener('click', async () => {
       };
       throw new Error(reasons[data.reason] || 'تعذّر إنشاء الطلب.');
     }
+    saveMenuCustomer({name, phone, address, notes});
+    try{ localStorage.setItem('sana.menu.lastOrder', JSON.stringify({number:data.number, phone})); }catch(_){}
     setOrderDone(data.number);
+    cart = []; saveCart();
     toastMini('تم إنشاء طلبك #' + data.number);
   }catch(err){
-    orderNotice(err && err.message ? err.message : 'تعذّر إنشاء الطلب.');
+    orderNotice(err && err.message ? err.message : 'تعذّر إنشاء الطلب — تحقق من الاتصال وحاول مرة أخرى.');
   }finally{
+    orderSubmitting = false;
     btn.disabled = false; btn.textContent = 'تأكيد الطلب';
   }
 });
@@ -779,9 +821,13 @@ async function fetchOrderStatus(number, phone){
 }
 function paintTrackStatus(el, status){
   if(!el) return;
+  el.className = 'track-status';
   if(!status){ el.hidden = false; el.textContent = 'لا يوجد طلب بهذا الرقم/الجوال.'; return; }
   el.hidden = false;
   el.textContent = 'الحالة: ' + orderStatusLabel(status);
+  if(status === 'ready') el.classList.add('is-ready');
+  if(status === 'delivered') el.classList.add('is-delivered');
+  if(status === 'cancelled') el.classList.add('is-cancelled');
 }
 function startTrack(number, phone){
   clearInterval(trackTimer);
@@ -789,7 +835,10 @@ function startTrack(number, phone){
   let notifiedReady = false;
   const tick = async () => {
     const s = await fetchOrderStatus(number, phone);
-    if(s && el) el.textContent = orderStatusLabel(s);
+    if(s && el){
+      el.textContent = orderStatusLabel(s);
+      paintTrackStatus(el, s);
+    }
     if(s === 'ready' && !notifiedReady){
       notifiedReady = true;
       toastMini('طلبك جاهز للاستلام');
@@ -797,6 +846,7 @@ function startTrack(number, phone){
         try{ new Notification('طلبك جاهز', { body: 'طلبك #'+number+' جاهز للاستلام.' }); }catch(_){}
       }
     }
+    if(s === 'delivered' || s === 'cancelled') clearInterval(trackTimer);
   };
   void tick();
   trackTimer = setInterval(tick, 15000);
@@ -904,7 +954,8 @@ form.addEventListener('submit', async e => {
           'invalid-phone':'رقم الجوال غير صحيح (05 + 8 أرقام).',
           'invalid-invoice':'رقم الفاتورة مطلوب (أرقام فقط).',
           'duplicate':'سبق إرسال هذه الفاتورة لهذا الجوال.',
-          'rate-limited':'محاولات كثيرة — حاول لاحقاً.'
+          'already-submitted-today':'أُرسلت فاتورة اليوم لهذا الجوال — يمكنك الإرسال مرة أخرى غداً.',
+          'rate-limited':'أُرسلت فاتورة اليوم لهذا الجوال — يمكنك الإرسال مرة أخرى غداً.'
         };
         throw new Error(reasons[data.reason] || 'تعذّر إرسال المطالبة.');
       }
@@ -915,6 +966,7 @@ form.addEventListener('submit', async e => {
     }
     if(!ok) throw new Error('no-mode');
     store.set('sana_phone', phone);
+    store.set('sana_loyalty_day_' + phone, new Date().toISOString().slice(0,10));
     $('#rPhone').textContent = phone.slice(0,3) + '****' + phone.slice(-3);
     $('#rInvoice').textContent = '#' + invoice;
     const ln = $('#loyaltyNotice'); if(ln){ ln.textContent=''; ln.className='notice'; }
@@ -939,7 +991,15 @@ const savedPhone = store.get('sana_phone'); if(savedPhone) phoneEl.value = saved
 const inv = new URLSearchParams(location.search).get('invoice'); if(inv) invEl.value = toLatin(inv);
 
 Promise.all([loadRemoteMenu(), loadRemoteOffers()]).then(() => { renderChips(); renderMenu(); scrollToHash(); });
-renderCartBar(); renderQR();
+renderCartBar(); renderQR(); fillMenuCustomer();
+try{
+  const lastOrder = JSON.parse(localStorage.getItem('sana.menu.lastOrder') || 'null');
+  if(lastOrder?.number){
+    const numEl = $('#trackNum'), phoneEl = $('#trackPhone');
+    if(numEl && !numEl.value) numEl.value = String(lastOrder.number);
+    if(phoneEl && lastOrder.phone && !phoneEl.value) phoneEl.value = String(lastOrder.phone);
+  }
+}catch(_){}
 
 // التمرير إلى قسم العروض عند الوصول عبر رابط #sec-offers
 function scrollToHash(){

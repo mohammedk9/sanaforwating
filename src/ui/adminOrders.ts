@@ -21,6 +21,7 @@ import {
   listInternalOrders,
   listLoyaltyClaims,
   listStaff,
+  markOrderPrinted,
   removeStaff,
   reviewLoyaltyClaim,
   setExternalStatus,
@@ -307,6 +308,24 @@ export async function renderExtOrdersSection(): Promise<void> {
           });
       });
     });
+
+    // تعليم «طُبع» يدوياً (إن طُبع خارج نقطة البيع) — الدالة تمنع التكرار
+    list.querySelectorAll<HTMLButtonElement>('[data-ext-printed]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const num = b.dataset.extPrinted ?? '';
+        if (!num) return;
+        busy(b, true);
+        void markOrderPrinted(num)
+          .then(async () => {
+            toast(`الطلب ${num}: تم التعليم كمطبوع`);
+            await loadList();
+          })
+          .catch((error: unknown) => {
+            busy(b, false);
+            toast(error instanceof Error ? error.message : 'تعذر التعليم كمطبوع');
+          });
+      });
+    });
   };
 
   // يُضبط لإعادة الجلب التلقائي (كل 20 ثانية) على القائمة فقط.
@@ -314,10 +333,13 @@ export async function renderExtOrdersSection(): Promise<void> {
   await loadList();
 }
 
+const fmtMoney = (n: number): string =>
+  Number.isFinite(n) && n > 0 ? `${n.toFixed(2).replace(/\.00$/, '')} ر.س` : '';
+
 function orderCardHtml(o: ExternalOrder): string {
   const items = o.items.length
     ? o.items
-    : [{ name: o.itemName, quantity: o.quantity, allergens: [], imageUrl: '' }];
+    : [{ name: o.itemName, quantity: o.quantity, allergens: [] as string[], imageUrl: '', unitPrice: 0, itemKind: 'custom' as const, itemRefId: '' }];
 
   const itemsHtml = items
     .map((it) => {
@@ -325,7 +347,8 @@ function orderCardHtml(o: ExternalOrder): string {
       const thumb = it.imageUrl
         ? `<img data-thumb src="${esc(it.imageUrl)}" alt="" class="order-thumb">`
         : '';
-      return `<div class="order-item">${thumb}<div class="order-item-body"><span>${esc(it.name)} ×${it.quantity}</span><small>${allergens}</small></div></div>`;
+      const price = it.unitPrice > 0 ? ` · ${fmtMoney(it.unitPrice)} ×${it.quantity} = ${fmtMoney(it.unitPrice * it.quantity)}` : '';
+      return `<div class="order-item">${thumb}<div class="order-item-body"><span>${esc(it.name)} ×${it.quantity}</span><small>${allergens}${price}</small></div></div>`;
     })
     .join('');
 
@@ -336,6 +359,17 @@ function orderCardHtml(o: ExternalOrder): string {
     o.lat !== null && o.lng !== null
       ? ` · <a href="https://www.google.com/maps?q=${o.lat},${o.lng}" target="_blank" rel="noopener">الإحداثيات</a>`
       : '';
+
+  const moneyLine =
+    o.totalAmount > 0
+      ? `<div class="admin-row-meta">💰 المجموع: ${fmtMoney(o.subtotal)} + ضريبة ${fmtMoney(o.taxAmount)} (${Math.round(o.taxRate * 100)}٪) = <b>${fmtMoney(o.totalAmount)}</b></div>`
+      : '';
+  const printedLine = o.printedAt
+    ? `<div class="admin-row-meta">🖨️ طُبع ${esc(fmtDate(o.printedAt))}${o.printInvoiceNumber ? ` · فاتورة #${esc(o.printInvoiceNumber)}` : ''}</div>`
+    : `<div class="admin-row-meta">🖨️ لم يُطبع بعد (بانتظار نقطة البيع)</div>`;
+  const printBtn = o.printedAt
+    ? ''
+    : `<button class="btn light" data-ext-printed="${esc(o.number)}">🖨️ تعليم كمطبوع</button>`;
 
   return `
     <div class="admin-row">
@@ -348,10 +382,12 @@ function orderCardHtml(o: ExternalOrder): string {
         · ${items.reduce((sum, it) => sum + it.quantity, 0)} حبة
       </div>
       <div class="order-items">${itemsHtml}</div>
+      ${moneyLine}
+      ${printedLine}
       ${o.address ? `<div class="admin-row-meta">📍 ${esc(o.address)}${coords}</div>` : ''}
       ${maps ? `<div class="admin-row-meta">🔗 ${maps}</div>` : ''}
       ${o.notes ? `<div class="admin-row-meta">📝 ${esc(o.notes)}</div>` : ''}
-      <div class="admin-row-actions">${statusBtns(o.status, 'data-ext-status', o.number)}</div>
+      <div class="admin-row-actions">${statusBtns(o.status, 'data-ext-status', o.number)}${printBtn}</div>
     </div>`;
 }
 

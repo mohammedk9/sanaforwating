@@ -7,7 +7,7 @@
  * تبويب 5: ادمج القهوة
  * يُكتب عبر editor فقط (بدون shell) لتفادي تلف ترميز العربية.
  */
-import { $, toast } from '../ui/dom.ts';
+import { $, toast, readNumber, writeNumberBest } from '../ui/dom.ts';
 import { recordCasualScore } from '../net/scores.ts';
 import { isStaff } from '../net/admin.ts';
 import { publishArtwork, listArtworks, likeArtwork, deleteArtwork, artworkCardHtml, likedLocally, markLiked, type Artwork } from '../net/artwork.ts';
@@ -91,8 +91,8 @@ export function startSanaGameArt(): void {
           <button data-g="3" aria-pressed="false">دوائر</button>
           <button data-g="4" aria-pressed="false">شعار سنا</button>
         </div>
-        <div class="sg-tools">
-          <button id="sgThin">رفيع</button><button id="sgThick">عريض</button><button id="sgClr">مسح</button>
+        <div class="sg-tools" role="group" aria-label="حجم الفرشاة">
+          <button id="sgThin" aria-pressed="false">رفيع</button><button id="sgThick" aria-pressed="true">عريض</button><button id="sgClr">مسح الرسمة</button>
         </div>
         <div class="sg-share">
           <input id="sgName" maxlength="40" placeholder="اسمك (يظهر مع الرسم)">
@@ -105,8 +105,11 @@ export function startSanaGameArt(): void {
       </section>
       <section id="sgP2" class="sg-stage" hidden>
         <div class="sg-hud"><span id="sgSc">النقاط: ٠</span><span id="sgLv">❤️❤️❤️</span><span id="sgBs">الأفضل: ٠</span></div>
-        <canvas id="sgGame" width="340" height="440" aria-label="لعبة اصطد الحبوب"></canvas>
-        <p class="sg-hint">حرّك الفنجان باللمس. الحبوب الصحيحة تزيد نقاطك، والحمراء تنقص قلباً.</p>
+        <canvas id="sgGame" width="340" height="440" tabindex="0" aria-label="لعبة اصطد الحبوب — استخدم الأسهم أو اسحب باللمس"></canvas>
+        <div class="sg-tools">
+          <button type="button" id="sgBeanStart">ابدأ اللعب</button>
+        </div>
+        <p class="sg-hint">حرّك الفنجان باللمس أو الأسهم ← →. الحبوب الصحيحة تزيد نقاطك، والحمراء تنقص قلباً.</p>
       </section>
       <section id="sgP3" class="sg-stage" hidden>
         <div id="sgBarista"></div>
@@ -173,7 +176,11 @@ export function startSanaGameArt(): void {
       if (panel) panel.hidden = i !== n;
       $('#sgT' + i)?.setAttribute('aria-selected', String(i === n));
     }
-    if (n !== 2) beanRunning = false;
+    if (n !== 2 && beanRunning) {
+      beanRunning = false;
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
     setBarista(n === 3);
     setCups(n === 4);
     setMerge(n === 5);
@@ -341,9 +348,17 @@ export function startSanaGameArt(): void {
     $('#sgShapes')?.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     drawGuide();
   }, sig);
-  $('#sgThin')?.addEventListener('click', () => (size = 5), sig);
-  $('#sgThick')?.addEventListener('click', () => (size = 14), sig);
-  $('#sgClr')?.addEventListener('click', base, sig);
+  const paintBrushButtons = (): void => {
+    $('#sgThin')?.setAttribute('aria-pressed', String(size <= 6));
+    $('#sgThick')?.setAttribute('aria-pressed', String(size >= 10));
+  };
+  paintBrushButtons();
+  $('#sgThin')?.addEventListener('click', () => { size = 5; paintBrushButtons(); }, sig);
+  $('#sgThick')?.addEventListener('click', () => { size = 14; paintBrushButtons(); }, sig);
+  $('#sgClr')?.addEventListener('click', () => {
+    if (!window.confirm('مسح الرسمة الحالية؟')) return;
+    base();
+  }, sig);
 
   const exportPng = (): string => {
     const tmp = document.createElement('canvas');
@@ -407,8 +422,17 @@ export function startSanaGameArt(): void {
     }
   }, sig);
 
+  // حفظ اسم الرسام على الجهاز لتعبئته تلقائياً في المرة القادمة
+  try {
+    const savedName = localStorage.getItem('sana.art.name') ?? '';
+    const nameInput = $<HTMLInputElement>('#sgName');
+    if (nameInput && savedName && !nameInput.value) nameInput.value = savedName;
+  } catch { /* ignore */ }
+
   $('#sgShare')?.addEventListener('click', async () => {
-    const name = ($<HTMLInputElement>('#sgName')?.value ?? '').trim() || 'ضيف سنا';
+    const nameInput = $<HTMLInputElement>('#sgName');
+    const name = (nameInput?.value ?? '').trim() || 'ضيف سنا';
+    try { localStorage.setItem('sana.art.name', name); } catch { /* ignore */ }
     const btn = $<HTMLButtonElement>('#sgShare');
     if (btn) { btn.disabled = true; btn.textContent = 'جارٍ النشر…'; }
     try {
@@ -429,10 +453,11 @@ export function startSanaGameArt(): void {
   let cupX = 170;
   let score = 0;
   let lives = 3;
-  let best = 0;
+  let best = readNumber('sana.beans.best');
   let spawnT = 0;
   let speed = 120;
   let loopPrev = 0;
+  let beanFinished = false;
 
   const px = (e: PointerEvent): number => {
     const r = game.getBoundingClientRect();
@@ -490,8 +515,17 @@ export function startSanaGameArt(): void {
     gx.restore();
   };
 
+  const paintBeanButton = (): void => {
+    const btn = $<HTMLButtonElement>('#sgBeanStart');
+    if (!btn) return;
+    btn.textContent = beanRunning ? 'جارٍ اللعب…' : beanFinished ? 'العب مرة أخرى' : 'ابدأ اللعب';
+    btn.disabled = beanRunning;
+  };
+
   const start = (): void => {
+    if (beanRunning) return;
     beanRunning = true;
+    beanFinished = false;
     beans2 = [];
     score = 0;
     lives = 3;
@@ -499,6 +533,7 @@ export function startSanaGameArt(): void {
     speed = 120;
     loopPrev = 0;
     hud();
+    paintBeanButton();
     raf = requestAnimationFrame(loop);
   };
 
@@ -542,6 +577,9 @@ export function startSanaGameArt(): void {
     cup();
     if (lives <= 0) {
       beanRunning = false;
+      beanFinished = true;
+      const isBest = writeNumberBest('sana.beans.best', score);
+      if (isBest) best = score;
       gx.fillStyle = 'rgba(0,0,0,.6)';
       gx.fillRect(0, 0, 340, 440);
       gx.fillStyle = '#F3E6D3';
@@ -550,8 +588,10 @@ export function startSanaGameArt(): void {
       gx.fillText('انتهت اللعبة!', 170, 190);
       gx.font = '700 20px Tajawal,sans-serif';
       gx.fillText('نقاطك: ' + AR(score), 170, 226);
-      gx.fillText('المس الشاشة لبدء جولة جديدة', 170, 262);
+      gx.fillText(isBest ? 'رقم قياسي جديد! اضغط العب مرة أخرى' : 'اضغط «العب مرة أخرى» لجولة جديدة', 170, 262);
       loopPrev = 0;
+      hud();
+      paintBeanButton();
       // تسجيل النقاط على الخادم (نقاط اصطياد الحبوب؛ الخادم يمنح XP)
       void recordCasualScore('beanHunt', score);
       return;
@@ -567,6 +607,21 @@ export function startSanaGameArt(): void {
   game.addEventListener('pointermove', (e) => {
     cupX = Math.max(36, Math.min(304, px(e)));
   }, sig);
+  game.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      cupX = Math.max(36, cupX - 28);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      cupX = Math.max(36, Math.min(304, cupX + 28));
+    } else if (e.key === ' ' && !beanRunning) {
+      e.preventDefault();
+      start();
+    }
+  }, sig);
+  $('#sgBeanStart')?.addEventListener('click', () => start(), sig);
+  hud();
+  paintBeanButton();
 
   gx.save();
   gx.translate(118, 70);
@@ -579,7 +634,7 @@ export function startSanaGameArt(): void {
   gx.font = '900 28px Tajawal,sans-serif';
   gx.fillText('اصطد الحبوب', 170, 170);
   gx.font = '700 18px Tajawal,sans-serif';
-  gx.fillText('المس الشاشة للبدء', 170, 210);
+  gx.fillText('اضغط «ابدأ اللعب» للبدء', 170, 210);
   beans2 = [
     { x: 120, y: 290, rot: 0.5 },
     { x: 220, y: 310, rot: 2 },

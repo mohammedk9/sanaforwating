@@ -12,16 +12,52 @@
 import { $, $$, toast } from './dom.ts';
 import { hasSupabase } from '../env.ts';
 import { ensureSession } from '../net/supabase.ts';
-import { listMenu, createExternalOrder, getExternalOrderStatus, fetchOrderStatus, extExtraItem, type MenuItem } from '../net/admin.ts';
+import { listMenu, createExternalOrder, getExternalOrderStatus, fetchOrderStatus, extExtraItem, submitLoyaltyClaim, type MenuItem } from '../net/admin.ts';
 import { saveOrder, loadSavedOrder, subscribeToOrder, playReadySound, showLocalNotification, registerServiceWorker, canSubscribe, pushStatus } from '../net/push.ts';
 import { openGame } from './game.ts';
 
-type OrderStatus = 'preparing' | 'ready' | 'cancelled';
+type OrderStatus = 'preparing' | 'ready' | 'delivered' | 'cancelled';
 type CartLine = { id: string; name: string; quantity: number };
 
 let pollTimer: number | undefined;
+let pollInFlight = false;
+let pollOrderNumber = '';
+let orderSubmitting = false;
+let lookupSubmitting = false;
 const CART_KEY = 'sana.cart.v2';
+const CUSTOMER_KEY = 'sana.customer.v1';
 let cart: CartLine[] = [];
+
+type SavedCustomer = { name: string; phone: string; address: string; notes: string };
+
+function loadCustomer(): SavedCustomer {
+  try {
+    const raw = localStorage.getItem(CUSTOMER_KEY);
+    if (!raw) return { name: '', phone: '', address: '', notes: '' };
+    const parsed = JSON.parse(raw) as Partial<SavedCustomer>;
+    return {
+      name: typeof parsed.name === 'string' ? parsed.name : '',
+      phone: typeof parsed.phone === 'string' ? parsed.phone : '',
+      address: typeof parsed.address === 'string' ? parsed.address : '',
+      notes: typeof parsed.notes === 'string' ? parsed.notes : '',
+    };
+  } catch { return { name: '', phone: '', address: '', notes: '' }; }
+}
+
+function saveCustomer(customer: SavedCustomer): void {
+  try { localStorage.setItem(CUSTOMER_KEY, JSON.stringify(customer)); } catch { /* ignore */ }
+}
+
+function normalizePhone(value: string): string {
+  const digits = value.replace(/[^\d\u0660-\u0669\u06F0-\u06F9+]/g, '')
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
+    .replace(/[\s()-]/g, '');
+  if (/^\+?966/.test(digits)) return '0' + digits.slice(digits.startsWith('+') ? 4 : 3);
+  if (/^00966/.test(digits)) return '0' + digits.slice(5);
+  return digits;
+}
+
 
 
 function markReady(orderNumber: string): void {
@@ -41,44 +77,39 @@ function markReady(orderNumber: string): void {
   if (readyMsg) readyMsg.style.display = 'block';
 }
 
+function stopPolling(): void {
+  window.clearInterval(pollTimer);
+  pollTimer = undefined;
+}
+
 async function pollOrderStatus(orderNumber: string): Promise<void> {
-  if (!hasSupabase()) return;
+  if (!hasSupabase() || pollInFlight || pollOrderNumber !== orderNumber) return;
+  pollInFlight = true;
   try {
     await ensureSession();
+    if (pollOrderNumber !== orderNumber) return;
 
     // جرّب الخارجية أولاً (لها رقم 6 أرقام)، ثم الفاتورية (2-12 رقماً)
     let remote = await getExternalOrderStatus(orderNumber, '');
-
-    if (!remote) {
-      remote = await fetchOrderStatus(orderNumber);
-    }
-
-    if (!remote) return;
+    if (!remote) remote = await fetchOrderStatus(orderNumber);
+    if (!remote || pollOrderNumber !== orderNumber) return;
 
     const saved = loadSavedOrder();
-    const prev = saved?.status ?? 'preparing';
+    const prev = saved?.number === orderNumber ? saved.status : '';
+    const status = remote as OrderStatus;
+    setStatus(status);
+    saveOrder(orderNumber, saved?.number === orderNumber ? saved.phone : '', status);
 
-    setStatus(remote as OrderStatus);
-
-    if (remote === 'ready' && prev !== 'ready') {
-      markReady(orderNumber);
-      saveOrder(orderNumber, '', 'ready');
-      window.clearInterval(pollTimer);
-      return;
-    }
-
-    if (remote === 'cancelled') {
-      saveOrder(orderNumber, '', 'cancelled');
-      window.clearInterval(pollTimer);
-      return;
-    }
-
-    saveOrder(orderNumber, '', remote);
-  } catch { /* ignore — ستعيد المحاولة */ }
+    if (status === 'ready' && prev !== 'ready' && prev !== 'delivered') markReady(orderNumber);
+    if (status === 'ready' || status === 'delivered' || status === 'cancelled') stopPolling();
+  } catch { /* ignore — ستعيد المحاولة */ } finally {
+    pollInFlight = false;
+  }
 }
 
 function startPolling(orderNumber: string): void {
-  window.clearInterval(pollTimer);
+  stopPolling();
+  pollOrderNumber = orderNumber;
   void pollOrderStatus(orderNumber);
   pollTimer = window.setInterval(() => {
     void pollOrderStatus(orderNumber);
@@ -93,10 +124,19 @@ function setStatus(status: OrderStatus): void {
   const steps = $$<HTMLElement>('.step');
   const icons = $$<HTMLElement>('.step-icon');
 
-  card?.classList.toggle('ready', status === 'ready');
+  card?.classList.toggle('ready', status === 'ready' || status === 'delivered');
+  card?.classList.toggle('cancelled', status === 'cancelled');
   if (badge) badge.className = 'status' + (status === 'ready' ? ' ready' : '');
 
-  if (status === 'ready') {
+  if (status === 'delivered') {
+    if (badge) badge.textContent = 'تم التسليم';
+    if (hint) hint.textContent = 'تم تسليم طلبك — بالعافية عليك';
+    steps[0].className = 'step done';
+    steps[1].className = 'step done';
+    steps[2].className = 'step done';
+    if (icons[1]) icons[1].textContent = '✓';
+    if (icons[2]) icons[2].textContent = '✓';
+  } else if (status === 'ready') {
     if (badge) badge.textContent = 'جاهز للاستلام';
     if (hint) hint.textContent = 'تفضل إلى نقطة الاستلام';
     steps[0].className = 'step done';
@@ -247,10 +287,10 @@ export function renderCart(): void {
   const lines = cart.map((l) => `<div class="cart-line">
       <span class="cart-name">${escHtml(l.name)}</span>
       <span class="cart-controls">
-        <button class="cart-btn" data-cart-minus="${l.id}" aria-label="إنقاص">−</button>
-        <span class="cart-qty">${l.quantity}</span>
-        <button class="cart-btn" data-cart-plus="${l.id}" aria-label="زيادة">+</button>
-        <button class="cart-del" data-cart-remove="${l.id}">حذف</button>
+        <button class="cart-btn" data-cart-minus="${escHtml(l.id)}" aria-label="إنقاص كمية ${escHtml(l.name)}">−</button>
+        <span class="cart-qty" aria-label="الكمية">${l.quantity}</span>
+        <button class="cart-btn" data-cart-plus="${escHtml(l.id)}" aria-label="زيادة كمية ${escHtml(l.name)}">+</button>
+        <button class="cart-del" data-cart-remove="${escHtml(l.id)}" aria-label="حذف ${escHtml(l.name)} من السلة">حذف</button>
       </span>
       <span class="cart-line-total">${priceOf(l.id) ? (priceOf(l.id) * l.quantity).toFixed(2).replace(/\.00$/, '') + ' ر.س' : ''}</span>
     </div>`).join('');
@@ -262,30 +302,79 @@ export function renderCart(): void {
 }
 
 
-/** نموذج مطالبة الولاء التجريبي (تحقق في الواجهة فقط). */
+/** نموذج مطالبة الولاء — العميل يرسل الفاتورة والجوال فقط، والحساب في التطبيق الآخر. */
 function initLoyaltyForm(): void {
-  $('#claimBtn')?.addEventListener('click', () => {
-    const invoice = ($<HTMLInputElement>('#invoiceInput')?.value ?? '').trim();
-    const phone = ($<HTMLInputElement>('#phoneInput')?.value ?? '').replace(/[\s-]/g, '');
-    const notice = $('#claimNotice');
-    if (!notice) return;
+  const phoneInput = $<HTMLInputElement>('#phoneInput');
+  const invoiceInput = $<HTMLInputElement>('#invoiceInput');
+  const claimBtn = $<HTMLButtonElement>('#claimBtn');
+  const notice = $('#claimNotice');
+  if (!phoneInput || !invoiceInput || !claimBtn || !notice) return;
 
+  let submittedToday = false;
+
+  const showNotice = (msg: string, kind: 'success' | 'error'): void => {
+    notice.className = 'notice show ' + kind;
+    notice.textContent = msg;
+  };
+  const setBusy = (busy: boolean): void => {
+    claimBtn.disabled = busy || submittedToday;
+    claimBtn.textContent = busy ? 'جارٍ الإرسال…' : submittedToday ? 'تم الإرسال اليوم ✓' : 'إرسال طلب إضافة النقاط';
+  };
+
+  // تعبئة الجوال المحفوظ من طلب سابق (نفس الجهاز فقط)
+  const saved = loadCustomer();
+  if (saved.phone && !phoneInput.value) phoneInput.value = saved.phone;
+
+  claimBtn.addEventListener('click', async () => {
+    if (claimBtn.disabled) return;
+    const invoice = (invoiceInput.value ?? '').trim().replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (d) => {
+      const code = d.charCodeAt(0);
+      return String(code >= 0x06F0 ? code - 0x06F0 : code - 0x0660);
+    });
+    const phone = normalizePhone(phoneInput.value ?? '');
     notice.className = 'notice';
 
-    if (!/^\d{3,14}$/.test(invoice) || !/^(05\d{8}|\+9665\d{8})$/.test(phone)) {
-      notice.textContent = 'تحقق من رقم الفاتورة ورقم الجوال ثم حاول مرة أخرى.';
-      notice.classList.add('show', 'error');
+    if (!/^\d{1,10}$/.test(invoice)) {
+      showNotice('رقم الفاتورة مطلوب (أرقام فقط، حتى 10 أرقام).', 'error');
+      invoiceInput.focus();
+      return;
+    }
+    if (!/^05\d{8}$/.test(phone)) {
+      showNotice('أدخل رقم جوال سعودي صحيح يبدأ بـ 05 (10 أرقام).', 'error');
+      phoneInput.focus();
+      return;
+    }
+    if (!hasSupabase()) {
+      showNotice('خدمة الولاء غير متاحة الآن — تحقق من الاتصال وحاول لاحقاً.', 'error');
       return;
     }
 
-    notice.textContent =
-      'تم تسجيل طلب المراجعة التجريبي. في النظام الحقيقي سيصل الطلب إلى الموظف للتحقق من الفاتورة قبل إضافة النقاط.';
-    notice.classList.add('show', 'success');
-
-    const invoiceInput = $<HTMLInputElement>('#invoiceInput');
-    const phoneInput = $<HTMLInputElement>('#phoneInput');
-    if (invoiceInput) invoiceInput.value = '';
-    if (phoneInput) phoneInput.value = '';
+    setBusy(true);
+    try {
+      const reason = await submitLoyaltyClaim(phone, invoice, null);
+      if (reason) {
+        const messages: Record<string, string> = {
+          'invalid-phone': 'رقم الجوال غير صحيح.',
+          'invalid-invoice': 'رقم الفاتورة غير صحيح.',
+          duplicate: 'سبق إرسال هذه الفاتورة لهذا الجوال — لا يمكن تكرارها.',
+          'already-submitted-today': 'أُرسلت فاتورة اليوم لهذا الجوال — يمكنك الإرسال مرة أخرى غداً.',
+          'rate-limited': 'أُرسلت فاتورة اليوم لهذا الجوال — يمكنك الإرسال مرة أخرى غداً.',
+        };
+        if (reason === 'already-submitted-today' || reason === 'duplicate') submittedToday = true;
+        showNotice(messages[reason] ?? 'تعذّر إرسال الطلب — حاول مرة أخرى.', 'error');
+        return;
+      }
+      submittedToday = true;
+      showNotice('تم استلام فاتورتك اليوم — سيتم احتساب نقاطها في نظام الولاء.', 'success');
+      invoiceInput.value = '';
+      invoiceInput.disabled = true;
+      const customer = loadCustomer();
+      saveCustomer({ ...customer, phone });
+    } catch {
+      showNotice('تعذّر إرسال الطلب الآن — تحقق من الاتصال وحاول مرة أخرى.', 'error');
+    } finally {
+      setBusy(false);
+    }
   });
 }
 
@@ -300,8 +389,16 @@ export function initOrderView(): void {
   if (saved?.number) {
     if (savedNum) savedNum.textContent = saved.number;
     if (savedInput) savedInput.value = saved.number;
-    if (saved.status === 'ready') markReady(saved.number);
-    else startPolling(saved.number);
+    if (saved.status === 'ready') {
+      setStatus('ready');
+      markReady(saved.number);
+    } else if (saved.status === 'delivered') {
+      setStatus('delivered');
+    } else if (saved.status === 'cancelled') {
+      setStatus('cancelled');
+    } else {
+      startPolling(saved.number);
+    }
     renderNotifyButton(); // زر «تفعيل إشعارات الجاهزية»
   }
 
@@ -343,42 +440,69 @@ export function initOrderView(): void {
 
 
   // عرض حالة الطلب بعد إدخال رقم الطلب (حقيقية إن كانت Supabase مضبوطة)
-  $('#lookupBtn')?.addEventListener('click', async () => {
+  const lookupBtn = $<HTMLButtonElement>('#lookupBtn');
+  const runLookup = async (): Promise<void> => {
+    if (lookupSubmitting) return;
     const value = ($<HTMLInputElement>('#orderInput')?.value ?? '').trim();
     if (!/^\d{2,12}$/.test(value)) {
-      toast('أدخل رقم طلب صحيحاً');
+      toast('أدخل رقم طلب صحيحاً (رقمين على الأقل).');
       return;
     }
-    const orderNumber = $('#orderNumber');
-    if (orderNumber) orderNumber.textContent = value;
-
-    saveOrder(value, '', 'preparing');
-    startPolling(value);
-
-    // اشتراك Push (إن أمكن) حتى يصل الإشعار بعد الإغلاق
-    if (canSubscribe()) {
-      toast('جارٍ تفعيل الإشعارات…');
-      const ok = await subscribeToOrder(value, '');
-      toast(ok ? 'سيصلك إشعار عند الجاهزية حتى بعد إغلاق الصفحة ✅' : 'لم يُفعَّل الإشعار — ستُحدَّث الحالة تلقائياً كل 15 ثانية');
+    if (!hasSupabase()) {
+      toast('خدمة التتبع غير متاحة الآن — تحقق من الاتصال وحاول لاحقاً.');
+      return;
     }
 
-    if (hasSupabase()) {
-      try {
-        await ensureSession();
-        const remote = await getExternalOrderStatus(value, '');
-        if (remote) {
-          setStatus(remote as OrderStatus);
-          if (remote === 'ready') markReady(value);
-          toast(remote === 'ready' ? 'طلبك جاهز!' : remote === 'cancelled' ? 'الطلب ملغي' : 'طلبك قيد التحضير');
-          return;
-        }
-        toast('لا يوجد طلب بهذا الرقم بعد');
+    lookupSubmitting = true;
+    if (lookupBtn) {
+      lookupBtn.disabled = true;
+      lookupBtn.textContent = 'جارٍ البحث…';
+    }
+    try {
+      await ensureSession();
+      const remote = await getExternalOrderStatus(value, '') ?? await fetchOrderStatus(value);
+      if (!remote) {
+        stopPolling();
+        toast('لا يوجد طلب بهذا الرقم — تحقق من الرقم وحاول مرة أخرى.');
         return;
-      } catch {
-        toast('تعذّر الاتصال — حالة تجريبية');
+      }
+      const status = remote as OrderStatus;
+      const orderNumber = $('#orderNumber');
+      if (orderNumber) orderNumber.textContent = value;
+      setStatus(status);
+      saveOrder(value, loadSavedOrder()?.phone ?? '', status);
+      if (status === 'ready' || status === 'delivered' || status === 'cancelled') {
+        stopPolling();
+      } else {
+        startPolling(value);
+      }
+      if (status === 'ready') {
+        markReady(value);
+        toast('طلبك جاهز!');
+      } else if (status === 'delivered') {
+        toast('تم تسليم طلبك');
+      } else if (status === 'cancelled') {
+        toast('الطلب ملغي — تواصل مع الفريق');
+      } else {
+        toast('طلبك قيد التحضير');
+      }
+      renderNotifyButton();
+    } catch {
+      toast('تعذّر جلب حالة الطلب — تحقق من الاتصال وحاول مرة أخرى.');
+    } finally {
+      lookupSubmitting = false;
+      if (lookupBtn) {
+        lookupBtn.disabled = false;
+        lookupBtn.textContent = 'عرض حالة الطلب';
       }
     }
-    toast('تم عرض حالة الطلب التجريبية');
+  };
+  lookupBtn?.addEventListener('click', () => { void runLookup(); });
+  $<HTMLInputElement>('#orderInput')?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      void runLookup();
+    }
   });
 
   // التنقل بين الصفحات المنفصلة — القائمة الجانبية فقط
@@ -409,11 +533,26 @@ export function initOrderView(): void {
 
 /** نموذج الطلب الخارجي: سلة منتجات (بدون خيار منتج من المنيو) + نوع + عنوان + موقع. */
 function initExternalOrderForm(): void {
-  const btn = $('#externalOrderBtn');
+  const btn = $<HTMLButtonElement>('#externalOrderBtn');
   if (!btn) return;
 
   let lat: number | null = null;
   let lng: number | null = null;
+
+  // تعبئة بيانات العميل المحفوظة على نفس الجهاز (اختصار للطلبات التالية)
+  const savedCustomer = loadCustomer();
+  if (savedCustomer.name && !$<HTMLInputElement>('#extName')?.value) {
+    const el = $<HTMLInputElement>('#extName'); if (el) el.value = savedCustomer.name;
+  }
+  if (savedCustomer.phone && !$<HTMLInputElement>('#extPhone')?.value) {
+    const el = $<HTMLInputElement>('#extPhone'); if (el) el.value = savedCustomer.phone;
+  }
+  if (savedCustomer.address && !$<HTMLInputElement>('#extAddress')?.value) {
+    const el = $<HTMLInputElement>('#extAddress'); if (el) el.value = savedCustomer.address;
+  }
+  if (savedCustomer.notes && !$<HTMLInputElement>('#extNotes')?.value) {
+    const el = $<HTMLInputElement>('#extNotes'); if (el) el.value = savedCustomer.notes;
+  }
 
   const updateAllergenHint = (): void => {
     const hint = $('#extAllergenHint');
@@ -458,8 +597,9 @@ function initExternalOrderForm(): void {
   });
 
   btn.addEventListener('click', async () => {
+    if (orderSubmitting) return;
     const name = ($<HTMLInputElement>('#extName')?.value ?? '').trim() || 'مستخدم';
-    const phone = ($<HTMLInputElement>('#extPhone')?.value ?? '').replace(/[\s-]/g, '');
+    const phone = normalizePhone($<HTMLInputElement>('#extPhone')?.value ?? '');
     const lines = cartLines();
     const first = lines[0];
     const itemName = first ? first.name : undefined;
@@ -489,11 +629,13 @@ function initExternalOrderForm(): void {
     }
 
     if (!hasSupabase()) {
-      note('Supabase غير مضبوط — الطلب يُحفظ محلياً كعرض تجريبي فقط.', 'success');
-      toast('طلب تجريبي (لا يُرسل للخادم)');
+      note('خدمة الطلبات غير متاحة الآن على هذا الجهاز — تحقق من الاتصال وحاول لاحقاً.');
       return;
     }
 
+    orderSubmitting = true;
+    btn.disabled = true;
+    btn.textContent = 'جارٍ إرسال الطلب…';
     try {
       await ensureSession();
       const result = await createExternalOrder({
@@ -511,7 +653,8 @@ function initExternalOrderForm(): void {
         notes,
       });
       note(`تم إنشاء طلبك! رقم الطلب: ${result.number} — احتفظ به للمتابعة.`, 'success');
-      toast(`طلبك: ${result.number}`);
+      toast(`تم استلام طلبك #${result.number}`);
+      saveCustomer({ name, phone, address, notes });
       const num = $('#orderNumber');
       if (num) num.textContent = result.number;
       saveOrder(result.number, phone, 'preparing');
@@ -525,7 +668,11 @@ function initExternalOrderForm(): void {
         );
       }
     } catch (error) {
-      note(error instanceof Error ? error.message : 'تعذّر إنشاء الطلب.');
+      note(error instanceof Error ? error.message : 'تعذّر إنشاء الطلب — تحقق من الاتصال وحاول مرة أخرى.');
+    } finally {
+      orderSubmitting = false;
+      btn.disabled = false;
+      btn.textContent = 'تأكيد الطلب';
     }
   });
 

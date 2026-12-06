@@ -162,6 +162,9 @@ export interface ExternalOrderItem {
   quantity: number;
   allergens: string[];
   imageUrl: string;
+  unitPrice: number;
+  itemKind: 'menu' | 'offer' | 'custom';
+  itemRefId: string;
 }
 
 export interface ExternalOrder {
@@ -171,6 +174,7 @@ export interface ExternalOrder {
   itemsCount?: number;
   customerName: string;
   phone: string;
+  offerId?: string;
   itemName: string;
   quantity: number;
   deliveryType: 'delivery' | 'pickup';
@@ -180,6 +184,13 @@ export interface ExternalOrder {
   mapsUrl: string;
   notes: string;
   status: 'preparing' | 'ready' | 'cancelled' | 'delivered';
+  /** لقطة الأسعار وقت الطلب (0016): الأسعار شاملة الضريبة */
+  subtotal: number; // قبل الضريبة = total / (1 + taxRate)
+  taxRate: number; // مثلاً 0.15
+  taxAmount: number; // الضريبة المضمّنة (لا تُضاف على الإجمالي)
+  totalAmount: number; // الإجمالي الذي رآه العميل (شامل الضريبة)
+  printedAt: string | null; // متى طُبع من نقطة البيع (APK)
+  printInvoiceNumber: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -424,11 +435,14 @@ export async function listExternalOrders(filter?: { status?: string; search?: st
 /** يحول صف قاعدة البيانات (introspection RPC) إلى ExternalOrder. */
 export function normalizeExternalOrder(row: Record<string, unknown>): ExternalOrder {
   const items = Array.isArray(row.items) ? (row.items as Array<Record<string, unknown>>) : [];
+  const kind = (k: unknown): ExternalOrderItem['itemKind'] =>
+    k === 'menu' || k === 'offer' ? k : 'custom';
   return {
     id: String(row.id ?? ''),
     number: String(row.number ?? ''),
     customerName: String(row.customerName ?? ''),
     phone: String(row.phone ?? ''),
+    offerId: row.offerId ? String(row.offerId) : '',
     itemName: String(row.itemName ?? ''),
     quantity: Number(row.quantity ?? 1),
     items: items.map((it) => ({
@@ -436,6 +450,9 @@ export function normalizeExternalOrder(row: Record<string, unknown>): ExternalOr
       quantity: Number(it.quantity ?? 1),
       allergens: Array.isArray(it.allergens) ? it.allergens.map((a) => String(a)) : [],
       imageUrl: String(it.imageUrl ?? ''),
+      unitPrice: Number(it.unitPrice ?? 0),
+      itemKind: kind(it.itemKind),
+      itemRefId: it.itemRefId ? String(it.itemRefId) : '',
     })),
     itemsCount: Number(row.itemsCount ?? items.reduce((sum, it) => sum + Number(it.quantity ?? 0), 0)),
     deliveryType: (row.deliveryType === 'pickup' ? 'pickup' : 'delivery') as 'delivery' | 'pickup',
@@ -445,9 +462,34 @@ export function normalizeExternalOrder(row: Record<string, unknown>): ExternalOr
     mapsUrl: String(row.mapsUrl ?? ''),
     notes: String(row.notes ?? ''),
     status: (row.status ?? 'preparing') as ExternalOrder['status'],
+    subtotal: Number(row.subtotal ?? 0),
+    taxRate: Number(row.taxRate ?? 0.15),
+    taxAmount: Number(row.taxAmount ?? 0),
+    totalAmount: Number(row.totalAmount ?? 0),
+    printedAt: row.printedAt ? String(row.printedAt) : null,
+    printInvoiceNumber: row.printInvoiceNumber ? String(row.printInvoiceNumber) : '',
     createdAt: String(row.createdAt ?? ''),
     updatedAt: String(row.updatedAt ?? ''),
   };
+}
+
+/* ===== جسر نقطة البيع APK ‏(0016) ===== */
+
+/** (لـAPK/الموظف) تعليم الطلب «مطبوع» مع رقم فاتورة نقطة البيع — مرة واحدة فقط. */
+export async function markOrderPrinted(number: string, invoiceNumber?: string): Promise<void> {
+  const data = (await rpc('pos_mark_printed', {
+    p_number: number,
+    p_invoice_number: invoiceNumber || null,
+  })) as { ok?: boolean; reason?: string };
+  if (!data?.ok) {
+    throw new Error(
+      data?.reason === 'already-printed'
+        ? 'تمت طباعة هذا الطلب مسبقاً.'
+        : data?.reason === 'not-found'
+          ? 'الطلب غير موجود.'
+          : extReason(data?.reason),
+    );
+  }
 }
 export async function setExternalStatus(number: string, status: ExternalOrder['status']): Promise<void> {
   const data = (await rpc('admin_set_external_status', { p_number: number, p_status: status })) as {
@@ -684,6 +726,17 @@ export async function reviewLoyaltyClaim(input: {
     p_note: input.note ?? null,
   })) as { ok?: boolean; reason?: string };
   if (!data?.ok) throw new Error(loyaltyReason(data?.reason));
+}
+
+/** (للعميل) إرسال مطالبة ولاء — يرجع سبب الرفض أو null عند النجاح. */
+export async function submitLoyaltyClaim(phone: string, invoice: string, branch?: string | null): Promise<string | null> {
+  const data = (await rpc('submit_loyalty_claim', {
+    p_phone: phone,
+    p_invoice: invoice,
+    p_branch: branch ?? null,
+  })) as { ok?: boolean; reason?: string } | null;
+  if (data?.ok) return null;
+  return data?.reason ?? 'failed';
 }
 
 function loyaltyReason(reason?: string): string {
