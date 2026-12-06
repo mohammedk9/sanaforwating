@@ -29,7 +29,7 @@ export function initPwaInstall(): void {
 
   window.addEventListener('appinstalled', () => {
     if (banner) banner.hidden = true;
-    toast('تم تثبيت تطبيق سَنا 🎉');
+    toast('تم تثبيت تطبيق سَنا');
     try { localStorage.setItem('sana.pwa.installed', '1'); } catch { /* ignore */ }
   });
 

@@ -10,6 +10,7 @@
  * (منع تكرار الفاتورة + حدود المطالبات اليومية). عندها يُفصل هذا إلى ملف مستقل.
  */
 import { $, $$, toast } from './dom.ts';
+import { icon } from './icons.ts';
 import { hasSupabase } from '../env.ts';
 import { ensureSession } from '../net/supabase.ts';
 import { listMenu, createExternalOrder, getExternalOrderStatus, fetchOrderStatus, extExtraItem, submitLoyaltyClaim, type MenuItem } from '../net/admin.ts';
@@ -61,16 +62,16 @@ function normalizePhone(value: string): string {
 
 
 function markReady(orderNumber: string): void {
-  document.title = '🎉 طلبك جاهز! — SANA';
+  document.title = 'طلبك جاهز! — SANA';
   playReadySound();
   showLocalNotification({
-    title: 'طلبك جاهز! 🎉',
+    title: 'طلبك جاهز!',
     body: `طلبك #${orderNumber} أصبح جاهزاً للاستلام.`,
     url: './',
     orderNumber,
     tag: `sana-order-${orderNumber}`,
   });
-  toast('🎉 طلبك جاهز! تفضل بالاستلام.');
+  toast('طلبك جاهز! تفضل بالاستلام.');
   document.body.classList.add('order-ready');
 
   const readyMsg = $<HTMLElement>('#readyMessage');
@@ -134,32 +135,32 @@ function setStatus(status: OrderStatus): void {
     steps[0].className = 'step done';
     steps[1].className = 'step done';
     steps[2].className = 'step done';
-    if (icons[1]) icons[1].textContent = '✓';
-    if (icons[2]) icons[2].textContent = '✓';
+    if (icons[1]) icons[1].innerHTML = icon('check');
+    if (icons[2]) icons[2].innerHTML = icon('check');
   } else if (status === 'ready') {
     if (badge) badge.textContent = 'جاهز للاستلام';
     if (hint) hint.textContent = 'تفضل إلى نقطة الاستلام';
     steps[0].className = 'step done';
     steps[1].className = 'step done';
     steps[2].className = 'step current';
-    if (icons[1]) icons[1].textContent = '✓';
-    if (icons[2]) icons[2].textContent = '✓';
+    if (icons[1]) icons[1].innerHTML = icon('check');
+    if (icons[2]) icons[2].innerHTML = icon('check');
   } else if (status === 'cancelled') {
     if (badge) badge.textContent = 'ملغي';
     if (hint) hint.textContent = 'تم إلغاء الطلب — تواصل مع الفريق';
     steps[0].className = 'step done';
     steps[1].className = 'step';
     steps[2].className = 'step';
-    if (icons[1]) icons[1].textContent = '✕';
-    if (icons[2]) icons[2].textContent = '✦';
+    if (icons[1]) icons[1].innerHTML = icon('close');
+    if (icons[2]) icons[2].innerHTML = icon('spark');
   } else {
     if (badge) badge.textContent = 'قيد التحضير';
     if (hint) hint.textContent = 'يتم تجهيز طلبك الآن';
     steps[0].className = 'step done';
     steps[1].className = 'step current';
     steps[2].className = 'step';
-    if (icons[1]) icons[1].textContent = '☕';
-    if (icons[2]) icons[2].textContent = '✦';
+    if (icons[1]) icons[1].innerHTML = icon('coffee');
+    if (icons[2]) icons[2].innerHTML = icon('spark');
   }
 }
 
@@ -210,7 +211,7 @@ export function renderMenuGrid(): void {
   if (!grid) return;
   const paint = (): void => {
     grid.innerHTML = menuItemsCache.map((it) => `<button class="menu-card" data-menu-id="${escHtml(it.id)}" type="button">
-      <span class="menu-img">${it.imageUrl ? `<img src="${escHtml(it.imageUrl)}" alt="${escHtml(it.name)}" loading="lazy" decoding="async" width="170" height="118">` : '☕'}</span>
+      <span class="menu-img">${it.imageUrl ? `<img src="${escHtml(it.imageUrl)}" alt="${escHtml(it.name)}" loading="lazy" decoding="async" width="170" height="118">` : icon('coffee', 'ico ico-lg')}</span>
       <span class="menu-name">${escHtml(it.name)}</span>
       <span class="menu-desc">${escHtml(it.description || '')}</span>
       <span class="menu-price">${it.price ? `${it.price} ر.س` : ''}${it.allergens?.length ? ` · يحتوي: ${it.allergens.join('، ')}` : ''}</span>
@@ -222,7 +223,7 @@ export function renderMenuGrid(): void {
         'error',
         () => {
           const holder = img.parentElement;
-          if (holder) holder.textContent = '☕';
+          if (holder) holder.innerHTML = icon('coffee', 'ico ico-lg');
         },
         { once: true },
       );
@@ -322,7 +323,7 @@ function initLoyaltyForm(): void {
   };
   const setBusy = (busy: boolean): void => {
     claimBtn.disabled = busy || submittedToday;
-    claimBtn.textContent = busy ? 'جارٍ الإرسال…' : submittedToday ? 'تم الإرسال اليوم ✓' : 'إرسال طلب إضافة النقاط';
+    claimBtn.textContent = busy ? 'جارٍ الإرسال…' : submittedToday ? 'تم الإرسال اليوم' : 'إرسال طلب إضافة النقاط';
   };
 
   // تعبئة الجوال المحفوظ من طلب سابق (نفس الجهاز فقط)
@@ -420,14 +421,14 @@ export function initOrderView(): void {
     }
     const st = pushStatus();
     if (st.subscribed) {
-      btn.textContent = '🔔 الإشعارات مفعّلة (جاهزية الطلب)';
+      btn.textContent = 'الإشعارات مفعّلة (جاهزية الطلب)';
       btn.disabled = true;
       btn.style.opacity = '.7';
     } else if (!st.supported) {
-      btn.textContent = '🔔 إشعارات محلية على جهازك بنظام البيجر';
+      btn.textContent = 'إشعارات محلية على جهازك بنظام البيجر';
       btn.disabled = true;
     } else {
-      btn.textContent = '🔔 تفعيل إشعارات «جاهزية الطلب»';
+      btn.textContent = 'تفعيل إشعارات «جاهزية الطلب»';
       btn.disabled = false;
     }
     btn.onclick = async () => {
@@ -436,7 +437,7 @@ export function initOrderView(): void {
       btn!.textContent = 'جارٍ التفعيل…';
       const ok = await subscribeToOrder(num, loadSavedOrder()?.phone ?? '');
       renderNotifyButton();
-      toast(ok ? 'سيصلك إشعار عند الجاهزية حتى بعد إغلاق الصفحة ✅' : 'لم يُفعَّل الإشعار — الحالة تُحدَّث كل 15 ثانية');
+      toast(ok ? 'سيصلك إشعار عند الجاهزية حتى بعد إغلاق الصفحة' : 'لم يُفعَّل الإشعار — الحالة تُحدَّث كل 15 ثانية');
     };
   }
   // عرض/تفعيل زر عند العرض الأولي وحالته
@@ -574,7 +575,7 @@ function initExternalOrderForm(): void {
     const hint = $('#extAllergenHint');
     if (!hint) return;
     const names = cartLines().map((l) => l.name).join('، ');
-    hint.textContent = names ? `⚠️ اخترت: ${names}` : 'السلة فارغة — اضغط أي منتج لإضافته.';
+    hint.textContent = names ? `اخترت: ${names}` : 'السلة فارغة — اضغط أي منتج لإضافته.';
   };
 
   window.addEventListener("sana:cart-change", updateAllergenHint);

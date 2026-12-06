@@ -18,4 +18,19 @@
 .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 .game-panel .close-btn,.pwa-install .close-btn{width:42px;height:42px;border-radius:50%}
 .answer{min-height:48px;font-weight:700;font-size:13px}
+.bottom-nav .bn-ico .ico{width:21px;height:21px}
 @media(max-width:560px){.shell{padding-bottom:calc(104px + env(safe-area-inset-bottom))}.toast{bottom:calc(104px + env(safe-area-inset-bottom))}}
+/* أيقونات SVG: تحجيم موحّد داخل الواجهة */
+.ico{width:1.15em;height:1.15em;flex:none;vertical-align:-0.18em}
+.qt-ico .ico,.game-art .ico{width:26px;height:26px}
+.games-section-head .mini-icon .ico{width:19px;height:19px}
+.cta-icons .ico{width:24px;height:24px;margin:0 1px}
+.step-icon .ico{width:16px;height:16px}
+.mini-icon .ico{width:16px;height:16px}
+.art-like{display:inline-flex;align-items:center;gap:6px}
+.art-like .ico{width:15px;height:15px}
+.art-like.liked .ico{fill:#c1272d;stroke:#c1272d}
+.cs-btn.icon .ico{width:20px;height:20px}
+.mu .ico,.mc-mu .ico,.ct-mu .ico,.bn-mu-ico{width:20px;height:20px}
+.lives .ico{width:16px;height:16px}
+.lives .ico.off{color:#d8cfc2}

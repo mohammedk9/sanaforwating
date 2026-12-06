@@ -38,8 +38,8 @@ export function startMemory(): void {
   content.innerHTML = `
     <p style="font-size:12px;color:#8c8178;margin-top:0">اكشف البطاقات واعثر على الأزواج المتشابهة. كلما قلّت المحاولات والوقت كانت نتيجتك أفضل.</p>
     <div class="skill-row" role="group" aria-label="اختر حجم الشبكة">
-      <button type="button" class="btn light game-icon-btn" id="memorySize6" aria-pressed="true">⚡ سريعة · ٦ بطاقات</button>
-      <button type="button" class="btn light game-icon-btn" id="memorySize12" aria-pressed="false">🧠 متوسطة · ١٢ بطاقة</button>
+      <button type="button" class="btn light game-icon-btn" id="memorySize6" aria-pressed="true">سريعة · ٦ بطاقات</button>
+      <button type="button" class="btn light game-icon-btn" id="memorySize12" aria-pressed="false">متوسطة · ١٢ بطاقة</button>
     </div>
     <div class="memory-hud" aria-live="polite">
       <span id="memoryPairs">الأزواج: ٠ / ٣</span>
@@ -51,7 +51,7 @@ export function startMemory(): void {
     <div class="game-feedback" id="memoryFeedback" aria-live="polite">ابدأ بقلب بطاقتين.</div>
     <div class="game-actions">
       <small>النقاط تُسجَّل عند إكمال اللوحة كاملة.</small>
-      <button type="button" class="btn light game-icon-btn" id="memoryRestart">↻ جولة جديدة</button>
+      <button type="button" class="btn light game-icon-btn" id="memoryRestart">جولة جديدة</button>
     </div>`;
 
   let pairs = 3;
@@ -147,7 +147,7 @@ export function startMemory(): void {
             stopClock();
             paintHud();
             if (feedbackEl) {
-              feedbackEl.textContent = `رائع! أكملت اللوحة في ${tries} محاولة و${elapsed}${isBest ? ' — رقم قياسي جديد 🎉' : '.'}`;
+              feedbackEl.textContent = `رائع! أكملت اللوحة في ${tries} محاولة و${elapsed}${isBest ? ' — رقم قياسي جديد' : '.'}`;
             }
             void recordCasualScore('memory', 30);
           } else if (feedbackEl) {

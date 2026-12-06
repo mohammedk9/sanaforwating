@@ -4,6 +4,7 @@
  */
 import { hasSupabase } from '../env.ts';
 import { ensureSession, supabase } from './supabase.ts';
+import { icon } from '../ui/icons.ts';
 
 export interface Artwork {
   id: string;
@@ -124,7 +125,7 @@ export function artworkCardHtml(a: Artwork, canDelete: boolean): string {
     <div class="art-img"><img src="${esc(a.image)}" alt="رسم ${esc(a.name)}" loading="lazy" decoding="async" width="150" height="150"></div>
     <div class="art-meta"><strong>${esc(a.name)}</strong><span>${esc(date)}</span></div>
     <div class="art-actions">
-      <button class="art-like${liked ? ' liked' : ''}" data-like="${esc(a.id)}" ${liked ? 'disabled' : ''} aria-pressed="${liked}">❤️ ${a.likes}</button>
+      <button class="art-like${liked ? ' liked' : ''}" data-like="${esc(a.id)}" ${liked ? 'disabled' : ''} aria-pressed="${liked}">${icon('heart')} ${a.likes}</button>
       ${canDelete ? `<button class="art-del" data-del="${esc(a.id)}">حذف</button>` : ''}
     </div>
   </article>`;

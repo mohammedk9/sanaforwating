@@ -7,6 +7,7 @@
  */
 import { $ } from '../ui/dom.ts';
 import { recordCasualScore } from '../net/scores.ts';
+import { icon } from '../ui/icons.ts';
 
 type Group = 'bean' | 'dessert' | 'sugar' | 'cocoa' | 'x';
 type Kind = 'brazil' | 'ethio' | 'yemen' | 'colombia' | 'rwanda' | 'cake' | 'cookie' | 'donut' | 'croissant' | 'sugar' | 'cocoa' | 'gold' | 'ice' | 'burnt' | 'saffron' | 'sana';
@@ -21,22 +22,22 @@ interface Order { g: string; need: number; got: number; t: number; max: number }
 interface GameState { score: number; lives: number; level: number; cut: number; spawn: number; slowT: number; goldT: number; rushT: number; nextRush: number; shake: number; banner: { txt: string; col: string; t: number } | null; order: Order | null; orders: number; streak: number }
 
 const TY: Record<Kind, TypeDef> = {
-  brazil: { n: 'بن برازيلي', i: '☕', c1: '#a9774a', c2: '#6b4423', p: '#5a3418', g: 'bean', pts: 10, grp: 'bean' },
-  ethio: { n: 'بن إثيوبي', i: '☕', c1: '#b5835a', c2: '#8a3f2a', p: '#6e3a22', g: 'bean', pts: 10, grp: 'bean' },
-  colombia: { n: 'بن كولومبي', i: '☕', c1: '#b08a5a', c2: '#5d3a1c', p: '#553018', g: 'bean', pts: 12, grp: 'bean' },
-  rwanda: { n: 'بن راوندي', i: '☕', c1: '#a2623f', c2: '#6a2e22', p: '#63301f', g: 'bean', pts: 12, grp: 'bean' },
-  cake: { n: 'كيكة', i: '🍰', c1: '#f2b8c6', c2: '#c9788f', p: '#f6d9a8', g: 'dust', pts: 15, grp: 'dessert', pal: ['#dba56b', '#fffaf0', '#ff9fc0', '#e53950'] },
-  cookie: { n: 'كوكيز', i: '🍪', c1: '#d9a15f', c2: '#8f5a2a', p: '#8f5a2a', g: 'dust', pts: 12, grp: 'dessert', pal: ['#c98d52', '#a9692c', '#3d1f0f'] },
-  donut: { n: 'دونات', i: '🍩', c1: '#f6a9c8', c2: '#c25b8a', p: '#ff8fb8', g: 'cube', pts: 14, grp: 'dessert', pal: ['#ff8fb8', '#d99a55', '#ffd54a', '#7fd1ae', '#fffcf7'] },
-  croissant: { n: 'كرواسون', i: '🥐', c1: '#e8b85a', c2: '#b3741f', p: '#e8b85a', g: 'dust', pts: 14, grp: 'dessert', pal: ['#f4c878', '#bf7a28', '#e3a550'] },
-  sugar: { n: 'سكر', i: '🍬', c1: '#e7e1d4', c2: '#b9b0a0', p: '#ffffff', g: 'cube', pts: 8, grp: 'sugar' },
-  cocoa: { n: 'كاكاو', i: '🍫', c1: '#6a4535', c2: '#3a2218', p: '#4a2a1d', g: 'dust', pts: 12, grp: 'cocoa' },
-  gold: { n: 'ذهبي', i: '⭐', c1: '#f6d36a', c2: '#c8961a', p: '#ffd54a', g: 'bean', pts: 25, grp: 'x' },
-  ice: { n: 'ثلجي', i: '❄️', c1: '#bfe6f5', c2: '#6fb5d6', p: '#d6f2ff', g: 'dust', pts: 15, grp: 'x' },
-  burnt: { n: 'محروق', i: '🔥', c1: '#3a3a3a', c2: '#151515', p: '#333', g: 'dust', pts: 0, grp: 'x' },
-  yemen: { n: 'بن يمني', i: '☕', c1: '#9a6b46', c2: '#4f2c18', p: '#4a2a14', g: 'bean', pts: 14, grp: 'bean' },
-  saffron: { n: 'زعفران', i: '🌺', c1: '#e8573d', c2: '#a3281a', p: '#ff6a3d', g: 'pod', pts: 40, grp: 'x' },
-  sana: { n: 'سنا', i: '✨', c1: '#6aafd1', c2: '#3d7fa3', p: '#fffcf7', g: 'cube', pts: 20, grp: 'x' },
+  brazil: { n: 'بن برازيلي', i: '', c1: '#a9774a', c2: '#6b4423', p: '#5a3418', g: 'bean', pts: 10, grp: 'bean' },
+  ethio: { n: 'بن إثيوبي', i: '', c1: '#b5835a', c2: '#8a3f2a', p: '#6e3a22', g: 'bean', pts: 10, grp: 'bean' },
+  colombia: { n: 'بن كولومبي', i: '', c1: '#b08a5a', c2: '#5d3a1c', p: '#553018', g: 'bean', pts: 12, grp: 'bean' },
+  rwanda: { n: 'بن راوندي', i: '', c1: '#a2623f', c2: '#6a2e22', p: '#63301f', g: 'bean', pts: 12, grp: 'bean' },
+  cake: { n: 'كيكة', i: '', c1: '#f2b8c6', c2: '#c9788f', p: '#f6d9a8', g: 'dust', pts: 15, grp: 'dessert', pal: ['#dba56b', '#fffaf0', '#ff9fc0', '#e53950'] },
+  cookie: { n: 'كوكيز', i: '', c1: '#d9a15f', c2: '#8f5a2a', p: '#8f5a2a', g: 'dust', pts: 12, grp: 'dessert', pal: ['#c98d52', '#a9692c', '#3d1f0f'] },
+  donut: { n: 'دونات', i: '', c1: '#f6a9c8', c2: '#c25b8a', p: '#ff8fb8', g: 'cube', pts: 14, grp: 'dessert', pal: ['#ff8fb8', '#d99a55', '#ffd54a', '#7fd1ae', '#fffcf7'] },
+  croissant: { n: 'كرواسون', i: '', c1: '#e8b85a', c2: '#b3741f', p: '#e8b85a', g: 'dust', pts: 14, grp: 'dessert', pal: ['#f4c878', '#bf7a28', '#e3a550'] },
+  sugar: { n: 'سكر', i: '', c1: '#e7e1d4', c2: '#b9b0a0', p: '#ffffff', g: 'cube', pts: 8, grp: 'sugar' },
+  cocoa: { n: 'كاكاو', i: '', c1: '#6a4535', c2: '#3a2218', p: '#4a2a1d', g: 'dust', pts: 12, grp: 'cocoa' },
+  gold: { n: 'ذهبي', i: '', c1: '#f6d36a', c2: '#c8961a', p: '#ffd54a', g: 'bean', pts: 25, grp: 'x' },
+  ice: { n: 'ثلجي', i: '', c1: '#bfe6f5', c2: '#6fb5d6', p: '#d6f2ff', g: 'dust', pts: 15, grp: 'x' },
+  burnt: { n: 'محروق', i: '', c1: '#3a3a3a', c2: '#151515', p: '#333', g: 'dust', pts: 0, grp: 'x' },
+  yemen: { n: 'بن يمني', i: '', c1: '#9a6b46', c2: '#4f2c18', p: '#4a2a14', g: 'bean', pts: 14, grp: 'bean' },
+  saffron: { n: 'زعفران', i: '', c1: '#e8573d', c2: '#a3281a', p: '#ff6a3d', g: 'pod', pts: 40, grp: 'x' },
+  sana: { n: 'سنا', i: '', c1: '#6aafd1', c2: '#3d7fa3', p: '#fffcf7', g: 'cube', pts: 20, grp: 'x' },
 };
 const BASE: Kind[] = ['brazil', 'ethio', 'yemen', 'colombia', 'rwanda', 'cake', 'cookie', 'donut', 'croissant', 'sugar', 'cocoa'];
 const GN: Record<string, string> = { bean: 'البن', dessert: 'الحلويات', sugar: 'السكر', cocoa: 'الكاكاو' };
@@ -315,7 +316,7 @@ export function startCoffeeSlice(box: HTMLElement, signal?: AbortSignal): void {
     <div class="bn-ov" id="bnOv"></div>
     <div class="cs-actions">
       <button type="button" id="bnGo" class="cs-btn primary">▶ ابدأ الخدمة</button>
-      <button type="button" id="bnMu" class="cs-btn icon" aria-label="الصوت">🔊</button>
+      <button type="button" id="bnMu" class="cs-btn icon" aria-label="الصوت">${icon('sound')}</button>
     </div>
     <p class="cs-hint">مرّر إصبعك بسرعة لتقطيع أكياس البن والحلويات، نفّذ طلب العميل، واحذر الكيس المحروق.</p>
   </div>`;
@@ -436,7 +437,7 @@ export function startCoffeeSlice(box: HTMLElement, signal?: AbortSignal): void {
     pop(W / 2, H * 0.35, 'تم الطلب! +' + String(bonus), '#6aafd1');
     face('wink');
     snd(880, 0.25, 'sine', 0.07);
-    if (S.lives < 3) { S.lives++; pop(W / 2, H * 0.43, 'فنجان إضافي ☕', '#f2c14e'); }
+    if (S.lives < 3) { S.lives++; pop(W / 2, H * 0.43, 'فنجان إضافي', '#f2c14e'); }
     newOrder();
   };
 
@@ -474,9 +475,9 @@ export function startCoffeeSlice(box: HTMLElement, signal?: AbortSignal): void {
     pop(o.x, o.y, '+' + String(pts), o.k === 'gold' ? '#ffd54a' : '#f6e3c4');
     snd(520 + Math.random() * 260, 0.09);
     if (o.k === 'gold') { S.goldT = 7; banner('نقاط مضاعفة ×2'); face('wink'); }
-    if (o.k === 'ice') { S.slowT = 6; banner('الوقت أبطأ ❄️', '#bfe6f5'); }
+    if (o.k === 'ice') { S.slowT = 6; banner('الوقت أبطأ', '#bfe6f5'); }
     if (o.k === 'sana') {
-      banner('ضربة سنا! ✨', '#6aafd1');
+      banner('ضربة سنا!', '#6aafd1');
       face('wink');
       for (const b of bags.slice()) if (b.k !== 'burnt') slice(b, Math.random() * 6.283);
     }
@@ -651,10 +652,10 @@ export function startCoffeeSlice(box: HTMLElement, signal?: AbortSignal): void {
       let y = 14;
       ctx.font = '800 14px Rubik,sans-serif';
       ctx.textAlign = 'left';
-      if (S.goldT > 0) { ctx.fillStyle = '#ffd54a'; ctx.fillText('⭐ ×2  ' + S.goldT.toFixed(1), 12, y); y += 20; }
-      if (S.slowT > 0) { ctx.fillStyle = '#bfe6f5'; ctx.fillText('❄️ ' + S.slowT.toFixed(1), 12, y); y += 20; }
+      if (S.goldT > 0) { ctx.fillStyle = '#ffd54a'; ctx.fillText('×2  ' + S.goldT.toFixed(1), 12, y); y += 20; }
+      if (S.slowT > 0) { ctx.fillStyle = '#bfe6f5'; ctx.fillText('تباطؤ ' + S.slowT.toFixed(1), 12, y); y += 20; }
       if (S.rushT > 0) { ctx.fillStyle = '#ff9d5c'; ctx.fillText('ساعة الذروة ' + S.rushT.toFixed(1), 12, y); y += 20; }
-      if (S.streak >= 10) { ctx.fillStyle = '#6aafd1'; ctx.fillText('⚡ تتابع ' + String(S.streak) + ' (×' + String(Math.min(3, 1 + Math.floor(S.streak / 10))) + ')', 12, y); }
+      if (S.streak >= 10) { ctx.fillStyle = '#6aafd1'; ctx.fillText('تتابع ' + String(S.streak) + ' (×' + String(Math.min(3, 1 + Math.floor(S.streak / 10))) + ')', 12, y); }
     }
     ctx.restore();
   };
@@ -666,7 +667,7 @@ export function startCoffeeSlice(box: HTMLElement, signal?: AbortSignal): void {
     const key = String(S.lives);
     if (key !== livesKey) {
       livesKey = key;
-      livesEl.innerHTML = [0, 1, 2].map((i) => '<i class="' + (i < S.lives ? '' : 'off') + '">☕</i>').join('');
+      livesEl.innerHTML = [0, 1, 2].map((i) => '<span class="lives-dot' + (i < S.lives ? '' : ' off') + '">' + icon('coffee') + '</span>').join('');
     }
     const od = S.order;
     if (od) {
@@ -703,7 +704,7 @@ export function startCoffeeSlice(box: HTMLElement, signal?: AbortSignal): void {
   const showOv = (mode: 'start' | 'end'): void => {
     ov.classList.remove('hide');
     if (mode === 'start') {
-      ov.innerHTML = '<div class="panel"><div class="brand">' + FACE + '<span class="sana" aria-hidden="true"></span></div><h1>نينجا البُن</h1><p>اسحب إصبعك لتقطيع أكياس المحاصيل ودع البُن يتناثر. جهّز طلبات العملاء قبل أن ينتهي الوقت.</p><ul class="lg"><li>🎯 الطلب: قطّع العدد المطلوب من نوع واحد لتنال مكافأة وفنجاناً إضافياً</li><li>⭐ الكيس الذهبي: نقاط ×2 لمدة 7 ثوانٍ</li><li>❄️ الكيس الثلجي: يبطّئ كل شيء</li><li>🔥 الكيس المحروق: لا تقطعه، يكلّفك فنجاناً</li><li>☕ لا تترك كيساً عادياً يسقط، فكل كيس يفوتك يكلّفك فنجاناً</li><li>✂️ قطّع 3 أكياس أو أكثر بسحبة واحدة لتنال كومبو</li><li>✨ كيس سنا يقطّع كل ما على الشاشة بضربة واحدة، والزعفران 🌺 يمنحك 40 نقطة</li><li>⚡ قطّع 10 أكياس متتالية دون خطأ لترفع مضاعف النقاط حتى ×3</li></ul><button id="bnOvGo">▶ ابدأ الخدمة</button></div>';
+      ov.innerHTML = '<div class="panel"><div class="brand">' + FACE + '<span class="sana" aria-hidden="true"></span></div><h1>نينجا البُن</h1><p>اسحب إصبعك لتقطيع أكياس المحاصيل ودع البُن يتناثر. جهّز طلبات العملاء قبل أن ينتهي الوقت.</p><ul class="lg"><li>الطلب: قطّع العدد المطلوب من نوع واحد لتنال مكافأة وفنجاناً إضافياً</li><li>الكيس الذهبي: نقاط ×2 لمدة 7 ثوانٍ</li><li>الكيس الثلجي: يبطّئ كل شيء</li><li>الكيس المحروق: لا تقطعه، يكلّفك فنجاناً</li><li>لا تترك كيساً عادياً يسقط، فكل كيس يفوتك يكلّفك فنجاناً</li><li>قطّع 3 أكياس أو أكثر بسحبة واحدة لتنال كومبو</li><li>كيس سنا يقطّع كل ما على الشاشة بضربة واحدة، والزعفران يمنحك 40 نقطة</li><li>قطّع 10 أكياس متتالية دون خطأ لترفع مضاعف النقاط حتى ×3</li></ul><button id="bnOvGo">▶ ابدأ الخدمة</button></div>';
     } else {
       const nb = S.score >= best && S.score > 0;
       const faceHtml = nb ? FACE.replace('class="face"', 'class="face wink"') : FACE;
@@ -781,7 +782,7 @@ export function startCoffeeSlice(box: HTMLElement, signal?: AbortSignal): void {
 
   muBtn.addEventListener('click', () => {
     mute = !mute;
-    muBtn.textContent = mute ? '🔇' : '🔊';
+    muBtn.innerHTML = mute ? icon('mute') : icon('sound');
   }, { signal: sig });
 
   reset();

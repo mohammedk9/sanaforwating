@@ -6,6 +6,7 @@
 import { $ } from '../ui/dom.ts';
 import { BONUS_LINE_1, BONUS_LINE_2 } from './baristaRush.ts';
 import { recordCasualScore } from '../net/scores.ts';
+import { icon } from '../ui/icons.ts';
 
 const AR = (n: number): string => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 
@@ -92,7 +93,7 @@ export function startMergeCoffee(box: HTMLElement, signal?: AbortSignal): void {
     <div id="mcBoard" class="mc-board" aria-label="لوحة دمج القهوة"></div>
     <div id="mcMsg" class="mc-res" hidden></div>
     <p class="mc-hint">اسحب بإصبعك لتحريك كل القطع. القطعتان المتشابهتان تندمجان في مشروب أرقى. الهدف: شعار سنا.</p>
-    <button id="mcMu" class="mc-mu" type="button" aria-label="الصوت">🔊</button>
+    <button id="mcMu" class="mc-mu" type="button" aria-label="الصوت">${icon('sound')}</button>
   </div>`;
 
   const board = $<HTMLDivElement>('#mcBoard');
@@ -219,7 +220,7 @@ export function startMergeCoffee(box: HTMLElement, signal?: AbortSignal): void {
       snd(300 + a.v * 60, 0.1, 'triangle');
       if (a.v === 9 && !won) {
         won = true;
-        msg.innerHTML = '🏆 <strong>وصلت إلى شعار سنا!</strong><br>' + BONUS_LINE_1 + '<br>' + BONUS_LINE_2 + '<br><small>تابع اللعب لرفع نقاطك، أو ابدأ جولة جديدة من الزر أعلاه</small>';
+        msg.innerHTML = '<strong>وصلت إلى شعار سنا!</strong><br>' + BONUS_LINE_1 + '<br>' + BONUS_LINE_2 + '<br><small>تابع اللعب لرفع نقاطك، أو ابدأ جولة جديدة من الزر أعلاه</small>';
         msg.hidden = false;
       }
     });
@@ -231,7 +232,7 @@ export function startMergeCoffee(box: HTMLElement, signal?: AbortSignal): void {
       const isBest = score >= store.get('sana_merge') && score > 0;
       msg.innerHTML = 'انتهت الحركات، نقاطك ' + AR(score) +
         (won ? '' : '<br>الهدف: ادمج حتى تصل إلى شعار سنا') +
-        (isBest ? '<br>🏆 رقم قياسي جديد!' : '') +
+        (isBest ? '<br>رقم قياسي جديد!' : '') +
         '<br><button type="button" class="mc-nw" id="mcAgain">↻ العب مرة أخرى</button>';
       msg.hidden = false;
       msg.querySelector<HTMLButtonElement>('#mcAgain')?.addEventListener('click', reset);
@@ -264,7 +265,7 @@ export function startMergeCoffee(box: HTMLElement, signal?: AbortSignal): void {
   $<HTMLButtonElement>('#mcMu')?.addEventListener('click', (e) => {
     mute = !mute;
     const b = e.currentTarget as HTMLButtonElement | null;
-    if (b) b.textContent = mute ? '🔇' : '🔊';
+    if (b) b.innerHTML = mute ? icon('mute') : icon('sound');
   }, { signal: sig });
 
   running = true;

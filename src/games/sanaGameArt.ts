@@ -9,6 +9,7 @@
  * يُكتب عبر editor فقط (بدون shell) لتفادي تلف ترميز العربية.
  */
 import { $, toast, readNumber, writeNumberBest } from '../ui/dom.ts';
+import { icon } from '../ui/icons.ts';
 import { recordCasualScore } from '../net/scores.ts';
 import { isStaff } from '../net/admin.ts';
 import { publishArtwork, listArtworks, likeArtwork, deleteArtwork, artworkCardHtml, likedLocally, markLiked, type Artwork } from '../net/artwork.ts';
@@ -102,20 +103,20 @@ export function startSanaGameArt(): void {
         </div>
         <div class="sg-share">
           <input id="sgName" maxlength="40" placeholder="اسمك (يظهر مع الرسم)">
-          <button class="primary" id="sgShare">📤 مشاركة الرسم</button>
-          <button class="ghost" id="sgDownload">⬇️ تنزيل</button>
+          <button class="primary" id="sgShare">مشاركة الرسم</button>
+          <button class="ghost" id="sgDownload">تنزيل</button>
         </div>
         <p class="sg-hint">اسحب بإصبعك على الفنجان للرسم. اضغط «مشاركة الرسم» ليظهر للجميع.</p>
-        <h4 style="margin:18px 0 4px;font-size:15px">🖼️ رسومات روّاد سنا</h4>
+        <h4 style="margin:18px 0 4px;font-size:15px">رسومات روّاد سنا</h4>
         <div class="art-gallery" id="artGallery"><p class="art-empty">جارٍ تحميل الرسومات…</p></div>
       </section>
       <section id="sgP2" class="sg-stage" hidden>
-        <div class="sg-hud"><span id="sgSc">النقاط: ٠</span><span id="sgLv">❤️❤️❤️</span><span id="sgBs">الأفضل: ٠</span></div>
+        <div class="sg-hud"><span id="sgSc">النقاط: ٠</span><span id="sgLv"></span><span id="sgBs">الأفضل: ٠</span></div>
         <canvas id="sgGame" width="340" height="440" tabindex="0" aria-label="لعبة اصطد الحبوب — استخدم الأسهم أو اسحب باللمس"></canvas>
         <div class="sg-tools">
           <button type="button" id="sgBeanStart">ابدأ اللعب</button>
         </div>
-        <p class="sg-hint">حرّك الفنجان باللمس أو الأسهم ← →. الحبوب الصحيحة تزيد نقاطك، والقنابل 💣 تنقص قلباً — لا تدعها تصلك!</p>
+        <p class="sg-hint">حرّك الفنجان باللمس أو الأسهم ← →. الحبوب الصحيحة تزيد نقاطك، والقنابل تنقص قلباً — لا تدعها تصلك!</p>
       </section>
       <section id="sgP3" class="sg-stage" hidden>
         <div id="sgBarista"></div>
@@ -409,7 +410,7 @@ export function startSanaGameArt(): void {
     const box = $('#artGallery');
     if (!box) return;
     if (!artworks.length) {
-      box.innerHTML = '<p class="art-empty">لا توجد رسومات بعد — كن أول من يشارك رسمته! ☕</p>';
+      box.innerHTML = '<p class="art-empty">لا توجد رسومات بعد — كن أول من يشارك رسمته!</p>';
       return;
     }
     box.innerHTML = artworks.map((a) => artworkCardHtml(a, canDelete)).join('');
@@ -464,11 +465,11 @@ export function startSanaGameArt(): void {
       const item = await publishArtwork(exportPng(), name);
       artworks = [item, ...artworks.filter((a) => a.id !== item.id)];
       renderGallery();
-      toast('تمت مشاركة رسمتك! 🎉');
+      toast('تمت مشاركة رسمتك!');
     } catch (err) {
       toast(err instanceof Error ? err.message : 'تعذّر النشر.');
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = '📤 مشاركة الرسم'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'مشاركة الرسم'; }
     }
   }, sig);
   /* ===== اللعبة 2: اصطد الحبوب ===== */
@@ -494,7 +495,7 @@ export function startSanaGameArt(): void {
     const lv = $('#sgLv');
     const bs = $('#sgBs');
     if (sc) sc.textContent = 'النقاط: ' + AR(score);
-    if (lv) lv.textContent = '❤️'.repeat(Math.max(lives, 0)) || '💔';
+    if (lv) lv.innerHTML = lives > 0 ? icon('heart').repeat(Math.max(lives, 0)) : icon('heartOff');
     if (bs) bs.textContent = 'الأفضل: ' + AR(best);
   };
 

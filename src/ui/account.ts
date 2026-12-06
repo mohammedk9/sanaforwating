@@ -9,6 +9,7 @@
  *     (هجرة 0002) — حتى ذلك الحين تظهر رسالة «قيد التجهيز».
  */
 import { $, toast } from './dom.ts';
+import { icon } from './icons.ts';
 import { renderAdmin } from './admin.ts';
 import { showView } from './order.ts';
 import { hasSupabase } from '../env.ts';
@@ -286,7 +287,7 @@ async function renderLeaderboard(): Promise<void> {
   const myRow = myIndex >= 0 ? rows[myIndex] : null;
 
   const medal = (place: number): string =>
-    place === 1 ? '🥇' : place === 2 ? '🥈' : place === 3 ? '🥉' : `${place}.`;
+    place === 1 ? icon('medal') : place === 2 ? icon('medal') : place === 3 ? icon('medal') : `${place}.`;
 
   // جائزة موحّدة تظهر بجانب الترتيب (لا داخل كل صف)
   const prizesHtml = renderUnifiedPrize(prizes);
@@ -338,7 +339,7 @@ function renderUnifiedPrize(prizes: WeeklyPrize[]): string {
   const title = top.title.trim();
   const note = (top.note ?? '').trim();
   return `<div style="background:linear-gradient(180deg,#fff7ec,#fdf1e2);border:1px solid #f0e0cc;border-radius:14px;padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;gap:12px">
-    <div style="font-size:26px;line-height:1;flex:none">🎁</div>
+    <div style="font-size:26px;line-height:1;flex:none;color:#a8794f">${icon('gift', 'ico ico-lg')}</div>
     <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
       <span style="font-size:11px;color:#a8794f;font-weight:700">جائزة المراكز الثلاثة الأولى</span>
       <strong style="font-size:14px;color:var(--ink)">${title}${note ? ` — ${note}` : ''}</strong>

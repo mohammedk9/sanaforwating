@@ -5,6 +5,7 @@
  * + إضافة الحساب إلى staff_members.
  */
 import { $, toast } from './dom.ts';
+import { icon } from './icons.ts';
 import { hasSupabase } from '../env.ts';
 import { signIn, signOut, setPassword } from '../net/account.ts';
 import { isStaff, listQuestions, upsertQuestion, deleteQuestion, setQuestionActive, listAdminMenu, upsertMenuItem, deleteMenuItem, setMenuActive, adminListPrizes, adminSetPrize, adminDeletePrize, uploadMenuItemImage, esc, type AdminQuestion, type MenuItem } from '../net/admin.ts';
@@ -292,7 +293,7 @@ async function renderPrizesSection(): Promise<void> {
 
   body.innerHTML = `
     <div style="border:1px solid var(--line);border-radius:16px;padding:16px;background:#fffdfa;max-width:520px">
-      <strong style="font-size:14px">🎁 جائزة المراكز الثلاثة الأولى</strong>
+      <strong style="font-size:14px">جائزة المراكز الثلاثة الأولى</strong>
       <p style="font-size:11px;color:var(--muted);margin:6px 0 0">جائزة واحدة موحّدة لأصحاب المراكز الثلاثة الأولى في الرانك هذا الأسبوع. تظهر بجانب الترتيب.</p>
       <div class="field" style="margin-top:12px">
         <label>نص الجائزة (مثل: فنجان مجاني، خصم 50٪)</label>
@@ -520,7 +521,7 @@ function renderMenuSection(): void {
 
   const rows = menuItems.map((m) => `
     <div style="display:flex;gap:10px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;background:#fffdfa;align-items:center">
-      ${m.imageUrl ? `<img src="${esc(m.imageUrl)}" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:10px;flex:none">` : `<div style="width:52px;height:52px;border-radius:10px;background:#f3eee6;display:grid;place-items:center;flex:none;font-size:18px">☕</div>`}
+      ${m.imageUrl ? `<img src="${esc(m.imageUrl)}" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:10px;flex:none">` : `<div style="width:52px;height:52px;border-radius:10px;background:#f3eee6;display:grid;place-items:center;flex:none;font-size:18px">${icon('coffee')}</div>`}
       <div style="flex:1;min-width:0">
         <div style="display:flex;justify-content:space-between;gap:8px;align-items:start">
           <strong style="font-size:12px">${esc(m.name)}</strong>
@@ -594,7 +595,7 @@ function showMenuForm(item: MenuItem | null): void {
       <div class="field" style="margin-top:8px">
         <label>صورة المنتج</label>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-          <div id="mImgPreview" style="width:64px;height:64px;border-radius:12px;overflow:hidden;background:#f3eee6;display:grid;place-items:center;flex:none;font-size:22px">${item?.imageUrl ? `<img src="${esc(item.imageUrl)}" alt="" style="width:100%;height:100%;object-fit:cover">` : '☕'}</div>
+          <div id="mImgPreview" style="width:64px;height:64px;border-radius:12px;overflow:hidden;background:#f3eee6;display:grid;place-items:center;flex:none;font-size:22px">${item?.imageUrl ? `<img src="${esc(item.imageUrl)}" alt="" style="width:100%;height:100%;object-fit:cover">` : 'صورة'}</div>
           <div style="flex:1;min-width:160px">
             <input id="mImageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" style="font:inherit;font-size:12px;width:100%">
             <div class="admin-hint" style="margin:4px 0 0">اختر صورة من جهازك (PNG / JPG / WEBP / GIF / SVG — حتى 3 م.ب، والنقطية تُصغَّر تلقائياً) أو الصق رابطاً بالأسفل.</div>
@@ -644,7 +645,7 @@ function showMenuForm(item: MenuItem | null): void {
       })
       .catch((error: unknown) => {
         if (urlInput) urlInput.placeholder = 'https://…';
-        if (preview) preview.innerHTML = '☕';
+        if (preview) preview.innerHTML = 'صورة';
         notice('#adminNotice', error instanceof Error ? error.message : 'تعذّر رفع الصورة.');
       });
   });

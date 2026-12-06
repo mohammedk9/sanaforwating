@@ -7,6 +7,7 @@
  */
 import { $, $$ } from '../ui/dom.ts';
 import { toast } from '../ui/dom.ts';
+import { icon } from '../ui/icons.ts';
 import { createMatch, type MatchEngine, type QuestionView } from '../core/engine.ts';
 import { buildMatchPlan, pickRoundQuestions, type Question } from '../core/matchPlan.ts';
 import { checkPlayerCount, MAX_PLAYERS, MIN_PLAYERS, normalizePlayerNames } from '../core/players.ts';
@@ -214,7 +215,7 @@ function standingsMarkup(match: MatchEngine): string {
   return match
     .standings()
     .map((row, i) => {
-      const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`;
+      const medal = i === 0 ? icon('medal') : i === 1 ? icon('medal') : i === 2 ? icon('medal') : `${i + 1}.`;
       return `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #eee7df">
         <span style="font-size:12px">${medal} ${row.name}</span>
         <strong style="font-size:12px;color:#2a7191">${row.total}</strong>
@@ -437,7 +438,7 @@ function renderResult(match: MatchEngine): void {
   const top = match.standings()[0];
   content.innerHTML = `
     <div style="text-align:center;padding:10px 2px 0">
-      <div style="font-size:34px">🏆</div>
+      <div style="font-size:34px;color:#2a7191">${icon('trophy', 'ico ico-lg')}</div>
       <h3 style="margin:6px 0 2px">${top ? top.name : 'أنت'} في المقدمة</h3>
       <div style="font-size:28px;font-weight:700;color:#2a7191">${top ? top.total : 0} نقطة</div>
     </div>

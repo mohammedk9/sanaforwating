@@ -9,6 +9,7 @@
  *  - الأحداث تُعيد القراءة من القاعدة، فلا يفسد فقدان حدث أي مباراة.
  */
 import { $, $$, toast } from './dom.ts';
+import { icon } from './icons.ts';
 import { currentPlayerId, ensureSession } from '../net/supabase.ts';
 import {
   advanceMatch,
@@ -462,7 +463,7 @@ function renderMatch(): void {
     .map(
       (row, i) =>
         `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #eee7df">
-          <span style="font-size:12px">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`} ${row.name}</span>
+          <span style="font-size:12px">${i === 0 ? icon('medal') : i === 1 ? icon('medal') : i === 2 ? icon('medal') : `${i + 1}.`} ${row.name}</span>
           <strong style="font-size:12px;color:#2a7191">${row.points}</strong>
         </div>`,
     )
@@ -471,7 +472,7 @@ function renderMatch(): void {
   if (phase === 'match_end') {
     content.innerHTML = `
       <div style="text-align:center;padding:8px 2px 0">
-        <div style="font-size:32px">🏆</div>
+        <div style="font-size:32px;color:#2a7191">${icon('trophy', 'ico ico-lg')}</div>
         <h3 style="margin:6px 0 10px">انتهت المباراة</h3>
         <div style="display:inline-flex;align-items:baseline;gap:8px;background:#e9f4f9;border-radius:999px;padding:7px 15px;margin-bottom:12px">
           <span style="font-size:10px;color:#2a7191">رصيدك</span>

@@ -260,7 +260,8 @@ body:has(.cart-bar:not([hidden])) .fab{bottom:84px}
 .bottom-nav{position:fixed;right:0;left:0;bottom:0;z-index:50;background:rgba(255,253,250,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line,#e9e0d5);box-shadow:0 -10px 34px rgba(46,27,21,.10);padding:7px 8px calc(7px + env(safe-area-inset-bottom))}
 .bottom-nav .bn-row{display:flex;align-items:flex-end;gap:2px;max-width:640px;margin:0 auto}
 .bottom-nav .bn-btn{flex:1 1 0;min-width:0;border:0;background:transparent;color:#8b8178;font:inherit;font-weight:700;font-size:10.5px;line-height:1.25;padding:5px 2px 2px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;text-decoration:none}
-.bottom-nav .bn-ico{display:grid;place-items:center;width:52px;height:34px;border-radius:999px;font-size:21px;line-height:1}
+.bottom-nav .bn-ico{display:grid;place-items:center;width:52px;height:34px;border-radius:999px;line-height:1}
+.bottom-nav .bn-ico .ico{width:21px;height:21px}
 .bottom-nav .bn-btn.active{color:var(--ink,#2e1b15)}
 .bottom-nav .bn-btn.active .bn-ico{background:#f1e8dc}
 .bottom-nav a.bn-btn:focus-visible{outline:3px solid rgba(106,174,208,.55);outline-offset:2px}
@@ -364,7 +365,7 @@ body:has(.cart-bar:not([hidden])) .fab{bottom:84px}
 
         <div class="success" role="status" aria-live="polite">
           <div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-          <h3>وصلتنا فاتورتك 🎉</h3>
+          <h3>وصلتنا فاتورتك</h3>
           <p>طلبك <b>قيد المراجعة</b> الآن، وستُضاف النقاط بعد تحقّق الفريق.</p>
           <div class="receipt">
             <div><span>الجوال</span><b id="rPhone">—</b></div>
@@ -409,7 +410,7 @@ body:has(.cart-bar:not([hidden])) .fab{bottom:84px}
       <div class="notice" id="orderNotice" aria-live="polite"></div>
     </div>
     <div class="order-done" id="orderDone" hidden>
-      <div class="order-done-num">✅ تم إنشاء طلبك — رقم الطلب: <b id="orderDoneNum">—</b></div>
+      <div class="order-done-num">تم إنشاء طلبك — رقم الطلب: <b id="orderDoneNum">—</b></div>
       <div class="order-done-status" id="orderDoneStatus" aria-live="polite">قيد التحضير</div>
       <div class="order-done-actions">
         <a class="order-done-link" href="./" id="trackOnHome">متابعة الطلب والألعاب</a>
@@ -437,10 +438,11 @@ body:has(.cart-bar:not([hidden])) .fab{bottom:84px}
 
 <nav class="bottom-nav" aria-label="التنقل الرئيسي">
   <div class="bn-row">
-    <a class="bn-btn" href="./" aria-label="الرئيسية ومتابعة الطلب"><span class="bn-ico" aria-hidden="true">⌂</span><span>الرئيسية</span></a>
-    <a class="bn-btn active" href="./menu.html" aria-label="اطلب الآن — المنيو" aria-current="page"><span class="bn-ico" aria-hidden="true">☕</span><span>اطلب</span></a>
-    <a class="bn-btn" href="./" id="menuGamesLink" aria-label="جرّب ألعابنا"><span class="bn-ico" aria-hidden="true">🎮</span><span>ألعابنا</span></a>
-    <a class="bn-btn" href="#loyalty" aria-label="نقاط الولاء"><span class="bn-ico" aria-hidden="true">✦</span><span>الولاء</span></a>
+    <a class="bn-btn" href="./#account" aria-label="حسابي ونقاط XP"><span class="bn-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.6 3.9-5.4 7-5.4s5.8 1.8 7 5.4"/></svg></span><span>حسابي</span></a>
+    <a class="bn-btn" href="#loyalty" aria-label="نقاط الولاء"><span class="bn-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z"/></svg></span><span>الولاء</span></a>
+    <a class="bn-btn" href="./" id="menuGamesLink" aria-label="جرّب ألعابنا"><span class="bn-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="11" rx="5"/><path d="M8 11v4M6 13h4"/><circle cx="15.5" cy="11.5" r="1" fill="currentColor" stroke="none"/><circle cx="18" cy="14" r="1" fill="currentColor" stroke="none"/></svg></span><span>ألعابنا</span></a>
+    <a class="bn-btn active" href="./menu.html" aria-label="اطلب الآن — المنيو" aria-current="page"><span class="bn-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h11v6a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8.5 3c-.8 1 .8 2 0 3M12 3c-.8 1 .8 2 0 3"/></svg></span><span>اطلب</span></a>
+    <a class="bn-btn" href="./" aria-label="الرئيسية ومتابعة الطلب"><span class="bn-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 4l8 7.5"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/></svg></span><span>الرئيسية</span></a>
   </div>
 </nav>
 
@@ -554,7 +556,7 @@ function itemCardHtml(i, tint, catName){
       <div class="thumb" style="background:${tint}" data-zoom="${esc(i.id)}" role="button" tabindex="0" aria-label="تكبير ${esc(i.name)}">
         ${i.tag ? `<span class="tag ${i.isNew?'new':''}">${esc(i.tag)}</span>` : ''}
         ${thumb}
-        <span class="zoom-btn" aria-hidden="true">🔍</span>
+        <span class="zoom-btn" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span>
       </div>
       <h3>${esc(i.name)}</h3>
       <p>${esc(i.desc || '')}</p>

@@ -4,8 +4,9 @@
  */
 import { $ } from '../ui/dom.ts';
 import { recordCasualScore } from '../net/scores.ts';
+import { icon } from '../ui/icons.ts';
 
-export const BONUS_LINE_1 = '🎁 اعرض هذه الشاشة للكاشير';
+export const BONUS_LINE_1 = 'اعرض هذه الشاشة للكاشير';
 export const BONUS_LINE_2 = 'واحصل على خصم على طلبك القادم';
 
 const AR = (n: number): string =>
@@ -84,13 +85,13 @@ const ST: Step[] = [
 type StepOverride = { [key: number]: [number, number] };
 interface MenuItemDef { n: string; e: string; s: number[]; t: string; x?: StepOverride; }
 const MENU: MenuItemDef[] = [
-  { n: 'إسبريسو', e: '☕', s: [0, 1, 2], t: 'قهوة مركزة بسيطة' },
-  { n: 'ريستريتو', e: '⚡', s: [0, 1, 2], x: { 2: [14, 19] }, t: 'شوت قصير، أوقفه مبكراً' },
-  { n: 'لاتيه', e: '🥛', s: [0, 1, 2, 3], t: 'حليب ناعم ورغوة خفيفة' },
-  { n: 'قهوة تركية', e: '🏺', s: [0, 7, 7], x: { 0: [78, 90] }, t: 'طحن ناعم جداً، لا تدعها تفور' },
-  { n: 'كابتشينو', e: '☁️', s: [0, 1, 2, 3], x: { 3: [62, 70] }, t: 'رغوة كثيفة، سخّن أكثر' },
-  { n: 'V60', e: '💧', s: [0, 4, 5, 6], x: { 0: [38, 50] }, t: 'قهوة مقطّرة، اسكب بدقة وصبر' },
-  { n: 'فلات وايت', e: '✨', s: [0, 1, 2, 3], x: { 2: [26, 30], 3: [55, 60] }, t: 'دقة عالية، النطاق ضيق' },
+  { n: 'إسبريسو', e: '', s: [0, 1, 2], t: 'قهوة مركزة بسيطة' },
+  { n: 'ريستريتو', e: '', s: [0, 1, 2], x: { 2: [14, 19] }, t: 'شوت قصير، أوقفه مبكراً' },
+  { n: 'لاتيه', e: '', s: [0, 1, 2, 3], t: 'حليب ناعم ورغوة خفيفة' },
+  { n: 'قهوة تركية', e: '', s: [0, 7, 7], x: { 0: [78, 90] }, t: 'طحن ناعم جداً، لا تدعها تفور' },
+  { n: 'كابتشينو', e: '', s: [0, 1, 2, 3], x: { 3: [62, 70] }, t: 'رغوة كثيفة، سخّن أكثر' },
+  { n: 'V60', e: '', s: [0, 4, 5, 6], x: { 0: [38, 50] }, t: 'قهوة مقطّرة، اسكب بدقة وصبر' },
+  { n: 'فلات وايت', e: '', s: [0, 1, 2, 3], x: { 2: [26, 30], 3: [55, 60] }, t: 'دقة عالية، النطاق ضيق' },
 ];
 const DF = [
   { n: 'سهل', zw: 1.35, pat: 60, sp: 0.85 },
@@ -195,9 +196,9 @@ function bstop(): void {
   cur.push(sc);
   ph = 'fb';
   fbT = 1.1;
-  fb = sc >= 0.9 ? 'ممتاز! 🎯' : sc >= 0.65 ? 'جيد جداً' : sc >= 0.4 ? 'قريب' : 'ابتعدت كثيراً';
-  if (sg.id === 3 && bv > 72) fb = 'احترق الحليب 🔥';
-  if (sg.id === 7 && bv > 92) fb = 'فارت القهوة 🔥';
+  fb = sc >= 0.9 ? 'ممتاز!' : sc >= 0.65 ? 'جيد جداً' : sc >= 0.4 ? 'قريب' : 'ابتعدت كثيراً';
+  if (sg.id === 3 && bv > 72) fb = 'احترق الحليب';
+  if (sg.id === 7 && bv > 92) fb = 'فارت القهوة';
   if (sc >= 0.9) { burst(170, 230, '#FFC83D', 16); navigator.vibrate?.(30); }
   snd(300 + sc * 500, 0.2, 'triangle');
 }
@@ -207,7 +208,7 @@ function leave(): void {
   while (cur.length < ord.s.length) cur.push(0);
   ph = 'fb';
   fbT = 1.5;
-  fb = 'غادر الزبون 😠';
+  fb = 'غادر الزبون';
   shake = 10;
   snd(150, 0.4, 'sawtooth', 0.05);
 }
@@ -226,7 +227,7 @@ function summary(): void {
   const ok = Q >= [0.85, 0.8, 0.7][dfi] && !res.some((x) => x.left);
   const isBest = p > bb;
   if (p > bb) store.set('sana_rush' + dfi, p);
-  const rank = Q >= 0.9 ? 'أسطورة سنا 🏆' : Q >= 0.75 ? 'باريستا محترف' : Q >= 0.55 ? 'باريستا متدرب' : 'باريستا مبتدئ';
+  const rank = Q >= 0.9 ? 'أسطورة سنا' : Q >= 0.75 ? 'باريستا محترف' : Q >= 0.55 ? 'باريستا متدرب' : 'باريستا مبتدئ';
   const r = $<HTMLElement>('#bres');
   if (r) {
     r.hidden = false;
@@ -234,9 +235,9 @@ function summary(): void {
     void r.offsetWidth;
     r.style.animation = '';
     r.innerHTML = '<h3 style="margin:0;font-size:22px">' + rank + '</h3><br>' +
-      res.map((x) => x.o.e + ' ' + x.o.n + ' ' + (x.left ? '😠 غادر قبل أن يستلم' : '<span style="letter-spacing:2px">' + stars(x.q) + '</span> ' + AR(Math.round(x.q * 100)) + '٪')).join('<br>') +
-      '<br><br>🪙 البقشيش: ' + AR(tips) + ' ريال<br>مستواك ' + AR(p) + '٪ وأفضل نتيجة ' + AR(Math.max(p, bb)) + '٪' +
-      (isBest ? '<br>🏆 رقم قياسي جديد!' : '') +
+      res.map((x) => x.o.n + ' — ' + (x.left ? 'غادر قبل أن يستلم' : '<span style="letter-spacing:2px">' + stars(x.q) + '</span> ' + AR(Math.round(x.q * 100)) + '٪')).join('<br>') +
+      '<br><br>البقشيش: ' + AR(tips) + ' ريال<br>مستواك ' + AR(p) + '٪ وأفضل نتيجة ' + AR(Math.max(p, bb)) + '٪' +
+      (isBest ? '<br>رقم قياسي جديد!' : '') +
       (ok ? '<br><br><strong>' + BONUS_LINE_1 + '<br>' + BONUS_LINE_2 + '</strong>' : '') +
       '<br><small>اضغط «وردية جديدة» أو المس الشاشة للعب مجدداً</small>';
   }
@@ -288,7 +289,7 @@ function head(): void {
   bx.textAlign = 'center';
   bx.font = '24px serif';
   bx.fillStyle = '#fff';
-  bx.fillText(k > 0.66 ? '😀' : k > 0.33 ? '🙂' : k > 0 ? '😟' : '😠', 30, 34);
+  bx.fillText(k > 0.66 ? 'راضٍ' : k > 0.33 ? 'صبور' : k > 0 ? 'قلق' : 'غاضب', 30, 34);
   rr(56, 24, 244, 10, 5, 'rgba(243,230,211,.15)');
   rr(56, 24, Math.max(244 * k, 0), 10, 5, k > 0.5 ? '#3FA66B' : k > 0.25 ? '#E5B93C' : '#E5484D');
   for (let i = 0; i < ord.s.length; i++) {
@@ -492,7 +493,7 @@ function bdraw(): void {
       c.fillStyle = '#F3E6D3';
       c.font = '700 15px Tajawal,sans-serif';
       c.fillText(x.o.n, cx, 226);
-      c.fillText(x.left ? '😠' : AR(Math.round(x.q * 100)) + '٪', cx, 250);
+      c.fillText(x.left ? 'غادر' : AR(Math.round(x.q * 100)) + '٪', cx, 250);
     });
     bx.fillStyle = 'rgba(243,230,211,.6)';
     bx.font = '700 14px Tajawal,sans-serif';
@@ -516,7 +517,7 @@ function bdraw(): void {
     if (ph === 'ready') {
       bx.font = '700 15px Tajawal,sans-serif';
       bx.fillStyle = 'rgba(243,230,211,.85)';
-      bx.fillText('اضغط باستمرار ✋', 170, 390);
+      bx.fillText('اضغط باستمرار', 170, 390);
     }
     if (ph === 'fb') {
       bx.font = '900 28px Tajawal,sans-serif';
@@ -565,7 +566,7 @@ export function startBaristaRush(box: HTMLElement, signal?: AbortSignal): void {
       <p id="bh" class="hint"></p>
       <div id="bres" class="res" hidden></div>
     </section>
-    <button id="mu" class="mu" aria-label="الصوت">🔊</button>
+    <button id="mu" class="mu" aria-label="الصوت">${icon('sound')}</button>
   </div>`;
 
   canvas = $<HTMLCanvasElement>('#bcv');
@@ -592,7 +593,7 @@ export function startBaristaRush(box: HTMLElement, signal?: AbortSignal): void {
   const mu = box.querySelector<HTMLElement>('#mu');
   mu?.addEventListener('click', () => {
     mute = !mute;
-    mu.textContent = mute ? '🔇' : '🔊';
+    mu.innerHTML = mute ? icon('mute') : icon('sound');
   }, { signal: effSig });
 
   canvas.addEventListener('pointerdown', (e) => {

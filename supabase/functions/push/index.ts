@@ -72,7 +72,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (!vapidPublic || !vapidPrivate) return json({ ok: false, error: 'missing-vapid' }, 500);
 
   const payload = JSON.stringify({
-    title: 'طلبك جاهز! 🎉',
+    title: 'طلبك جاهز!',
     body: `طلبك #${orderNumber} أصبح جاهزاً للاستلام.`,
     url: '/',
     orderNumber,

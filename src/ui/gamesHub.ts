@@ -6,34 +6,35 @@
  */
 import { $, $$, safeDelay } from './dom.ts';
 import { openGame } from './game.ts';
+import { icon, type IconName } from './icons.ts';
 
 export type SanaTab = 1 | 2 | 3 | 4 | 5 | 6;
 
-interface GameDef { title: string; desc: string; icon: string; art: string; meta: string; action: string }
+interface GameDef { title: string; desc: string; icon: IconName; art: string; meta: string; action: string }
 
 const BRAIN: Array<GameDef & { kind: 'quiz' | 'riddle' | 'memory' }> = [
-  { kind: 'quiz', title: 'تحدي المعرفة', desc: 'أسئلة عامة، سرعة بديهة ونقاط.', icon: '🧠', art: 'art-quiz', meta: 'فردي أو مع الأصدقاء', action: 'ابدأ التحدي' },
-  { kind: 'riddle', title: 'لغز سريع', desc: 'فكّر جيداً وحاول الوصول للحل.', icon: '💡', art: 'art-riddle', meta: 'دقيقة واحدة', action: 'جرّب الآن' },
-  { kind: 'memory', title: 'اختبار الذاكرة', desc: 'هل تتذكر أماكن البطاقات المتشابهة؟', icon: '🃏', art: 'art-memory', meta: 'تحدٍّ فردي', action: 'العب الآن' },
+  { kind: 'quiz', title: 'تحدي المعرفة', desc: 'أسئلة عامة، سرعة بديهة ونقاط.', icon: 'brain', art: 'art-quiz', meta: 'فردي أو مع الأصدقاء', action: 'ابدأ التحدي' },
+  { kind: 'riddle', title: 'لغز سريع', desc: 'فكّر جيداً وحاول الوصول للحل.', icon: 'bulb', art: 'art-riddle', meta: 'دقيقة واحدة', action: 'جرّب الآن' },
+  { kind: 'memory', title: 'اختبار الذاكرة', desc: 'هل تتذكر أماكن البطاقات المتشابهة؟', icon: 'cards', art: 'art-memory', meta: 'تحدٍّ فردي', action: 'العب الآن' },
 ];
 
 const SANA: Array<GameDef & { tab: SanaTab }> = [
-  { tab: 1, title: 'ارسم على فنجانك', desc: 'لوّن فنجان اللاتيه وشارك رسمتك مع روّاد سَنا.', icon: '🎨', art: 'art-lattee', meta: 'رسم + معرض', action: 'ارسم الآن' },
-  { tab: 2, title: 'اصطد الحبوب', desc: 'اجمع حبوب البن في الفنجان… واحذر القنابل 💣!', icon: '🫘', art: 'art-beans', meta: 'سرعة وردود فعل', action: 'العب الآن' },
-  { tab: 3, title: 'ورديّة الباريستا', desc: '٣ زبائن ينتظرون قهوتك — هل تلحق التحضير؟', icon: '☕', art: 'art-barista', meta: 'محاكاة باريستا', action: 'ابدأ الوردية' },
-  { tab: 4, title: 'برج الأكواب', desc: 'كدّس الأكواب أعلى ما تستطيع دون أن يسقط البرج.', icon: '🥤', art: 'art-tower', meta: 'هدف ٢٥ كوباً', action: 'ابدأ التكديس' },
-  { tab: 5, title: 'ادمج القهوة', desc: 'ادمج القطع المتشابهة حتى تصل إلى شعار سَنا.', icon: '🔀', art: 'art-merge', meta: 'اسحب وادمج', action: 'ادمج الآن' },
-  { tab: 6, title: 'نينجا البُن', desc: 'قطّع أكياس البن والحلويات بالتمرير، نفّذ طلب العميل، واحذر الكيس المحروق!', icon: '🔪', art: 'art-slice', meta: 'لعبة جديدة', action: 'ابدأ الخدمة' },
+  { tab: 1, title: 'ارسم على فنجانك', desc: 'لوّن فنجان اللاتيه وشارك رسمتك مع روّاد سَنا.', icon: 'palette', art: 'art-lattee', meta: 'رسم + معرض', action: 'ارسم الآن' },
+  { tab: 2, title: 'اصطد الحبوب', desc: 'اجمع حبوب البن في الفنجان… واحذر القنابل!', icon: 'bean', art: 'art-beans', meta: 'سرعة وردود فعل', action: 'العب الآن' },
+  { tab: 3, title: 'ورديّة الباريستا', desc: '٣ زبائن ينتظرون قهوتك — هل تلحق التحضير؟', icon: 'coffee', art: 'art-barista', meta: 'محاكاة باريستا', action: 'ابدأ الوردية' },
+  { tab: 4, title: 'برج الأكواب', desc: 'كدّس الأكواب أعلى ما تستطيع دون أن يسقط البرج.', icon: 'tower', art: 'art-tower', meta: 'هدف ٢٥ كوباً', action: 'ابدأ التكديس' },
+  { tab: 5, title: 'ادمج القهوة', desc: 'ادمج القطع المتشابهة حتى تصل إلى شعار سَنا.', icon: 'merge', art: 'art-merge', meta: 'اسحب وادمج', action: 'ادمج الآن' },
+  { tab: 6, title: 'نينجا البُن', desc: 'قطّع أكياس البن والحلويات بالتمرير، نفّذ طلب العميل، واحذر الكيس المحروق!', icon: 'knife', art: 'art-slice', meta: 'لعبة جديدة', action: 'ابدأ الخدمة' },
 ];
 
 function cardHtml(g: GameDef, attr: string): string {
   return `<article class="game-card">
-    <div class="game-art ${g.art}" aria-hidden="true">${g.icon}</div>
+    <div class="game-art ${g.art}" aria-hidden="true">${icon(g.icon)}</div>
     <h3>${g.title}</h3>
     <p>${g.desc}</p>
     <div class="game-meta">
       <span>${g.meta}</span>
-      <button type="button" class="game-play-btn" ${attr}>▶ ${g.action}</button>
+      <button type="button" class="game-play-btn" ${attr}>${icon('play')} ${g.action}</button>
     </div>
   </article>`;
 }

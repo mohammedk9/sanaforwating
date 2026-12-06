@@ -6,6 +6,7 @@
 import { $ } from '../ui/dom.ts';
 import { BONUS_LINE_1, BONUS_LINE_2 } from './baristaRush.ts';
 import { recordCasualScore } from '../net/scores.ts';
+import { icon } from '../ui/icons.ts';
 
 const AR = (n: number): string => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -94,7 +95,7 @@ export function startCupTower(box: HTMLElement, signal?: AbortSignal): void {
     <canvas id="ctv" width="340" height="440" tabindex="0" aria-label="لعبة تكديس الأكواب — اضغط المسافة أو انقر لإسقاط الكوب"></canvas>
     <div class="ct-actions">
       <button type="button" id="ctStart" class="ct-start">▶ ابدأ التكديس</button>
-      <button type="button" id="ctMu" class="ct-mu" aria-label="الصوت">🔊</button>
+      <button type="button" id="ctMu" class="ct-mu" aria-label="الصوت">${icon('sound')}</button>
     </div>
     <p class="ct-hint">انقر أو اضغط المسافة لإسقاط الكوب. كل ما زاد القص صار الكوب أضيق. وإذا طابقته تماماً تحصل على «مثالي» ويكبر كوبك.</p>
     <p class="ct-hint" id="ctMsg" aria-live="polite"></p>
@@ -218,7 +219,7 @@ export function startCupTower(box: HTMLElement, signal?: AbortSignal): void {
     score++;
     if (score > best) best = score;
     paintHud();
-    if (score === GOAL) setMsg(`وصلت إلى الهدف: ${AR(GOAL)} كوب 🎉 تابع لبناء رقم قياسي أعلى!`);
+    if (score === GOAL) setMsg(`وصلت إلى الهدف: ${AR(GOAL)} كوب تابع لبناء رقم قياسي أعلى!`);
     next();
   };
 
@@ -310,7 +311,7 @@ export function startCupTower(box: HTMLElement, signal?: AbortSignal): void {
   const mu = $<HTMLButtonElement>('#ctMu');
   mu?.addEventListener('click', () => {
     mute = !mute;
-    if (mu) mu.textContent = mute ? '🔇' : '🔊';
+    if (mu) mu.innerHTML = mute ? icon('mute') : icon('sound');
   }, { signal: sig });
 
   $<HTMLButtonElement>('#ctStart')?.addEventListener('click', () => drop(), { signal: sig });

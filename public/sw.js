@@ -1,5 +1,5 @@
 /* SANA — Service Worker: Offline shell (network-first للصفحة) + Web Push */
-const CACHE = 'sana-v5';
+const CACHE = 'sana-v6';
 const SHELL = [
   './',
   './index.html',
@@ -78,7 +78,7 @@ self.addEventListener('push', (event) => {
 
   const title = data.title ?? 'SANA';
   const options = {
-    body: data.body ?? 'طلبك جاهز! 🎉',
+    body: data.body ?? 'طلبك جاهز!',
     icon: data.icon ?? './assets/sana-logo.svg',
     badge: './assets/icon-192.png',
     dir: 'rtl',

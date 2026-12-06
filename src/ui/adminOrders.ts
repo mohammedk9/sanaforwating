@@ -9,6 +9,7 @@
  * كل البيانات تقرأ عبر RPC محمية على الخادم.
  */
 import { $, toast } from './dom.ts';
+import { icon } from './icons.ts';
 import {
   addStaff,
   adminDeleteOffer,
@@ -103,7 +104,7 @@ function toolbar(opts: { status: string; search: string; placeholder: string }):
       <input id="adminSearch" placeholder="${esc(opts.placeholder)}" value="${esc(opts.search)}">
       <select id="adminFilter">${options}</select>
       <button class="btn light" id="adminReload" type="button">تحديث</button>
-      <button class="btn light" id="adminPhoneToggle" type="button">${phonesVisible() ? '🙈 إخفاء الأرقام' : '👁 إظهار الأرقام'}</button>
+      <button class="btn light" id="adminPhoneToggle" type="button">${phonesVisible() ? 'إخفاء الأرقام' : 'إظهار الأرقام'}</button>
     </div>`;
 }
 
@@ -343,7 +344,7 @@ function orderCardHtml(o: ExternalOrder): string {
 
   const itemsHtml = items
     .map((it) => {
-      const allergens = it.allergens.length ? ` · ⚠️ ${esc(it.allergens.join(' '))}` : '';
+      const allergens = it.allergens.length ? ` · يحتوي: ${esc(it.allergens.join(' '))}` : '';
       const thumb = it.imageUrl
         ? `<img data-thumb src="${esc(it.imageUrl)}" alt="" class="order-thumb">`
         : '';
@@ -362,14 +363,14 @@ function orderCardHtml(o: ExternalOrder): string {
 
   const moneyLine =
     o.totalAmount > 0
-      ? `<div class="admin-row-meta">💰 المجموع: ${fmtMoney(o.subtotal)} + ضريبة ${fmtMoney(o.taxAmount)} (${Math.round(o.taxRate * 100)}٪) = <b>${fmtMoney(o.totalAmount)}</b></div>`
+      ? `<div class="admin-row-meta">المجموع: ${fmtMoney(o.subtotal)} + ضريبة ${fmtMoney(o.taxAmount)} (${Math.round(o.taxRate * 100)}٪) = <b>${fmtMoney(o.totalAmount)}</b></div>`
       : '';
   const printedLine = o.printedAt
-    ? `<div class="admin-row-meta">🖨️ طُبع ${esc(fmtDate(o.printedAt))}${o.printInvoiceNumber ? ` · فاتورة #${esc(o.printInvoiceNumber)}` : ''}</div>`
-    : `<div class="admin-row-meta">🖨️ لم يُطبع بعد (بانتظار نقطة البيع)</div>`;
+    ? `<div class="admin-row-meta">طُبع ${esc(fmtDate(o.printedAt))}${o.printInvoiceNumber ? ` · فاتورة #${esc(o.printInvoiceNumber)}` : ''}</div>`
+    : `<div class="admin-row-meta">لم يُطبع بعد (بانتظار نقطة البيع)</div>`;
   const printBtn = o.printedAt
     ? ''
-    : `<button class="btn light" data-ext-printed="${esc(o.number)}">🖨️ تعليم كمطبوع</button>`;
+    : `<button class="btn light" data-ext-printed="${esc(o.number)}">تعليم كمطبوع</button>`;
 
   return `
     <div class="admin-row">
@@ -384,9 +385,9 @@ function orderCardHtml(o: ExternalOrder): string {
       <div class="order-items">${itemsHtml}</div>
       ${moneyLine}
       ${printedLine}
-      ${o.address ? `<div class="admin-row-meta">📍 ${esc(o.address)}${coords}</div>` : ''}
-      ${maps ? `<div class="admin-row-meta">🔗 ${maps}</div>` : ''}
-      ${o.notes ? `<div class="admin-row-meta">📝 ${esc(o.notes)}</div>` : ''}
+      ${o.address ? `<div class="admin-row-meta">${icon('pin')} ${esc(o.address)}${coords}</div>` : ''}
+      ${maps ? `<div class="admin-row-meta">${maps}</div>` : ''}
+      ${o.notes ? `<div class="admin-row-meta">${icon('warn')} ${esc(o.notes)}</div>` : ''}
       <div class="admin-row-actions">${statusBtns(o.status, 'data-ext-status', o.number)}${printBtn}</div>
     </div>`;
 }
@@ -581,7 +582,7 @@ export async function renderLoyaltySection(): Promise<void> {
             ${statusChip(c.status)}
           </div>
           <div class="admin-row-meta">
-            ${c.branch ? `📍 ${esc(c.branch)} · ` : ''}${esc(fmtDate(c.createdAt))}
+            ${c.branch ? `${icon('pin')} ${esc(c.branch)} · ` : ''}${esc(fmtDate(c.createdAt))}
             ${c.status === 'pending' ? '' : ` · النقاط: ${c.points}`}
           </div>
           ${
@@ -670,7 +671,7 @@ export async function renderOffersSection(): Promise<void> {
   list.innerHTML = offers.length
     ? offers.map((o) => `
       <div style="display:flex;gap:10px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;background:#fffdfa;align-items:center">
-        ${o.imageUrl ? `<img src="${esc(o.imageUrl)}" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:10px;flex:none">` : `<div style="width:52px;height:52px;border-radius:10px;background:#f3eee6;display:grid;place-items:center;flex:none;font-size:18px">🏷</div>`}
+        ${o.imageUrl ? `<img src="${esc(o.imageUrl)}" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:10px;flex:none">` : `<div style="width:52px;height:52px;border-radius:10px;background:#f3eee6;display:grid;place-items:center;flex:none;font-size:18px">${icon('tag')}</div>`}
         <div style="flex:1;min-width:0">
           <div style="display:flex;justify-content:space-between;gap:8px;align-items:start">
             <strong style="font-size:12px">${esc(o.name)}</strong>
