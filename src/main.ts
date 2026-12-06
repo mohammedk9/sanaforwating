@@ -20,7 +20,9 @@ import { initGamesHub } from './ui/gamesHub.ts';
 import { initRoomUi } from './ui/room.ts';
 import { initAccountView } from './ui/account.ts';
 import { initPwaInstall } from './ui/pwa.ts';
+import { initIntro } from './ui/intro.ts';
 
+initIntro();
 initOrderView();
 initGamePanel();
 initGamesHub();

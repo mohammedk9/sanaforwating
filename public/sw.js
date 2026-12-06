@@ -1,5 +1,5 @@
 /* SANA — Service Worker: Offline shell (network-first للصفحة) + Web Push */
-const CACHE = 'sana-v6';
+const CACHE = 'sana-v8';
 const SHELL = [
   './',
   './index.html',
