@@ -163,23 +163,27 @@ function setStatus(status: OrderStatus): void {
   }
 }
 
-/** التبديل بين الصفحات: الرئيسية (متابعة+ألعاب)، المنيو/الطلب، ألعاب سَنا، الولاء، الحساب. */
-export function showView(which: 'order' | 'menu' | 'sana' | 'loyalty' | 'account' | 'admin'): void {
+/** التبديل بين الصفحات: الرئيسية (متابعة الطلب)، المنيو/الطلب، جرّب ألعابنا، ألعاب سَنا، الولاء، الحساب. */
+export function showView(which: 'order' | 'menu' | 'games' | 'sana' | 'loyalty' | 'account' | 'admin'): void {
   const isLoyalty = which === 'loyalty';
   const isAccount = which === 'account';
   const isOrder = which === 'order';
   const isMenu = which === 'menu';
   const isSana = which === 'sana';
+  const isGames = which === 'games';
   const isAdmin = which === 'admin';
+  const inGames = isGames || isSana;
 
   $('#homeView')?.classList.toggle('hidden', !isOrder);
   $('#menuView')?.classList.toggle('hidden', !isMenu);
+  $('#gamesView')?.classList.toggle('hidden', !isGames);
   $('#sanaGamesView')?.classList.toggle('hidden', !isSana);
   $('#loyaltyView')?.classList.toggle('active', isLoyalty);
   $('#accountView')?.classList.toggle('active', isAccount);
   $('#adminView')?.classList.toggle('active', isAdmin);
   $('#navOrder')?.classList.toggle('active', isOrder);
   $('#navMenu')?.classList.toggle('active', isMenu);
+  $('#navGames')?.classList.toggle('active', inGames);
   $('#navSanaGames')?.classList.toggle('active', isSana);
   $('#navLoyalty')?.classList.toggle('active', isLoyalty);
   $('#navAccount')?.classList.toggle('active', isAccount);
@@ -505,16 +509,19 @@ export function initOrderView(): void {
     }
   });
 
-  // التنقل بين الصفحات المنفصلة — القائمة الجانبية فقط
+  // التنقل بين الصفحات المنفصلة — الشريط السفلي
   $('#navOrder')?.addEventListener('click', () => showView('order'));
   // «اطلب الآن» يفتح صفحة المنيو المستقلة (menu.html) التي تعرض المنتجات الحقيقية وتتيح الطلب والتتبع
   $('#navMenu')?.addEventListener('click', () => { window.location.href = new URL('menu.html', window.location.href).href; });
   // «العروض» يفتح صفحة المنيو عند قسم العروض مباشرة
   $('#navOffers')?.addEventListener('click', () => { window.location.href = new URL('menu.html#sec-offers', window.location.href).href; });
+  $('#navGames')?.addEventListener('click', () => showView('games'));
   $('#navSanaGames')?.addEventListener('click', () => showView('sana'));
   $('#navLoyalty')?.addEventListener('click', () => showView('loyalty'));
   $('#navAccount')?.addEventListener('click', () => showView('account'));
-  $('#sideGameBtn')?.addEventListener('click', () => showView('sana'));
+  $('#sideGameBtn')?.addEventListener('click', () => showView('games'));
+  $('#homeGamesBtn')?.addEventListener('click', () => showView('games'));
+  $('#homeGamesTile')?.addEventListener('click', () => showView('games'));
 
   $('#menuGrid')?.addEventListener('click', (e) => {
     const card = (e.target as HTMLElement).closest<HTMLElement>('[data-menu-id]');
@@ -529,6 +536,15 @@ export function initOrderView(): void {
 
   initLoyaltyForm();
   initExternalOrderForm();
+
+  // رابط مباشر لصفحة الألعاب (من شريط المنيو السفلي: ‎./#games‎)
+  const openFromHash = (): void => {
+    if (location.hash === '#games') showView('games');
+    else if (location.hash === '#loyalty') showView('loyalty');
+    else if (location.hash === '#account') showView('account');
+  };
+  window.addEventListener('hashchange', openFromHash);
+  openFromHash();
 }
 
 /** نموذج الطلب الخارجي: سلة منتجات (بدون خيار منتج من المنيو) + نوع + عنوان + موقع. */

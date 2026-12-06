@@ -5,6 +5,7 @@
  * تبويب 3: ورديّة الباريستا
  * تبويب 4: برج الأكواب
  * تبويب 5: ادمج القهوة
+ * تبويب 6: نينجا البُن
  * يُكتب عبر editor فقط (بدون shell) لتفادي تلف ترميز العربية.
  */
 import { $, toast, readNumber, writeNumberBest } from '../ui/dom.ts';
@@ -14,6 +15,7 @@ import { publishArtwork, listArtworks, likeArtwork, deleteArtwork, artworkCardHt
 import { startBaristaRush, stopBaristaRush, injectBaristaStyles } from './baristaRush.ts';
 import { startCupTower, stopCupTower, injectCupTowerStyles } from './cupTower.ts';
 import { startMergeCoffee, stopMergeCoffee, injectMergeCoffeeStyles } from './mergeCoffee.ts';
+import { startCoffeeSlice, stopCoffeeSlice, injectCoffeeSliceStyles } from './coffeeSlice.ts';
 
 const AR = (n: number): string => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 const LOGO = new Path2D(
@@ -38,8 +40,11 @@ function injectStyle(): void {
     .sana-games .sg-wrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;border-radius:50%}
     .sana-games #sgGuide{pointer-events:none}
     .sana-games .sg-tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
-    .sana-games .sg-tools button{font:inherit;font-size:14px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
-    .sana-games .sg-tools button[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+    .sana-games .sg-tools{gap:9px}
+    .sana-games .sg-tools button{font:inherit;font-weight:700;font-size:13px;min-height:44px;padding:9px 17px;border-radius:999px;border:2px solid var(--line);background:#fffefa;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 2px 8px rgba(46,27,21,.07)}
+    .sana-games .sg-tools button:hover{border-color:#ba966e;background:#fcf7f0}
+    .sana-games .sg-tools button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+    .sana-games .sg-tools button:disabled{opacity:.55;cursor:default}
     .sana-games .sg-sw{width:34px;height:34px;padding:0!important;border-radius:50%!important}
     .sana-games .sg-hint{text-align:center;color:var(--muted);font-size:14px;margin:10px 0 0}
     .sana-games #sgGame{display:block;width:100%;max-width:340px;margin:0 auto;aspect-ratio:340/440;border-radius:14px;background:#1F1511;touch-action:none}
@@ -77,6 +82,7 @@ export function startSanaGameArt(): void {
         <button role="tab" id="sgT3" aria-selected="false">ورديّة الباريستا</button>
         <button role="tab" id="sgT4" aria-selected="false">برج الأكواب</button>
         <button role="tab" id="sgT5" aria-selected="false">ادمج القهوة</button>
+        <button role="tab" id="sgT6" aria-selected="false">نينجا البُن</button>
       </div>
       <section id="sgP1" class="sg-stage">
         <div class="sg-wrap">
@@ -109,7 +115,7 @@ export function startSanaGameArt(): void {
         <div class="sg-tools">
           <button type="button" id="sgBeanStart">ابدأ اللعب</button>
         </div>
-        <p class="sg-hint">حرّك الفنجان باللمس أو الأسهم ← →. الحبوب الصحيحة تزيد نقاطك، والحمراء تنقص قلباً.</p>
+        <p class="sg-hint">حرّك الفنجان باللمس أو الأسهم ← →. الحبوب الصحيحة تزيد نقاطك، والقنابل 💣 تنقص قلباً — لا تدعها تصلك!</p>
       </section>
       <section id="sgP3" class="sg-stage" hidden>
         <div id="sgBarista"></div>
@@ -119,6 +125,9 @@ export function startSanaGameArt(): void {
       </section>
       <section id="sgP5" class="sg-stage" hidden>
         <div id="sgMerge"></div>
+      </section>
+      <section id="sgP6" class="sg-stage" hidden>
+        <div id="sgSlice"></div>
       </section>
     </div>`;
 
@@ -130,6 +139,7 @@ export function startSanaGameArt(): void {
   injectBaristaStyles();
   injectCupTowerStyles();
   injectMergeCoffeeStyles();
+  injectCoffeeSliceStyles();
 
   const baristaBox = $<HTMLElement>('#sgBarista');
   let baristaActive = false;
@@ -170,8 +180,21 @@ export function startSanaGameArt(): void {
     }
   };
 
-  const tab = (n: 1 | 2 | 3 | 4 | 5): void => {
-    for (let i = 1; i <= 5; i++) {
+  const sliceBox = $<HTMLElement>('#sgSlice');
+  let sliceActive = false;
+  const setSlice = (on: boolean): void => {
+    if (!sliceBox) return;
+    if (on && !sliceActive) {
+      sliceActive = true;
+      startCoffeeSlice(sliceBox, abort?.signal);
+    } else if (!on && sliceActive) {
+      sliceActive = false;
+      stopCoffeeSlice();
+    }
+  };
+
+  const tab = (n: 1 | 2 | 3 | 4 | 5 | 6): void => {
+    for (let i = 1; i <= 6; i++) {
       const panel = $<HTMLElement>('#sgP' + i);
       if (panel) panel.hidden = i !== n;
       $('#sgT' + i)?.setAttribute('aria-selected', String(i === n));
@@ -184,12 +207,14 @@ export function startSanaGameArt(): void {
     setBarista(n === 3);
     setCups(n === 4);
     setMerge(n === 5);
+    setSlice(n === 6);
   };
   $('#sgT1')?.addEventListener('click', () => tab(1), sig);
   $('#sgT2')?.addEventListener('click', () => tab(2), sig);
   $('#sgT3')?.addEventListener('click', () => tab(3), sig);
   $('#sgT4')?.addEventListener('click', () => tab(4), sig);
   $('#sgT5')?.addEventListener('click', () => tab(5), sig);
+  $('#sgT6')?.addEventListener('click', () => tab(6), sig);
   // تفعيل أول تبويب عند الفتح (يُليه مرة واحدة فقط عند الإقلاع)
   tab(1);
   /* ===== اللعبة 1: فنجان اللاتيه ===== */
@@ -473,15 +498,62 @@ export function startSanaGameArt(): void {
     if (bs) bs.textContent = 'الأفضل: ' + AR(best);
   };
 
-  const drawBean = (b: Bean): void => {
+  // قنبلة مرسومة بدل الحبة الحمراء: جسم داكن + فتيل مشتعل وامض.
+  let flashes: Array<{ x: number; y: number; a: number }> = [];
+  const drawBomb = (b: Bean): void => {
     gx.save();
     gx.translate(b.x, b.y);
     gx.rotate(b.rot);
-    gx.fillStyle = b.bad ? '#B3261E' : '#6B3F22';
+    const g = gx.createRadialGradient(-4, -4, 3, 0, 0, 17);
+    g.addColorStop(0, '#5A5A5A');
+    g.addColorStop(1, '#171717');
+    gx.fillStyle = g;
+    gx.beginPath();
+    gx.arc(0, 2, 14, 0, 7);
+    gx.fill();
+    gx.strokeStyle = 'rgba(179,38,30,.85)';
+    gx.lineWidth = 2;
+    gx.stroke();
+    gx.fillStyle = '#3D3D3D';
+    gx.fillRect(-5, -14, 10, 7);
+    gx.strokeStyle = '#C98A3E';
+    gx.lineWidth = 2.5;
+    gx.beginPath();
+    gx.moveTo(0, -14);
+    gx.quadraticCurveTo(8, -22, 13, -21);
+    gx.stroke();
+    const flicker = 0.75 + Math.sin(b.rot * 7) * 0.35;
+    gx.save();
+    gx.translate(14, -21);
+    gx.scale(flicker, flicker);
+    gx.fillStyle = '#FFC83D';
+    gx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      const r = i % 2 ? 2.5 : 6;
+      if (i === 0) gx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      else gx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    gx.closePath();
+    gx.fill();
+    gx.restore();
+    gx.fillStyle = 'rgba(255,255,255,.35)';
+    gx.beginPath();
+    gx.arc(-5, -3, 4, 0, 7);
+    gx.fill();
+    gx.restore();
+  };
+
+  const drawBean = (b: Bean): void => {
+    if (b.bad) { drawBomb(b); return; }
+    gx.save();
+    gx.translate(b.x, b.y);
+    gx.rotate(b.rot);
+    gx.fillStyle = '#6B3F22';
     gx.beginPath();
     gx.ellipse(0, 0, 10, 14, 0, 0, 7);
     gx.fill();
-    gx.strokeStyle = b.bad ? '#4A0F0C' : '#2B1A12';
+    gx.strokeStyle = '#2B1A12';
     gx.lineWidth = 2;
     gx.beginPath();
     gx.moveTo(0, -13);
@@ -527,6 +599,7 @@ export function startSanaGameArt(): void {
     beanRunning = true;
     beanFinished = false;
     beans2 = [];
+    flashes = [];
     score = 0;
     lives = 3;
     spawnT = 0;
@@ -559,7 +632,11 @@ export function startSanaGameArt(): void {
     }
     beans2 = beans2.filter((b) => {
       if (b.y > 360 && b.y < 412 && Math.abs(b.x - cupX) < 38) {
-        if (b.bad) lives--;
+        if (b.bad) {
+          lives--;
+          flashes.push({ x: b.x, y: b.y, a: 1 });
+          navigator.vibrate?.(80);
+        }
         else score++;
         if (score > best) best = score;
         hud();
@@ -574,6 +651,23 @@ export function startSanaGameArt(): void {
     });
     speed = 120 + score * 3;
     beans2.forEach(drawBean);
+    // وميض انفجار القنبلة عند اصطدامها بالفنجان
+    for (const f of flashes) {
+      gx.save();
+      gx.globalAlpha = Math.max(f.a, 0);
+      const fr = 26 * (1.6 - f.a);
+      const fg = gx.createRadialGradient(f.x, f.y, 2, f.x, f.y, fr);
+      fg.addColorStop(0, 'rgba(255,220,120,.95)');
+      fg.addColorStop(0.5, 'rgba(255,140,60,.8)');
+      fg.addColorStop(1, 'rgba(255,90,40,0)');
+      gx.fillStyle = fg;
+      gx.beginPath();
+      gx.arc(f.x, f.y, fr, 0, 7);
+      gx.fill();
+      gx.restore();
+    }
+    for (const f of flashes) f.a -= dt * 2.6;
+    flashes = flashes.filter((f) => f.a > 0);
     cup();
     if (lives <= 0) {
       beanRunning = false;
@@ -649,6 +743,7 @@ export function stopSanaGameArt(): void {
   stopBaristaRush();
   stopCupTower();
   stopMergeCoffee();
+  stopCoffeeSlice();
   beanRunning = false;
   cancelAnimationFrame(raf);
   raf = 0;

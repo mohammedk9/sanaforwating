@@ -50,7 +50,7 @@ export function injectBaristaStyles(): void {
   style.textContent = `
     .barista-rush .bc-header{display:flex;align-items:center;gap:14px;margin-bottom:10px}
     .barista-rush .bc-best{font-size:13px;font-weight:700;color:var(--muted);margin:0 0 8px}
-    .barista-rush .bc-start{display:block;margin:10px auto 0;font:inherit;font-weight:700;padding:10px 18px;border-radius:999px;border:0;background:var(--acc,#301A14);color:var(--card,#FFFDF8);cursor:pointer;min-height:44px}
+    .barista-rush .bc-start{display:inline-flex;align-items:center;justify-content:center;gap:7px;margin:10px auto 0;font:inherit;font-weight:700;font-size:13px;padding:10px 20px;border-radius:999px;border:2px solid var(--acc,#301A14);background:var(--acc,#301A14);color:var(--card,#FFFDF8);cursor:pointer;min-height:46px;box-shadow:0 3px 12px rgba(46,27,21,.18)}
     .barista-rush .bc-start:disabled{opacity:.55;cursor:default}
     .barista-rush .bc-logo{width:44px;color:var(--ink);flex:none}
     .barista-rush h3{margin:0;font-size:18px}
@@ -60,9 +60,9 @@ export function injectBaristaStyles(): void {
     .barista-rush .hint{text-align:center;color:var(--muted);font-size:13px;margin:8px 0 0}
     .barista-rush .res{margin:10px auto 0;max-width:340px;text-align:center;border:1px dashed var(--acc,#301A14);border-radius:14px;padding:10px;line-height:1.7;animation:pop .35s}
     @keyframes pop{from{transform:scale(.9);opacity:0}}
-    .barista-rush .mu{display:block;margin:10px auto 0;font:inherit;padding:7px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+    .barista-rush .mu{display:grid;place-items:center;width:46px;height:46px;margin:10px auto 0;font:inherit;font-size:19px;padding:0;border-radius:50%;border:2px solid var(--line);background:#fffefa;color:var(--ink);cursor:pointer;box-shadow:0 2px 8px rgba(46,27,21,.07)}
     .barista-rush .dif{display:flex;gap:8px;justify-content:center;margin-top:8px}
-    .barista-rush .dif button{font:inherit;font-size:13px;padding:6px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+    .barista-rush .dif button{font:inherit;font-weight:700;font-size:13px;min-height:42px;padding:7px 17px;border-radius:999px;border:2px solid var(--line);background:#fffefa;color:var(--ink);cursor:pointer;box-shadow:0 2px 8px rgba(46,27,21,.06)}
     .barista-rush .dif button[aria-pressed="true"]{background:var(--acc,#301A14);color:var(--card,#FFFDF8);border-color:var(--acc,#301A14)}
     [hidden]{display:none!important}
     @media (prefers-reduced-motion:reduce){.barista-rush *{animation:none!important}}
@@ -143,7 +143,7 @@ function paintBaristaHud(): void {
   const btn = $<HTMLButtonElement>('#bcStart');
   if (btn) {
     const playing = bs >= 0 && bs < 9;
-    btn.textContent = !playing && bs !== 9 ? 'ابدأ الوردية' : playing ? 'الوردية جارية…' : 'وردية جديدة';
+    btn.textContent = !playing && bs !== 9 ? '▶ ابدأ الوردية' : playing ? '…الوردية جارية' : '↻ وردية جديدة';
     btn.disabled = playing;
   }
 }
@@ -561,11 +561,11 @@ export function startBaristaRush(box: HTMLElement, signal?: AbortSignal): void {
         <button data-d="1" aria-pressed="true">متوسط</button>
         <button data-d="2" aria-pressed="false">صعب</button>
       </div>
-      <button type="button" id="bcStart" class="bc-start">ابدأ الوردية</button>
+      <button type="button" id="bcStart" class="bc-start">▶ ابدأ الوردية</button>
       <p id="bh" class="hint"></p>
       <div id="bres" class="res" hidden></div>
     </section>
-    <button id="mu" class="mu" aria-label="الصوت">🔊 الصوت</button>
+    <button id="mu" class="mu" aria-label="الصوت">🔊</button>
   </div>`;
 
   canvas = $<HTMLCanvasElement>('#bcv');
@@ -592,7 +592,7 @@ export function startBaristaRush(box: HTMLElement, signal?: AbortSignal): void {
   const mu = box.querySelector<HTMLElement>('#mu');
   mu?.addEventListener('click', () => {
     mute = !mute;
-    mu.textContent = mute ? '🔇 الصوت' : '🔊 الصوت';
+    mu.textContent = mute ? '🔇' : '🔊';
   }, { signal: effSig });
 
   canvas.addEventListener('pointerdown', (e) => {

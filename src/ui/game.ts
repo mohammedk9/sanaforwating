@@ -1,6 +1,7 @@
 /**
  * لوحة الألعاب: فتح اللعبة المختارة وإغلاقها.
- * نفس سلوك الملف الأصلي: أي زر يحمل data-game يفتح اللعبة المناسبة.
+ * — ألعاب الذكاء (quiz/riddle/memory) تُفتح في لوحة الرئيسية الصغيرة.
+ * — ألعاب سَنا (sanaGameArt) تُفتح في صفحة سَنا المنفصلة بتبويباتها.
  */
 import { $, $$ } from './dom.ts';
 import { hideRoomBox } from './match.ts';
@@ -71,6 +72,10 @@ export function initGamePanel(): void {
   $$<HTMLButtonElement>('[data-game]').forEach((btn) => {
     const kind = (btn.dataset.game ?? '') as GameKind;
     btn.addEventListener('click', () => openGame(kind, 'home'));
+  });
+  // أزرار الذكاء داخل صفحة الألعاب تستبدل محتوى لوحتها النشطة بدل تمرير الصفحة.
+  $$<HTMLButtonElement>('[data-brain-game]').forEach((btn) => {
+    btn.addEventListener('click', () => openGame(btn.dataset.brainGame ?? '', 'home'));
   });
 
   $('#closeGame')?.addEventListener('click', () => {

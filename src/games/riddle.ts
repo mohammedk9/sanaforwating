@@ -43,9 +43,9 @@ export function startRiddle(): void {
     </div>
     <div class="game-feedback" id="riddleFeedback" aria-live="polite"></div>
     <div class="game-actions riddle-actions">
-      <button type="button" class="btn light" id="riddleHint">تلميح</button>
-      <button type="button" class="btn" id="checkRiddle">تحقق من الإجابة</button>
-      <button type="button" class="btn light" id="riddleNext" hidden>اللغز التالي</button>
+      <button type="button" class="btn light game-icon-btn" id="riddleHint">💡 تلميح</button>
+      <button type="button" class="btn game-icon-btn" id="checkRiddle">✓ تحقق من الإجابة</button>
+      <button type="button" class="btn light game-icon-btn" id="riddleNext" hidden>اللغز التالي ←</button>
     </div>`;
 
   let index = 0;
@@ -69,7 +69,7 @@ export function startRiddle(): void {
     if (question) question.textContent = riddle.question;
     if (input) { input.value = ''; input.disabled = false; }
     if (checkBtn) checkBtn.disabled = false;
-    if (hintBtn) { hintBtn.disabled = false; hintBtn.textContent = 'تلميح'; }
+    if (hintBtn) { hintBtn.disabled = false; hintBtn.textContent = '💡 تلميح'; }
     if (nextBtn) nextBtn.hidden = true;
     if (feedback) feedback.textContent = '';
     input?.focus();

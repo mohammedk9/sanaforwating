@@ -18,7 +18,8 @@ export type CasualGame =
   | 'baristaRush'
   | 'beanHunt'
   | 'riddle'
-  | 'memory';
+  | 'memory'
+  | 'coffeeSlice';
 
 /**
  * يسجّل نقاط لعبة خفيفة بأمان (بلا استثناءات تُوقف اللعب).

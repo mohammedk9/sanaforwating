@@ -45,7 +45,7 @@ export function injectMergeCoffeeStyles(): void {
   style.id = STYLE_ID;
   style.textContent = `
     .merge-coffee .mc-hud{display:flex;justify-content:space-between;align-items:center;gap:8px;max-width:340px;margin:0 auto 10px;font-weight:700;font-size:14px}
-    .merge-coffee .mc-nw{font:inherit;font-weight:700;font-size:13px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+    .merge-coffee .mc-nw{font:inherit;font-weight:700;font-size:13px;min-height:42px;padding:8px 17px;border-radius:999px;border:2px solid var(--line);background:#fffefa;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 2px 8px rgba(46,27,21,.06)}
     .merge-coffee .mc-board{position:relative;width:100%;max-width:340px;aspect-ratio:1;margin:0 auto;background:var(--line);border-radius:14px;touch-action:none;user-select:none}
     .merge-coffee .mc-cell,.merge-coffee .mc-tile{position:absolute;width:calc(25% - 8px);height:calc(25% - 8px);border-radius:10px}
     .merge-coffee .mc-cell{background:rgba(0,0,0,.08)}
@@ -56,7 +56,7 @@ export function injectMergeCoffeeStyles(): void {
     @keyframes mcgrow{50%{transform:scale(1.18)}}
     .merge-coffee .mc-hint{text-align:center;color:var(--muted);font-size:14px;margin:10px 0 0}
     .merge-coffee .mc-res{margin:12px auto 0;max-width:340px;text-align:center;border:1px dashed var(--accent,#301A14);border-radius:14px;padding:12px;line-height:1.7}
-    .merge-coffee .mc-mu{display:block;margin:10px auto 0;font:inherit;padding:7px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+    .merge-coffee .mc-mu{display:grid;place-items:center;width:46px;height:46px;margin:10px auto 0;font:inherit;font-size:19px;padding:0;border-radius:50%;border:2px solid var(--line);background:#fffefa;color:var(--ink);cursor:pointer;box-shadow:0 2px 8px rgba(46,27,21,.07)}
     @media (prefers-reduced-motion:reduce){.merge-coffee .mc-tile{transition:none}.merge-coffee .mc-tile.n,.merge-coffee .mc-tile.g{animation:none}}
   `;
   document.head.append(style);
@@ -87,12 +87,12 @@ export function startMergeCoffee(box: HTMLElement, signal?: AbortSignal): void {
     <div class="mc-hud">
       <span id="mcS">النقاط: ٠</span>
       <span id="mcB">الأفضل: ٠</span>
-      <button class="mc-nw" id="mcNw" type="button">لعبة جديدة</button>
+      <button class="mc-nw" id="mcNw" type="button">↻ لعبة جديدة</button>
     </div>
     <div id="mcBoard" class="mc-board" aria-label="لوحة دمج القهوة"></div>
     <div id="mcMsg" class="mc-res" hidden></div>
     <p class="mc-hint">اسحب بإصبعك لتحريك كل القطع. القطعتان المتشابهتان تندمجان في مشروب أرقى. الهدف: شعار سنا.</p>
-    <button id="mcMu" class="mc-mu" type="button" aria-label="الصوت">🔊 الصوت</button>
+    <button id="mcMu" class="mc-mu" type="button" aria-label="الصوت">🔊</button>
   </div>`;
 
   const board = $<HTMLDivElement>('#mcBoard');
@@ -232,7 +232,7 @@ export function startMergeCoffee(box: HTMLElement, signal?: AbortSignal): void {
       msg.innerHTML = 'انتهت الحركات، نقاطك ' + AR(score) +
         (won ? '' : '<br>الهدف: ادمج حتى تصل إلى شعار سنا') +
         (isBest ? '<br>🏆 رقم قياسي جديد!' : '') +
-        '<br><button type="button" class="mc-nw" id="mcAgain">العب مرة أخرى</button>';
+        '<br><button type="button" class="mc-nw" id="mcAgain">↻ العب مرة أخرى</button>';
       msg.hidden = false;
       msg.querySelector<HTMLButtonElement>('#mcAgain')?.addEventListener('click', reset);
       // تسجيل النقاط على الخادم (الخادم يضع السقف ويمنح XP)
@@ -264,7 +264,7 @@ export function startMergeCoffee(box: HTMLElement, signal?: AbortSignal): void {
   $<HTMLButtonElement>('#mcMu')?.addEventListener('click', (e) => {
     mute = !mute;
     const b = e.currentTarget as HTMLButtonElement | null;
-    if (b) b.textContent = mute ? '🔇 الصوت' : '🔊 الصوت';
+    if (b) b.textContent = mute ? '🔇' : '🔊';
   }, { signal: sig });
 
   running = true;

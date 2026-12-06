@@ -16,12 +16,14 @@ import './styles/responsive.css';
 
 import { initOrderView } from './ui/order.ts';
 import { initGamePanel } from './ui/game.ts';
+import { initGamesHub } from './ui/gamesHub.ts';
 import { initRoomUi } from './ui/room.ts';
 import { initAccountView } from './ui/account.ts';
 import { initPwaInstall } from './ui/pwa.ts';
 
 initOrderView();
 initGamePanel();
+initGamesHub();
 initRoomUi();
 initAccountView();
 initPwaInstall();

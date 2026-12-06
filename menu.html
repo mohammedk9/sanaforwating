@@ -255,6 +255,23 @@ body:has(.cart-bar:not([hidden])) .fab{bottom:84px}
 .lightbox-inner img{max-width:92vw;max-height:78vh;border-radius:16px;object-fit:contain;background:#fff}
 .lightbox-icon svg{width:min(60vw,320px);height:auto;color:#fff}
 .lightbox-cap{color:#fff;font-weight:700;font-size:16px;text-align:center}
+
+/* ---------- شريط التنقل السفلي (نفس شريط الرئيسية) ---------- */
+.bottom-nav{position:fixed;right:0;left:0;bottom:0;z-index:50;background:rgba(255,253,250,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line,#e9e0d5);box-shadow:0 -10px 34px rgba(46,27,21,.10);padding:7px 8px calc(7px + env(safe-area-inset-bottom))}
+.bottom-nav .bn-row{display:flex;align-items:flex-end;gap:2px;max-width:640px;margin:0 auto}
+.bottom-nav .bn-btn{flex:1 1 0;min-width:0;border:0;background:transparent;color:#8b8178;font:inherit;font-weight:700;font-size:10.5px;line-height:1.25;padding:5px 2px 2px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;text-decoration:none}
+.bottom-nav .bn-ico{display:grid;place-items:center;width:52px;height:34px;border-radius:999px;font-size:21px;line-height:1}
+.bottom-nav .bn-btn.active{color:var(--ink,#2e1b15)}
+.bottom-nav .bn-btn.active .bn-ico{background:#f1e8dc}
+.bottom-nav a.bn-btn:focus-visible{outline:3px solid rgba(106,174,208,.55);outline-offset:2px}
+@media(max-width:640px){
+  body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .wrap{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+  .cart-bar{bottom:calc(72px + env(safe-area-inset-bottom))}
+  .fab{bottom:calc(72px + env(safe-area-inset-bottom))}
+  body:has(.cart-bar:not([hidden])) .fab{bottom:calc(140px + env(safe-area-inset-bottom))}
+  .mini-toast{bottom:calc(150px + env(safe-area-inset-bottom))}
+}
 </style>
 </head>
 <body>
@@ -417,6 +434,15 @@ body:has(.cart-bar:not([hidden])) .fab{bottom:84px}
 
 <!-- نافذة تكبير صورة الصنف -->
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="تكبير الصورة"></div>
+
+<nav class="bottom-nav" aria-label="التنقل الرئيسي">
+  <div class="bn-row">
+    <a class="bn-btn" href="./" aria-label="الرئيسية ومتابعة الطلب"><span class="bn-ico" aria-hidden="true">⌂</span><span>الرئيسية</span></a>
+    <a class="bn-btn active" href="./menu.html" aria-label="اطلب الآن — المنيو" aria-current="page"><span class="bn-ico" aria-hidden="true">☕</span><span>اطلب</span></a>
+    <a class="bn-btn" href="./" id="menuGamesLink" aria-label="جرّب ألعابنا"><span class="bn-ico" aria-hidden="true">🎮</span><span>ألعابنا</span></a>
+    <a class="bn-btn" href="#loyalty" aria-label="نقاط الولاء"><span class="bn-ico" aria-hidden="true">✦</span><span>الولاء</span></a>
+  </div>
+</nav>
 
 <a class="fab" href="#loyalty" id="fab">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>
@@ -1024,6 +1050,12 @@ window.addEventListener('hashchange', focusLoyalty); focusLoyalty();
 if('IntersectionObserver' in window){
   new IntersectionObserver(([en]) => $('#fab').classList.toggle('hide', en.isIntersecting), {threshold:.2}).observe(box);
 }
+
+// زر «ألعابنا» في الشريط السفلي: الرابط يذهب للرئيسية بوسم يجعلها تفتح صفحة الألعاب مباشرة.
+try{
+  const gl = $('#menuGamesLink');
+  gl.href = new URL('./#games', location.href).href;
+}catch(_){}
 </script>
 </body>
 </html>

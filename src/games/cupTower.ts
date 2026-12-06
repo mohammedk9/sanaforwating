@@ -52,11 +52,11 @@ export function injectCupTowerStyles(): void {
   style.textContent = `
     .cup-tower #ctv{display:block;width:100%;max-width:340px;margin:0 auto;aspect-ratio:340/440;border-radius:14px;background:#120B08;touch-action:none;cursor:pointer}
     .cup-tower .ct-hint{text-align:center;color:var(--muted);font-size:14px;margin:10px 0 0}
-    .cup-tower .ct-mu{margin:10px auto 0;font:inherit;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;min-height:40px}
+    .cup-tower .ct-mu{display:grid;place-items:center;width:46px;height:46px;padding:0;font:inherit;font-size:19px;border-radius:50%;border:2px solid var(--line);background:#fffefa;color:var(--ink);cursor:pointer;box-shadow:0 2px 8px rgba(46,27,21,.07)}
     .cup-tower .ct-hud{display:flex;justify-content:space-between;max-width:340px;margin:0 auto 8px;font-weight:700;font-size:14px}
     .cup-tower .ct-hud span{background:#f7f1e8;border:1px solid var(--line);border-radius:999px;padding:6px 10px}
     .cup-tower .ct-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
-    .cup-tower .ct-start{font:inherit;font-weight:700;padding:10px 18px;border-radius:999px;border:0;background:var(--ink);color:var(--paper);cursor:pointer;min-height:44px}
+    .cup-tower .ct-start{font:inherit;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:7px;padding:10px 20px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer;min-height:46px;box-shadow:0 3px 12px rgba(46,27,21,.18)}
     .cup-tower .ct-start:disabled{opacity:.55;cursor:default}
   `;
   document.head.append(style);
@@ -93,8 +93,8 @@ export function startCupTower(box: HTMLElement, signal?: AbortSignal): void {
     </div>
     <canvas id="ctv" width="340" height="440" tabindex="0" aria-label="لعبة تكديس الأكواب — اضغط المسافة أو انقر لإسقاط الكوب"></canvas>
     <div class="ct-actions">
-      <button type="button" id="ctStart" class="ct-start">ابدأ التكديس</button>
-      <button type="button" id="ctMu" class="ct-mu" aria-label="الصوت">🔊 الصوت</button>
+      <button type="button" id="ctStart" class="ct-start">▶ ابدأ التكديس</button>
+      <button type="button" id="ctMu" class="ct-mu" aria-label="الصوت">🔊</button>
     </div>
     <p class="ct-hint">انقر أو اضغط المسافة لإسقاط الكوب. كل ما زاد القص صار الكوب أضيق. وإذا طابقته تماماً تحصل على «مثالي» ويكبر كوبك.</p>
     <p class="ct-hint" id="ctMsg" aria-live="polite"></p>
@@ -153,7 +153,7 @@ export function startCupTower(box: HTMLElement, signal?: AbortSignal): void {
   const paintStartButton = (): void => {
     const btn = $<HTMLButtonElement>('#ctStart');
     if (!btn) return;
-    btn.textContent = !started ? 'ابدأ التكديس' : over ? 'العب مرة أخرى' : 'جارٍ التكديس…';
+    btn.textContent = !started ? '▶ ابدأ التكديس' : over ? '↻ العب مرة أخرى' : '…جارٍ التكديس';
     btn.disabled = started && !over;
   };
 
@@ -310,7 +310,7 @@ export function startCupTower(box: HTMLElement, signal?: AbortSignal): void {
   const mu = $<HTMLButtonElement>('#ctMu');
   mu?.addEventListener('click', () => {
     mute = !mute;
-    if (mu) mu.textContent = mute ? '🔇 الصوت' : '🔊 الصوت';
+    if (mu) mu.textContent = mute ? '🔇' : '🔊';
   }, { signal: sig });
 
   $<HTMLButtonElement>('#ctStart')?.addEventListener('click', () => drop(), { signal: sig });
