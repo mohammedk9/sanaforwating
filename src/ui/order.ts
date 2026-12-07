@@ -188,7 +188,7 @@ export function showView(which: 'order' | 'menu' | 'games' | 'sana' | 'loyalty' 
   $('#navSanaGames')?.classList.toggle('active', isSana);
   $('#navLoyalty')?.classList.toggle('active', isLoyalty);
   $('#navAccount')?.classList.toggle('active', isAccount);
-  $('#navAdmin')?.classList.toggle('active', isAdmin);
+  // لا يوجد زر إدارة في الترويسة (الزر الدائري العلوي للوضع الليلي).
   window.scrollTo({ top: 0, behavior: 'smooth' });
   if (isSana) {
     // ننتظر إظهار الصفحة حتى يتوفر العنصر ثم نرسم اللعبة

@@ -77,7 +77,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     url: '/',
     orderNumber,
     tag: `sana-order-${orderNumber}`,
-    icon: '/assets/sana-logo.svg',
+    icon: '/assets/icon-192.png',
   });
 
   let sent = 0;

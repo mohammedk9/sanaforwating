@@ -402,9 +402,5 @@ export function initAccountView(): void {
     })();
   });
 
-  // زر «لوحة الإدارة» في القائمة الجانبية → صفحة الإدارة المستقلة
-  $('#navAdmin')?.addEventListener('click', () => {
-    showView('admin');
-    void renderAdmin();
-  });
+  // زر «لوحة الإدارة» زر الاسم ثابتة؛ الدخول عبر زر «لوحة الإدارة» داخل صفحة الحساب فقط.
 }

@@ -6,6 +6,7 @@
  */
 import { $ } from '../ui/dom.ts';
 import { recordCasualScore } from '../net/scores.ts';
+import { mountBrainRank } from '../ui/gamesRank.ts';
 
 interface Riddle { question: string; answers: RegExp; solution: string; hints: string[] }
 
@@ -144,6 +145,7 @@ export function startRiddle(): void {
   });
 
   paint();
+  mountBrainRank('riddle');
 }
 
 export function stopRiddle(): void {

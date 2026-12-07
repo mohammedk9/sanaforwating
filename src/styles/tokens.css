@@ -101,6 +101,27 @@ img[src$=".svg"]{height:auto}
 .mu .ico,.mc-mu .ico,.ct-mu .ico{width:20px;height:20px}
 .bn-face .face .sp{fill:#fffcf7}
 
+/* ——— الوضع الليلي (زر الشمس/القمر في الترويسة) ——— */
+:root[data-theme="dark"]{--bg:#1c1410;--paper:#2a1f18;--paper2:#241a14;--ink:#f3e9dc;--muted:#b8a894;--line:#46362a;--accent:#c99b6d;--accent2:#8a6a4a;--green:#6aafd1;--green-bg:#24343d;--green-ink:#9fd0e8;--red:#d98a7a;--shadow:0 18px 48px rgba(0,0,0,.35)}
+:root[data-theme="dark"] body{background:var(--bg);color:var(--ink)}
+:root[data-theme="dark"] .hero p,:root[data-theme="dark"] .hint,:root[data-theme="dark"] .side-note{color:var(--muted)}
+:root[data-theme="dark"] .card,:root[data-theme="dark"] .menu-card,:root[data-theme="dark"] .game-card,:root[data-theme="dark"] .quick-tile{background:var(--paper);color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] .field input,:root[data-theme="dark"] .field select,:root[data-theme="dark"] input,:root[data-theme="dark"] select{background:var(--paper2);color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] .btn.light{background:var(--paper2);color:var(--ink)}
+:root[data-theme="dark"] .top-pill,:root[data-theme="dark"] .store-label{background:var(--paper2);color:var(--muted);border-color:var(--line)}
+:root[data-theme="dark"] .bottom-nav{background:rgba(28,20,16,.96);border-color:var(--line)}
+:root[data-theme="dark"] .bottom-nav .bn-btn{color:#b8a894}
+:root[data-theme="dark"] .bottom-nav .bn-btn.active{color:var(--ink)}
+:root[data-theme="dark"] .bottom-nav .bn-btn.active .bn-ico{background:#46362a}
+:root[data-theme="dark"] .pwa-install,:root[data-theme="dark"] .game-panel,:root[data-theme="dark"] .room-box{background:var(--paper2)}
+:root[data-theme="dark"] .answer{background:var(--paper2);color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] .brand-mark{background:var(--paper2)}
+.theme-btn .ico{width:19px;height:19px}
+
+/* أيقونات ممتلئة داخل الرئيسية (تتجاوز أي أنماط قديمة) */
+.qt-ico .ico,.game-art .ico,.games-section-head .mini-icon .ico,.step-icon .ico,.mini-icon .ico{color:inherit}
+.qt-ico svg,.game-art svg,.mini-icon svg,.step-icon svg{fill:currentColor}
+
 /* ——— مقدمة الموقع (شعار سَنا المتحرك عند فتح الموقع) ——— */
 html.intro-on,html.intro-on body{overflow:hidden;height:100%}
 #sanaIntro{position:fixed;inset:0;z-index:99999;background:#1a0000;overflow:hidden}

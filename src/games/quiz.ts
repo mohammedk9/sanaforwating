@@ -8,6 +8,7 @@
 import { $, $$ } from '../ui/dom.ts';
 import { toast } from '../ui/dom.ts';
 import { icon } from '../ui/icons.ts';
+import { mountBrainRank } from '../ui/gamesRank.ts';
 import { createMatch, type MatchEngine, type QuestionView } from '../core/engine.ts';
 import { buildMatchPlan, pickRoundQuestions, type Question } from '../core/matchPlan.ts';
 import { checkPlayerCount, MAX_PLAYERS, MIN_PLAYERS, normalizePlayerNames } from '../core/players.ts';
@@ -64,6 +65,7 @@ export function startQuiz(): void {
   const title = $('#gameTitle');
   if (title) title.textContent = 'تحدي المعرفة';
   renderLobby();
+  mountBrainRank('riddle');
 }
 
 /** ينظّف كل شيء عند إغلاق اللوحة. */

@@ -19,7 +19,7 @@
 <meta property="og:title" content="سَنا | كافي سَنا — القهوة المختصة وتجربة انتظار ألطف">
 <meta property="og:description" content="تابع طلبك، العب ألعاب سَنا، وشارك رسمتك. توصيل أو استلام.">
 <meta property="og:url" content="https://sanaforwating.pages.dev/">
-<meta property="og:image" content="https://sanaforwating.pages.dev/assets/sana-logo.png">
+<meta property="og:image" content="https://sanaforwating.pages.dev/assets/og-image.png">
 <meta property="og:image:alt" content="شعار كافي سَنا">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -27,7 +27,7 @@
 <meta name="twitter:site" content="@sana_cafe">
 <meta name="twitter:title" content="سَنا | كافي سَنا">
 <meta name="twitter:description" content="القهوة المختصة وتجربة انتظار ألطف.">
-<meta name="twitter:image" content="https://sanaforwating.pages.dev/assets/sana-logo.png">
+<meta name="twitter:image" content="https://sanaforwating.pages.dev/assets/og-image.png">
 
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -36,16 +36,18 @@
 <meta name="application-name" content="سَنا">
 
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./assets/sana-logo.svg" type="image/svg+xml" sizes="any">
+<link rel="icon" href="./assets/sana-icon.svg" type="image/svg+xml" sizes="any">
 <link rel="icon" href="./assets/icon-192.png" type="image/png" sizes="192x192">
-<link rel="apple-touch-icon" href="./assets/icon-192.png">
-<link rel="apple-touch-icon-precomposed" href="./assets/icon-192.png">
+<link rel="icon" href="./assets/icon-512.png" type="image/png" sizes="512x512">
+<link rel="icon" href="./assets/favicon.ico" type="image/x-icon">
+<link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+<link rel="apple-touch-icon-precomposed" href="./assets/apple-touch-icon.png">
 <link rel="shortcut icon" href="./assets/favicon.ico">
 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="dns-prefetch" href="https://fonts.gstatic.com">
-<link rel="preload" href="./assets/sana-logo.svg" as="image" fetchpriority="high">
+<link rel="preload" href="./assets/sana-icon.svg" as="image" fetchpriority="high">
 
 <script type="application/ld+json" id="sana-jsonld">
 {
@@ -54,15 +56,15 @@
   "name": "SANA — كافي سَنا",
   "alternateName": "SANA Café",
   "url": "https://sanaforwating.pages.dev/",
-  "image": "https://sanaforwating.pages.dev/assets/sana-logo.png",
-  "logo": "https://sanaforwating.pages.dev/assets/sana-logo.svg",
+  "image": "https://sanaforwating.pages.dev/assets/og-image.png",
+  "logo": "https://sanaforwating.pages.dev/assets/sana-icon.svg",
   "description": "كافي متخصص في القهوة المختصة وتجربة انتظار ألطف: طلب وتتبع وألعاب سَنا.",
   "priceRange": "SAR",
   "servesCuisine": ["Coffee", "Cafe"],
   "inLanguage": "ar",
   "address": { "@type": "PostalAddress", "addressLocality": "—", "addressCountry": "SA" },
   "openingHoursSpecification": { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"], "opens": "06:00", "closes": "00:00" },
-  "sameAs": ["https://www.tiktok.com/@sanacafesa", "https://www.instagram.com/sana.cafe"]
+  "sameAs": ["https://www.tiktok.com/@sanacafesa", "https://www.instagram.com/sanacafesa?hl=ar", "https://api.whatsapp.com/send/?phone=966535634969&text&type=phone_number&app_absent=0"]
 }
 </script>
 
@@ -84,18 +86,18 @@
 <div class="shell">
   <header class="topbar">
     <div class="brand">
-      <div class="brand-mark"><img src="/assets/sana-logo.svg" alt="شعار سَنا" fetchpriority="high" decoding="async"></div>
+      <div class="brand-mark"><img src="./assets/sana-icon.svg" alt="شعار سَنا" fetchpriority="high" decoding="async"></div>
     </div>
     <div style="display:flex;align-items:center;gap:8px">
       <div class="top-pill"><span class="dot"></span> لا تحتاج إلى تحميل تطبيق</div>
-      <button type="button" class="close-btn" id="navAdmin" aria-label="لوحة الإدارة" title="لوحة الإدارة"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></button>
+      <button type="button" class="close-btn theme-btn" id="themeToggle" aria-label="الوضع الليلي" aria-pressed="false" title="الوضع الليلي"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.5a9.5 9.5 0 1 0 9.5 9.5c0-.8-.6-1.4-1.4-1.4-.3 0-.6.1-.9.2-.7.3-1.5.1-2-.5s-.6-1.4-.2-2.1c.3-.5.4-1 .4-1.6A4.6 4.6 0 0 0 12 2.5z"/></svg></button>
     </div>
   </header>
 <!-- PWA standalone install banner (مع زر إغلاق ×) -->
 <div class="pwa-install" id="pwaInstall" hidden>
   <div class="pwa-install__text"><strong>ثبّت تطبيق سَنا</strong><span>أضِفه لشاشة جوالك ليفتح بملء الشاشة كتطبيق.</span></div>
   <button class="btn" id="pwaInstallBtn">تثبيت</button>
-  <button class="close-btn" id="pwaClose" aria-label="إغلاق الإعلان"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <button class="close-btn" id="pwaClose" aria-label="إغلاق الإعلان"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M6.4 5.4a1 1 0 0 1 1.4 0L12 9.6l4.2-4.2a1 1 0 1 1 1.4 1.4L13.4 12l4.2 4.2a1 1 0 1 1-1.4 1.4L12 13.4l-4.2 4.2a1 1 0 1 1-1.4-1.4L10.6 12 6.4 6.8a1 1 0 0 1 0-1.4z"/></svg></button>
 </div>
 
 <div class="layout">
@@ -103,12 +105,11 @@
       <section class="home-view" id="homeView">
         <div class="hero">
           <div><h1>أهلاً بك، خلّ الانتظار ألطف.</h1><p>تابع طلبك، واستمتع بتحديات خفيفة إلى أن يصبح جاهزاً.</p></div>
-          <div class="store-label">كافي سَنا</div>
         </div>
 
         <section class="card order-card" id="orderCard" aria-describedby="statusHint">
           <div class="section-top">
-            <div class="section-title"><span class="mini-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></span> متابعة طلبك</div>
+            <div class="section-title"><span class="mini-icon"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm.9 4.4v4.7l3.6 2.1a.9.9 0 0 1-.9 1.6l-4.3-2.5a.9.9 0 0 1-.4-.8V7.4a.9.9 0 0 1 2 0z"/></svg></span> متابعة طلبك</div>
             <span class="status" id="statusBadge">أدخل رقم الطلب</span>
           </div>
           <div class="lookup">
@@ -121,50 +122,31 @@
             <div class="eta" id="statusHint" aria-live="polite">أدخل رقم طلبك لمتابعة حالته هنا.</div>
           </div>
           <div class="timeline" id="timeline">
-            <div class="step done"><div class="step-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"/></svg></div><strong>تم الاستلام</strong><small>وصل طلبك بنجاح</small></div>
-            <div class="step current"><div class="step-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h11v6a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8.5 3c-.8 1 .8 2 0 3M12 3c-.8 1 .8 2 0 3"/></svg></div><strong>قيد التحضير</strong><small>يعمل الفريق على طلبك</small></div>
-            <div class="step"><div class="step-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z"/></svg></div><strong>جاهز للاستلام</strong><small>سنخبرك عند اكتماله</small></div>
+            <div class="step done"><div class="step-icon"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M9.6 16.9L3.9 11.2a1 1 0 0 1 1.4-1.4l4.3 4.3 8.8-8.8a1 1 0 1 1 1.4 1.4z"/></svg></div><strong>تم الاستلام</strong><small>وصل طلبك بنجاح</small></div>
+            <div class="step current"><div class="step-icon"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M5 8.5h11v6A5.5 5.5 0 0 1 10.5 20h-.4A5.5 5.5 0 0 1 5 14.5z"/><path fill="currentColor" d="M16 9.8h1.4a2.8 2.8 0 0 1 0 5.6H16z"/><path fill="currentColor" d="M7.6 2.8c.7.6 1.1 1.2 1.1 2 0 .7-.4 1.2-1.1 1.8 1 0 1.8-.9 1.8-1.8 0-.8-.6-1.5-1.8-2zM11.6 2.8c.7.6 1.1 1.2 1.1 2 0 .7-.4 1.2-1.1 1.8 1 0 1.8-.9 1.8-1.8 0-.8-.6-1.5-1.8-2z"/></svg></div><strong>قيد التحضير</strong><small>يعمل الفريق على طلبك</small></div>
+            <div class="step"><div class="step-icon"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M9.6 3.4c.5-.3 1.2.1 1.3.7.6 2.5 2.1 4 4.6 4.6.7.2 1 1 .7 1.5-.2.4-.6.6-1 .7-2.5.6-4 2.1-4.6 4.6-.1.6-.8 1-1.3.7-.4-.2-.6-.6-.7-1-.6-2.5-2.1-4-4.6-4.6-.4-.1-.8-.3-1-.7-.3-.5 0-1.3.7-1.5 2.5-.6 4-2.1 4.6-4.6.1-.5.3-.9.7-1.1zm7.6 9.4c.4-.2.9 0 1 .5.4 1.6 1.3 2.5 2.9 2.9.5.1.8.6.5 1.1-.1.3-.4.4-.7.5-1.6.4-2.5 1.3-2.9 2.9-.1.4-.6.7-1 .5-.3-.1-.4-.4-.5-.7-.4-1.6-1.3-2.5-2.9-2.9-.3-.1-.6-.2-.7-.5-.3-.5 0-1 .5-1.1 1.6-.4 2.5-1.3 2.9-2.9.1-.4.2-.7.5-.9zm-6 5.4c.4-.2.9 0 1 .5.4 1.4 1.2 2.2 2.6 2.6.4.1.7.5.5 1-.1.3-.4.4-.6.5-1.4.4-2.2 1.2-2.6 2.6-.1.4-.6.6-1 .4-.3-.1-.4-.4-.5-.6-.4-1.4-1.2-2.2-2.6-2.6-.2-.1-.5-.2-.6-.5-.2-.5.1-.9.5-1 1.4-.4 2.2-1.2 2.6-2.6.1-.3.2-.6.5-.8z"/></svg></div><strong>جاهز للاستلام</strong><small>سنخبرك عند اكتماله</small></div>
           </div>
           <div class="ready-message" id="readyMessage">طلبك جاهز! توجه إلى نقطة الاستلام، نتمنى لك تجربة سعيدة.</div>
         </section>
-
-        <div class="quick-tiles" aria-label="ألعاب سريعة">
-          <button type="button" class="quick-tile" data-game="quiz"><span class="qt-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3.5 3.5 0 0 0-3.5 3.5c-1.4.7-2.5 2-2.5 3.7 0 1 .4 1.9 1 2.6A3.5 3.5 0 0 0 7.5 20c.4 0 .8-.1 1.5-.5z"/><path d="M15 4a3.5 3.5 0 0 1 3.5 3.5c1.4.7 2.5 2 2.5 3.7 0 1-.4 1.9-1 2.6A3.5 3.5 0 0 1 16.5 20c-.4 0-.8-.1-1.5-.5z"/><path d="M12 4v16"/></svg></span>تحدي المعرفة</button>
-          <button type="button" class="quick-tile" data-game="riddle"><span class="qt-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.3 2.2h4.6c.2-.9.6-1.6 1.3-2.2A6 6 0 0 0 12 3z"/></svg></span>لغز سريع</button>
-          <button type="button" class="quick-tile" data-game="memory"><span class="qt-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="12" height="14" rx="2" transform="rotate(-6 10 13)"/><rect x="9" y="4" width="12" height="14" rx="2" transform="rotate(6 15 11)"/><path d="M14.5 8.5l1 2.2 2.3.9-2.3.9-1 2.2-1-2.2-2.3-.9 2.3-.9z"/></svg></span>اختبار الذاكرة</button>
-          <button type="button" class="quick-tile" id="homeGamesTile"><span class="qt-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="11" rx="5"/><path d="M8 11v4M6 13h4"/><circle cx="15.5" cy="11.5" r="1" fill="currentColor" stroke="none"/><circle cx="18" cy="14" r="1" fill="currentColor" stroke="none"/></svg></span>جرّب ألعابنا</button>
-        </div>
-
-        <div class="home-games-cta">
-          <div class="cta-icons" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.9 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-7.9-9-7.9z"/><circle cx="7.5" cy="10.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="16.5" cy="10.5" r="1.1" fill="currentColor" stroke="none"/></svg><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="6.5" ry="8.5"/><path d="M12 3.8c-3 2.6 3 5.4 0 8.2-3 2.8 3 5.6 0 8.2"/></svg><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h11v6a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8.5 3c-.8 1 .8 2 0 3M12 3c-.8 1 .8 2 0 3"/></svg><br><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20h12M7.5 20v-3.5M16.5 20v-3.5M8.5 16.5h7M9.5 16.5V13M14.5 16.5V13M10.5 13h3M11 13V9.5M13 9.5h2M12 9.5V6"/></svg><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="6" r="2.6"/><circle cx="17" cy="6" r="2.6"/><circle cx="12" cy="18" r="2.6"/><path d="M9.3 7.6 10.8 16M14.7 7.6 13.2 16M9.6 6h4.8"/></svg><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20c6 0 11-4.5 12.5-11L18 4c-5 .5-9.5 3-12 7.5C4.8 13.8 4 17 4 20z"/><path d="M4 20l-1 1M7.5 15.5 4 20"/></svg></div>
-          <div>
-            <span class="eyebrow" style="font-size:10px;color:#d9bd9f">SANA GAMES</span>
-            <h3>جرّب ألعابنا</h3>
-            <p>ألعاب ذكاء سريعة وألعاب سَنا المخصصة للكافي — من الرسم على الكوب إلى قطع المحاصيل. كلها بينما يجهز طلبك.</p>
-          </div>
-          <button type="button" class="game-play-btn" id="homeGamesBtn">جرّب ألعابنا</button>
-        </div>
-
-
 
       </section>
 
       <section class="home-view hidden" id="menuView">
         <div class="hero"><div><h1>اطلب الآن.</h1><p>اختر منتجاتك من المنيو وأرسل طلبك (توصيل أو استلام).</p></div><div class="store-label">منيو سَنا</div></div>
         <section class="card">
-          <div class="section-title" style="margin-bottom:12px"><span class="mini-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="20" r="1.4"/><circle cx="17.5" cy="20" r="1.4"/><path d="M3 4h2.5l2.2 11h10.6L20.5 8H6"/></svg></span> السلة (<span id="cartCount">0</span>)</div>
+          <div class="section-title" style="margin-bottom:12px"><span class="mini-icon"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M3.2 3.4h2.4l2.1 11a1.6 1.6 0 0 0 1.6 1.3h8.6a1.6 1.6 0 0 0 1.6-1.2l1.9-6.8a1.5 1.5 0 0 0-1.4-1.9H6.2L5.7 3.9c-.1-.7-.7-1.2-1.4-1.2H3.2a1 1 0 0 0 0 2zM8.8 17.6a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8zm8.6 0a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8z"/></svg></span> السلة (<span id="cartCount">0</span>)</div>
           <div id="cartBox" style="display:grid;gap:8px"></div>
         </section>
 
         <section class="card">
-          <div class="section-title" style="margin-bottom:12px"><span class="mini-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h11v6a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8.5 3c-.8 1 .8 2 0 3M12 3c-.8 1 .8 2 0 3"/></svg></span> اختر منتجاتك — الضغط يضيف للسلة</div>
+          <div class="section-title" style="margin-bottom:12px"><span class="mini-icon"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M5 8.5h11v6A5.5 5.5 0 0 1 10.5 20h-.4A5.5 5.5 0 0 1 5 14.5z"/><path fill="currentColor" d="M16 9.8h1.4a2.8 2.8 0 0 1 0 5.6H16z"/><path fill="currentColor" d="M7.6 2.8c.7.6 1.1 1.2 1.1 2 0 .7-.4 1.2-1.1 1.8 1 0 1.8-.9 1.8-1.8 0-.8-.6-1.5-1.8-2zM11.6 2.8c.7.6 1.1 1.2 1.1 2 0 .7-.4 1.2-1.1 1.8 1 0 1.8-.9 1.8-1.8 0-.8-.6-1.5-1.8-2z"/></svg></span> اختر منتجاتك — الضغط يضيف للسلة</div>
           <div id="menuGrid" class="menu-grid"></div>
           <div id="menuNote" style="font-size:11px;color:var(--muted);margin-top:10px">جارٍ تحميل المنيو…</div>
         </section>
 
         <section class="card order-card" id="externalOrderCard" style="margin-top:16px">
           <div class="section-top">
-            <div class="section-title"><span class="mini-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h11v6a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8.5 3c-.8 1 .8 2 0 3M12 3c-.8 1 .8 2 0 3"/></svg></span> طلب خارجي (توصيل أو استلام)</div>
+            <div class="section-title"><span class="mini-icon"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M5 8.5h11v6A5.5 5.5 0 0 1 10.5 20h-.4A5.5 5.5 0 0 1 5 14.5z"/><path fill="currentColor" d="M16 9.8h1.4a2.8 2.8 0 0 1 0 5.6H16z"/><path fill="currentColor" d="M7.6 2.8c.7.6 1.1 1.2 1.1 2 0 .7-.4 1.2-1.1 1.8 1 0 1.8-.9 1.8-1.8 0-.8-.6-1.5-1.8-2zM11.6 2.8c.7.6 1.1 1.2 1.1 2 0 .7-.4 1.2-1.1 1.8 1 0 1.8-.9 1.8-1.8 0-.8-.6-1.5-1.8-2z"/></svg></span> طلب خارجي (توصيل أو استلام)</div>
             <span class="status">منيو مباشر</span>
           </div>
 
@@ -212,7 +194,7 @@
 
         <section class="games-section" aria-labelledby="brainGamesTitle">
           <div class="games-section-head">
-            <span class="mini-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3.5 3.5 0 0 0-3.5 3.5c-1.4.7-2.5 2-2.5 3.7 0 1 .4 1.9 1 2.6A3.5 3.5 0 0 0 7.5 20c.4 0 .8-.1 1.5-.5z"/><path d="M15 4a3.5 3.5 0 0 1 3.5 3.5c1.4.7 2.5 2 2.5 3.7 0 1-.4 1.9-1 2.6A3.5 3.5 0 0 1 16.5 20c-.4 0-.8-.1-1.5-.5z"/><path d="M12 4v16"/></svg></span>
+            <span class="mini-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3a5.2 5.2 0 0 1 5.2 5.2c0 .8-.2 1.5-.5 2.2.3.2.5.5.5.9v1.2c0 1.1-.9 2-2 2h-.4v1.6c0 1.7-1.3 3-3 3H9.2c-1.7 0-3-1.3-3-3v-6.9A5.2 5.2 0 0 1 12 3z"/><path fill="#fffcf7" d="M12 6.2v8.6a.7.7 0 0 1-1.4 0V6.2a.7.7 0 0 1 1.4 0z"/></svg></span>
             <div><h2 id="brainGamesTitle">ألعاب الذكاء</h2><p>سرعة بديهة وتركيز — فردي أو مع الأصدقاء</p></div>
           </div>
           <div class="games-grid" id="brainGamesGrid"></div>
@@ -220,7 +202,7 @@
 
         <section class="games-section" aria-labelledby="sanaSectionTitle">
           <div class="games-section-head">
-            <span class="mini-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h11v6a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8.5 3c-.8 1 .8 2 0 3M12 3c-.8 1 .8 2 0 3"/></svg></span>
+            <span class="mini-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M5 8.5h11v6A5.5 5.5 0 0 1 10.5 20h-.4A5.5 5.5 0 0 1 5 14.5z"/><path fill="currentColor" d="M16 9.8h1.4a2.8 2.8 0 0 1 0 5.6H16z"/><path fill="currentColor" d="M7.6 2.8c.7.6 1.1 1.2 1.1 2 0 .7-.4 1.2-1.1 1.8 1 0 1.8-.9 1.8-1.8 0-.8-.6-1.5-1.8-2zM11.6 2.8c.7.6 1.1 1.2 1.1 2 0 .7-.4 1.2-1.1 1.8 1 0 1.8-.9 1.8-1.8 0-.8-.6-1.5-1.8-2z"/></svg></span>
             <div><h2 id="sanaSectionTitle">ألعاب سَنا</h2><p>داخل أجواء الكافي: رسم، اصطياد، تكديس، دمج وتقطيع</p></div>
           </div>
           <div class="games-grid" id="sanaGamesGrid"></div>
@@ -228,7 +210,7 @@
 
         <section class="games-online">
           <div class="games-section-head">
-            <span class="mini-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c1-3 3-4.5 5.5-4.5s4.5 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M16.5 15.2c1.9.3 3.3 1.7 4 4.3"/></svg></span>
+            <span class="mini-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M9.4 11.6c2.1 0 3.9-1.8 3.9-3.9S11.5 3.8 9.4 3.8 5.5 5.6 5.5 7.7s1.8 3.9 3.9 3.9z"/><path fill="currentColor" d="M3.4 19.8c.5-3.2 2.9-5.1 6-5.1 1 0 1.9.2 2.7.6-1 .8-1.7 1.9-2 3.2-.2.8-.1 1.6.3 2.3H4.6c-.7 0-1.3-.4-1.2-1z"/><path fill="currentColor" d="M16.3 4.2c1.9.2 3.3 1.7 3.3 3.6 0 1.7-1.2 3.1-2.8 3.5.8.5 1.4 1.2 1.8 2.1 1.3.6 2.1 1.8 2.3 3.4.1.7-.4 1.2-1.1 1.2h-2.2c.3-1 .4-2.1.1-3.2-.4-1.4-1.2-2.5-2.4-3.3 1.5-.5 2.6-1.9 2.6-3.6 0-1.5-.6-2.8-1.6-3.7z"/></svg></span>
             <div><h2>العب مع الأصدقاء أونلاين</h2><p>أنشئ غرفة وشارك الرمز — تحدي معرفة جماعي</p></div>
           </div>
           <section class="room-box" id="roomBox">
@@ -250,7 +232,7 @@
         <section class="game-panel" id="gamePanel">
           <div class="game-panel-head">
             <h3 id="gameTitle">اللعبة</h3>
-            <button class="close-btn" id="closeGame" aria-label="إغلاق"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            <button class="close-btn" id="closeGame" aria-label="إغلاق"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M6.4 5.4a1 1 0 0 1 1.4 0L12 9.6l4.2-4.2a1 1 0 1 1 1.4 1.4L13.4 12l4.2 4.2a1 1 0 1 1-1.4 1.4L12 13.4l-4.2 4.2a1 1 0 1 1-1.4-1.4L10.6 12 6.4 6.8a1 1 0 0 1 0-1.4z"/></svg></button>
           </div>
           <div id="gameContent"></div>
         </section>
@@ -259,7 +241,7 @@
       <section class="home-view hidden" id="sanaGamesView">
         <div class="hero"><div><h1>ألعاب سَنا.</h1><p>ارسم على كوبك وانشره، اصطد حبوب القهوة، ابنِ برج الأكواب، ادمج كلمات القهوة أو قطّع المحاصيل بينما يجهز طلبك.</p></div><div class="store-label">ألعاب سَنا</div></div>
         <section class="game-panel open" id="sanaGamesPanel" style="margin-top:0">
-          <div class="game-panel-head"><h3 id="sanaGamesTitle">ألعاب سَنا</h3><button class="close-btn" id="closeSanaGames" aria-label="إغلاق"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+          <div class="game-panel-head"><h3 id="sanaGamesTitle">ألعاب سَنا</h3><button class="close-btn" id="closeSanaGames" aria-label="إغلاق"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M6.4 5.4a1 1 0 0 1 1.4 0L12 9.6l4.2-4.2a1 1 0 1 1 1.4 1.4L13.4 12l4.2 4.2a1 1 0 1 1-1.4 1.4L12 13.4l-4.2 4.2a1 1 0 1 1-1.4-1.4L10.6 12 6.4 6.8a1 1 0 0 1 0-1.4z"/></svg></button></div>
           <div id="sanaGamesContent"></div>
         </section>
       </section>
@@ -293,8 +275,11 @@
           <a href="https://www.tiktok.com/@sanacafesa" target="_blank" rel="noopener" aria-label="TikTok" style="display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border:1px solid var(--line);border-radius:16px;background:var(--card);transition:transform .15s">
             <img src="/assets/tiktokicon.svg" alt="TikTok" width="40" height="40" style="width:40px;height:40px;object-fit:contain;display:block">
           </a>
-          <a href="https://www.instagram.com/sana.cafe" target="_blank" rel="noopener" aria-label="Instagram" style="display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border:1px solid var(--line);border-radius:16px;background:var(--card);transition:transform .15s">
+          <a href="https://www.instagram.com/sanacafesa?hl=ar" target="_blank" rel="noopener" aria-label="Instagram" style="display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border:1px solid var(--line);border-radius:16px;background:var(--card);transition:transform .15s">
             <img src="/assets/instigramicon.svg" alt="Instagram" width="40" height="40" style="width:40px;height:40px;object-fit:contain;display:block">
+          </a>
+          <a href="https://api.whatsapp.com/send/?phone=966535634969&text&type=phone_number&app_absent=0" target="_blank" rel="noopener" aria-label="WhatsApp" style="display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border:1px solid var(--line);border-radius:16px;background:var(--card);transition:transform .15s">
+            <img src="/assets/whatsappicon.svg" alt="WhatsApp" width="40" height="40" style="width:40px;height:40px;object-fit:contain;display:block">
           </a>
         </div>
       </footer>

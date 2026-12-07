@@ -31,6 +31,18 @@ function medalHtml(place: number): string {
   return place <= 3 ? icon('medal') : String(place) + '.';
 }
 
+/** يحقن بطاقة الرنك أسفل لعبة الذكاء داخل لوحتها (بعد محتواها) ويحمّل أفضل ٥. */
+export function mountBrainRank(game: CasualGame): void {
+  injectGameRankStyles();
+  const content = document.querySelector<HTMLElement>('#gameContent');
+  if (!content || content.querySelector('[data-game-rank]')) return;
+  content.insertAdjacentHTML('beforeend', `<div class="game-rank" data-game-rank="${game}">
+    <div class="gr-title">${icon('trophy')} أفضل ٥ في ${GAME_LABELS[game]}</div>
+    <div class="gr-body"><div class="gr-loading">جارٍ التحميل…</div></div>
+  </div>`);
+  void paintGameRank(content, game);
+}
+
 /** يحقن بطاقة الرنك في حاوية اللعبة ويحمّل أفضل ٥. */
 export function mountGameRank(box: HTMLElement, game: CasualGame): void {
   injectGameRankStyles();

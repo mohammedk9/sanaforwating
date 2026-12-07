@@ -149,8 +149,8 @@ export function showLocalNotification(payload: PushPayload): void {
     void navigator.serviceWorker.ready.then((sw) =>
       sw.showNotification(payload.title, {
         body: payload.body,
-        icon: payload.icon ?? './assets/sana-logo.svg',
-        badge: './assets/sana-logo.svg',
+        icon: payload.icon ?? './assets/icon-192.png',
+        badge: './assets/icon-192.png',
         dir: 'rtl',
         lang: 'ar',
         tag: payload.tag ?? payload.orderNumber ?? 'sana-order-ready',
@@ -163,7 +163,7 @@ export function showLocalNotification(payload: PushPayload): void {
   }
 
   try {
-    new Notification(payload.title, { body: payload.body, icon: payload.icon ?? './assets/sana-logo.svg' });
+    new Notification(payload.title, { body: payload.body, icon: payload.icon ?? './assets/icon-192.png' });
   } catch { /* ignore */ }
 }
 
