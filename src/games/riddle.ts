@@ -7,6 +7,7 @@
 import { $ } from '../ui/dom.ts';
 import { recordCasualScore } from '../net/scores.ts';
 import { mountBrainRank } from '../ui/gamesRank.ts';
+import { mountGameZoom } from '../ui/gameZoom.ts';
 
 interface Riddle { question: string; answers: RegExp; solution: string; hints: string[] }
 
@@ -58,7 +59,7 @@ export function startRiddle(): void {
   let roundPoints = 0;
   let recorded = false;
 
-  const feedback = $('#riddleFeedback');
+  const feedback = $<HTMLElement>('#riddleFeedback');
   const input = $<HTMLInputElement>('#riddleAnswer');
   const checkBtn = $<HTMLButtonElement>('#checkRiddle');
   const nextBtn = $<HTMLButtonElement>('#riddleNext');
@@ -144,6 +145,7 @@ export function startRiddle(): void {
     paint();
   });
 
+  mountGameZoom(content as HTMLElement, content as HTMLElement);
   paint();
   mountBrainRank('riddle');
 }

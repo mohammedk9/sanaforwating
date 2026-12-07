@@ -164,8 +164,8 @@ function setStatus(status: OrderStatus): void {
   }
 }
 
-/** التبديل بين الصفحات: الرئيسية (متابعة الطلب)، المنيو/الطلب، جرّب ألعابنا، ألعاب سَنا، الولاء، الحساب. */
-export function showView(which: 'order' | 'menu' | 'games' | 'sana' | 'loyalty' | 'account' | 'admin'): void {
+/** التبديل بين الصفحات: الرئيسية (متابعة الطلب)، المنيو/الطلب، جرّب ألعابنا، ألعاب سَنا، الولاء، الحساب، الرانك الأسبوعي. */
+export function showView(which: 'order' | 'menu' | 'games' | 'sana' | 'loyalty' | 'account' | 'admin' | 'weeklyRank'): void {
   const isLoyalty = which === 'loyalty';
   const isAccount = which === 'account';
   const isOrder = which === 'order';
@@ -173,7 +173,8 @@ export function showView(which: 'order' | 'menu' | 'games' | 'sana' | 'loyalty' 
   const isSana = which === 'sana';
   const isGames = which === 'games';
   const isAdmin = which === 'admin';
-  const inGames = isGames || isSana;
+  const isWeeklyRank = which === 'weeklyRank';
+  const inGames = isGames || isSana || isWeeklyRank;
 
   $('#homeView')?.classList.toggle('hidden', !isOrder);
   $('#menuView')?.classList.toggle('hidden', !isMenu);
@@ -182,6 +183,7 @@ export function showView(which: 'order' | 'menu' | 'games' | 'sana' | 'loyalty' 
   $('#loyaltyView')?.classList.toggle('active', isLoyalty);
   $('#accountView')?.classList.toggle('active', isAccount);
   $('#adminView')?.classList.toggle('active', isAdmin);
+  $('#weeklyRankView')?.classList.toggle('active', isWeeklyRank);
   $('#navOrder')?.classList.toggle('active', isOrder);
   $('#navMenu')?.classList.toggle('active', isMenu);
   $('#navGames')?.classList.toggle('active', inGames);
@@ -543,6 +545,7 @@ export function initOrderView(): void {
     if (location.hash === '#games') showView('games');
     else if (location.hash === '#loyalty') showView('loyalty');
     else if (location.hash === '#account') showView('account');
+    else if (location.hash === '#rank') showView('weeklyRank');
   };
   window.addEventListener('hashchange', openFromHash);
   openFromHash();

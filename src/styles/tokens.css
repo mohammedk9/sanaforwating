@@ -101,6 +101,17 @@ img[src$=".svg"]{height:auto}
 .mu .ico,.mc-mu .ico,.ct-mu .ico{width:20px;height:20px}
 .bn-face .face .sp{fill:#fffcf7}
 
+/* ——— أزرار التواصل الاجتماعي (ألوان المنصات موحّدة في الوضعين) ——— */
+.social-btn{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border:1px solid var(--line);border-radius:16px;background:var(--card);transition:transform .15s,border-color .15s}
+.social-btn:hover{transform:translateY(-2px)}
+.social-btn img{width:40px;height:40px;object-fit:contain;display:block}
+.social-btn.social-whatsapp img{filter:none}
+.social-btn.social-instagram img{filter:none}
+.social-btn.social-tiktok img{filter:none}
+:root[data-theme="dark"] .social-btn{background:#241a14;border-color:#46362a}
+:root[data-theme="dark"] .social-btn.social-tiktok img{filter:invert(1) brightness(1.6)}
+:root[data-theme="dark"] .social-btn.social-instagram img{filter:invert(1) brightness(1.4)}
+
 /* ——— الوضع الليلي (زر الشمس/القمر في الترويسة) ——— */
 :root[data-theme="dark"]{--bg:#1c1410;--paper:#2a1f18;--paper2:#241a14;--ink:#f3e9dc;--muted:#b8a894;--line:#46362a;--accent:#c99b6d;--accent2:#8a6a4a;--green:#6aafd1;--green-bg:#24343d;--green-ink:#9fd0e8;--red:#d98a7a;--shadow:0 18px 48px rgba(0,0,0,.35)}
 :root[data-theme="dark"] body{background:var(--bg);color:var(--ink)}
@@ -115,7 +126,39 @@ img[src$=".svg"]{height:auto}
 :root[data-theme="dark"] .bottom-nav .bn-btn.active .bn-ico{background:#46362a}
 :root[data-theme="dark"] .pwa-install,:root[data-theme="dark"] .game-panel,:root[data-theme="dark"] .room-box{background:var(--paper2)}
 :root[data-theme="dark"] .answer{background:var(--paper2);color:var(--ink);border-color:var(--line)}
-:root[data-theme="dark"] .brand-mark{background:var(--paper2)}
+:root[data-theme="dark"] .brand-mark{background:#fffaf5;border-color:#5a4636}
+/* ——— تحسين تباين الوضع المسائي داخل المربعات والبطاقات ——— */
+:root[data-theme="dark"] .card{border-color:#5a4636}
+:root[data-theme="dark"] .btn{background:var(--ink);color:#1c1410;border-color:var(--ink)}
+:root[data-theme="dark"] .btn.light{background:var(--paper2);color:var(--ink);border-color:#5a4636}
+:root[data-theme="dark"] .field label{color:#d8c8b2}
+:root[data-theme="dark"] .field input,:root[data-theme="dark"] .field select,:root[data-theme="dark"] input,:root[data-theme="dark"] select{border-color:#5a4636}
+:root[data-theme="dark"] input::placeholder,:root[data-theme="dark"] select::placeholder{color:#9b8a76}
+:root[data-theme="dark"] .status{background:var(--paper2);color:var(--ink);border-color:#5a4636}
+:root[data-theme="dark"] .status.ready{background:#24343d;color:#bfe6f5;border-color:#3a5a6e}
+:root[data-theme="dark"] .step-icon{background:var(--paper2);color:var(--muted);border-color:#5a4636}
+:root[data-theme="dark"] .step.done .step-icon{background:#6aafd1;color:#1c1410;border-color:#6aafd1}
+:root[data-theme="dark"] .step.current .step-icon{background:#f3e9dc;color:#1c1410;border-color:#f3e9dc}
+:root[data-theme="dark"] .timeline:before{background:#5a4636}
+:root[data-theme="dark"] .game-card{border-color:#5a4636}
+:root[data-theme="dark"] .game-card .game-play-btn{background:#f3e9dc;color:#1c1410;border-color:#f3e9dc}
+:root[data-theme="dark"] .game-card:hover{border-color:#8a6a4a}
+:root[data-theme="dark"] .games-section-head .mini-icon{background:var(--paper2);color:var(--ink)}
+:root[data-theme="dark"] .pwa-install .close-btn{background:var(--paper2);color:var(--ink);border-color:#5a4636}
+:root[data-theme="dark"] .theme-btn{background:var(--paper2);color:var(--ink);border-color:#5a4636}
+:root[data-theme="dark"] .cart-btn{background:var(--paper2);color:var(--ink);border-color:#5a4636}
+:root[data-theme="dark"] .memory-card{background:#2a1f18;color:#b8a894;border-color:#5a4636}
+:root[data-theme="dark"] .memory-card.open{background:#46362a;color:#f3e9dc}
+:root[data-theme="dark"] .memory-card.done{background:#24343d;color:#bfe6f5;border-color:#3a5a6e}
+:root[data-theme="dark"] .memory-hud span{background:var(--paper2);color:var(--muted);border-color:#5a4636}
+:root[data-theme="dark"] .menu-card:hover{border-color:#8a6a4a;background:var(--paper)}
+:root[data-theme="dark"] .menu-img{background:#241a14}
+:root[data-theme="dark"] .cart-line{background:var(--paper2);border-color:#5a4636}
+:root[data-theme="dark"] .quick-tile:hover{border-color:#8a6a4a}
+:root[data-theme="dark"] .game-rank{background:var(--paper2);border-color:#5a4636;color:var(--ink)}
+:root[data-theme="dark"] .game-rank .gr-row{border-color:#46362a}
+:root[data-theme="dark"] .game-rank .gr-pts{color:#9fd0e8}
+:root[data-theme="dark"] .game-rank .gr-name.mine{color:#9fd0e8}
 .theme-btn .ico{width:19px;height:19px}
 
 /* أيقونات ممتلئة داخل الرئيسية (تتجاوز أي أنماط قديمة) */

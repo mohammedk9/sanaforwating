@@ -61,7 +61,7 @@ function openSanaTab(tab: SanaTab): void {
   tryOpen();
 }
 
-/** تهيئة صفحة «جرّب ألعابنا»: بناء البطاقات مرة واحدة وربط النقرات. */
+/** تهيئة صفحة «جرّب ألعابنا»: بناء البطاقات مرة واحدة وربط أزرار «العب» داخلها فقط (لا تستجيب البطاقة لأي ضغط آخر). */
 export function initGamesHub(): void {
   renderHub();
   $$<HTMLElement>('[data-brain-game]').forEach((el) => {

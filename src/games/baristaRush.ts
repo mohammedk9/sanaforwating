@@ -6,6 +6,7 @@ import { $ } from '../ui/dom.ts';
 import { recordCasualScore } from '../net/scores.ts';
 import { icon } from '../ui/icons.ts';
 import { mountGameRank } from '../ui/gamesRank.ts';
+import { mountGameZoom } from '../ui/gameZoom.ts';
 
 export const BONUS_LINE_1 = 'اعرض هذه الشاشة للكاشير';
 export const BONUS_LINE_2 = 'واحصل على خصم على طلبك القادم';
@@ -240,7 +241,7 @@ function summary(): void {
       '<br><br>البقشيش: ' + AR(tips) + ' ريال<br>مستواك ' + AR(p) + '٪ وأفضل نتيجة ' + AR(Math.max(p, bb)) + '٪' +
       (isBest ? '<br>رقم قياسي جديد!' : '') +
       (ok ? '<br><br><strong>' + BONUS_LINE_1 + '<br>' + BONUS_LINE_2 + '</strong>' : '') +
-      '<br><small>اضغط «وردية جديدة» أو المس الشاشة للعب مجدداً</small>';
+      '<br><small>اضغط «وردية جديدة» للعب مجدداً</small>';
   }
   const bh = $('#bh');
   if (bh) bh.textContent = '';
@@ -483,7 +484,7 @@ function bdraw(): void {
     bx.fillStyle = '#C98A3E';
     bx.fillText('أفضل نتيجة (' + DF[dfi].n + '): ' + AR(store.get('sana_rush' + dfi)) + '٪', 170, 292);
     bx.fillStyle = '#F3E6D3';
-    bx.fillText('المس الشاشة لتبدأ الوردية', 170, 340);
+    bx.fillText('اضغط «ابدأ الوردية» للبدء', 170, 340);
   } else if (bs === 9) {
     bx.font = '900 24px Tajawal,sans-serif';
     bx.fillText('انتهت الوردية', 170, 44);
@@ -498,7 +499,7 @@ function bdraw(): void {
     });
     bx.fillStyle = 'rgba(243,230,211,.6)';
     bx.font = '700 14px Tajawal,sans-serif';
-    bx.fillText('المس الشاشة لوردية جديدة', 170, 350);
+    bx.fillText('اضغط «وردية جديدة» للعب مجدداً', 170, 350);
   } else if (ph === 'ticket') {
     rr(50, 70, 240, 260, 16, '#FFFDF8');
     bx.fillStyle = '#301A14';
@@ -599,7 +600,8 @@ export function startBaristaRush(box: HTMLElement, signal?: AbortSignal): void {
 
   canvas.addEventListener('pointerdown', (e) => {
     canvas!.setPointerCapture(e.pointerId);
-    if (bs < 0 || bs === 9) { startShift(); return; }
+    // زر «ابدأ الوردية» وحده يبدأ — لمس اللوحة قبل البدء لا يفعل شيئًا
+    if (bs < 0 || bs === 9) return;
     if (ph === 'ready' && sg?.hold) ph = 'run';
     else if (ph === 'run' && !sg?.hold) bstop();
   }, { signal: effSig });
@@ -608,8 +610,9 @@ export function startBaristaRush(box: HTMLElement, signal?: AbortSignal): void {
   canvas.addEventListener('pointercancel', brel, { signal: effSig });
 
   mountGameRank(box, 'baristaRush');
+  mountGameZoom(box, box.querySelector<HTMLElement>('.barista-rush') ?? box);
   const bh = box.querySelector<HTMLElement>('#bh');
-  if (bh) bh.textContent = 'المس الشاشة لتبدأ الوردية';
+  if (bh) bh.textContent = 'اضغط «ابدأ الوردية» للبدء — اللمس على اللوحة وحده لا يبدأ.';
   bl = 0;
   rafId = requestAnimationFrame(bloop);
 }

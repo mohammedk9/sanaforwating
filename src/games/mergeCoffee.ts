@@ -8,6 +8,7 @@ import { BONUS_LINE_1, BONUS_LINE_2 } from './baristaRush.ts';
 import { recordCasualScore } from '../net/scores.ts';
 import { icon } from '../ui/icons.ts';
 import { mountGameRank } from '../ui/gamesRank.ts';
+import { mountGameZoom } from '../ui/gameZoom.ts';
 
 const AR = (n: number): string => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 
@@ -93,6 +94,10 @@ export function startMergeCoffee(box: HTMLElement, signal?: AbortSignal): void {
     </div>
     <div id="mcBoard" class="mc-board" aria-label="لوحة دمج القهوة"></div>
     <div id="mcMsg" class="mc-res" hidden></div>
+    <div id="mcStartWrap" style="text-align:center;margin-top:12px">
+      <button type="button" class="btn" id="mcStart">▶ ابدأ الدمج</button>
+      <div class="mc-hint">اضغط «ابدأ الدمج» للبدء — السحب وحده لا يحرّك القطع قبل البدء.</div>
+    </div>
     <p class="mc-hint">اسحب بإصبعك لتحريك كل القطع. القطعتان المتشابهتان تندمجان في مشروب أرقى. الهدف: شعار سنا.</p>
     <button id="mcMu" class="mc-mu" type="button" aria-label="الصوت">${icon('sound')}</button>
   </div>`;
@@ -173,8 +178,10 @@ export function startMergeCoffee(box: HTMLElement, signal?: AbortSignal): void {
     hud();
   };
 
+  let started = false;
+
   const mv = (d: number): void => {
-    if (!running || dead) return;
+    if (!running || dead || !started) return;
     let moved = false;
     const mg: Array<[Tile, Tile]> = [];
     for (let i = 0; i < 4; i++) {
@@ -262,7 +269,11 @@ export function startMergeCoffee(box: HTMLElement, signal?: AbortSignal): void {
     mv(k);
   }, { signal: sig });
 
-  $<HTMLButtonElement>('#mcNw')?.addEventListener('click', reset, { signal: sig });
+  $<HTMLButtonElement>('#mcNw')?.addEventListener('click', () => {
+    // زر «ابدأ الدمج» وحده يبدأ — «لعبة جديدة» قبل البدء لا تُظهر القطع
+    if (!started) return;
+    reset();
+  }, { signal: sig });
   $<HTMLButtonElement>('#mcMu')?.addEventListener('click', (e) => {
     mute = !mute;
     const b = e.currentTarget as HTMLButtonElement | null;
@@ -271,7 +282,22 @@ export function startMergeCoffee(box: HTMLElement, signal?: AbortSignal): void {
 
   mountGameRank(box, 'mergeCoffee');
   running = true;
-  reset();
+  // زر «ابدأ الدمج» وحده يبدأ — اللوحة فارغة حتى الضغط، والسحب/الأسهم قبلها لا تحرّك شيئًا
+  board.querySelectorAll('.mc-tile').forEach((x) => x.remove());
+  grid = [0, 1, 2, 3].map(() => [null, null, null, null]);
+  score = 0;
+  won = false;
+  dead = false;
+  hud();
+  const startBtn = $<HTMLButtonElement>('#mcStart');
+  const startWrap = $<HTMLElement>('#mcStartWrap');
+  startBtn?.addEventListener('click', () => {
+    if (started) return;
+    started = true;
+    if (startWrap) startWrap.hidden = true;
+    reset();
+  }, { signal: sig });
+  mountGameZoom(box, box.querySelector<HTMLElement>('.merge-coffee') ?? box);
 }
 
 /** ينظّف اللعبة عند إغلاق التبويب أو تبديله. */

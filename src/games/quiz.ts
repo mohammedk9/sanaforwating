@@ -9,6 +9,7 @@ import { $, $$ } from '../ui/dom.ts';
 import { toast } from '../ui/dom.ts';
 import { icon } from '../ui/icons.ts';
 import { mountBrainRank } from '../ui/gamesRank.ts';
+import { mountGameZoom } from '../ui/gameZoom.ts';
 import { createMatch, type MatchEngine, type QuestionView } from '../core/engine.ts';
 import { buildMatchPlan, pickRoundQuestions, type Question } from '../core/matchPlan.ts';
 import { checkPlayerCount, MAX_PLAYERS, MIN_PLAYERS, normalizePlayerNames } from '../core/players.ts';
@@ -65,6 +66,8 @@ export function startQuiz(): void {
   const title = $('#gameTitle');
   if (title) title.textContent = 'تحدي المعرفة';
   renderLobby();
+  const content = $('#gameContent') as HTMLElement | null;
+  if (content) mountGameZoom(content, content);
   mountBrainRank('riddle');
 }
 
@@ -194,6 +197,10 @@ function sync(): void {
   else if (phase === 'question_open' || phase === 'question_reveal') renderQuestion(view);
   else if (phase === 'round_summary') renderRoundSummary(engine, view);
   else if (phase === 'match_end') renderResult(engine);
+
+  // الرسم أعلاه يستبدل المحتوى — نعيد زرع أدوات التكبير داخل اللعبة إن اختفت
+  const contentEl = $('#gameContent') as HTMLElement | null;
+  if (contentEl) mountGameZoom(contentEl, contentEl);
 
   updateTimer(view);
 }

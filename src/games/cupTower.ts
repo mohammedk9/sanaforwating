@@ -8,6 +8,7 @@ import { BONUS_LINE_1, BONUS_LINE_2 } from './baristaRush.ts';
 import { recordCasualScore } from '../net/scores.ts';
 import { icon } from '../ui/icons.ts';
 import { mountGameRank } from '../ui/gamesRank.ts';
+import { mountGameZoom } from '../ui/gameZoom.ts';
 
 const AR = (n: number): string => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -282,12 +283,12 @@ export function startCupTower(box: HTMLElement, signal?: AbortSignal): void {
       tx.restore();
       const lines: Line[] = [];
       if (!started) {
-        lines.push(['برج الأكواب', 30, 175], ['كدّس الأكواب أعلى ما تستطيع', 17, 212], ['المس الشاشة للبدء', 17, 300]);
+        lines.push(['برج الأكواب', 30, 175], ['كدّس الأكواب أعلى ما تستطيع', 17, 212], ['اضغط «ابدأ التكديس» للبدء', 17, 300]);
       } else {
         lines.push(['سقط البرج', 30, 160], ['ارتفاعك: ' + AR(score) + ' كوب', 20, 198], ['الأفضل: ' + AR(best), 16, 226, '#C98A3E']);
         if (score >= GOAL) lines.push([BONUS_LINE_1, 18, 268, '#FFC83D'], [BONUS_LINE_2, 18, 296, '#FFC83D']);
         else lines.push(['ابنِ ' + AR(GOAL) + ' كوباً لتربح مكافأة', 16, 268, '#C98A3E']);
-        lines.push(['المس للعب من جديد', 16, 350]);
+        lines.push(['اضغط «العب مرة أخرى» للعب مجدداً', 16, 350]);
       }
       lines.forEach(([s, z, y, c]) => {
         tx.font = (z > 22 ? 900 : 700) + ' ' + z + 'px Tajawal,sans-serif';
@@ -300,12 +301,16 @@ export function startCupTower(box: HTMLElement, signal?: AbortSignal): void {
 
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    // اللمس يُسقط الكوب أثناء اللعب فقط — البدء وإعادة اللعب بزر «ابدأ التكديس/العب مرة أخرى» وحدهما
+    if (!started || over) return;
     drop();
   }, { signal: sig });
 
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'Space') return;
     e.preventDefault();
+    // المسافة تُسقط الكوب أثناء اللعب فقط — لا تبدأ ولا تعيد قبل/بعد الجولة
+    if (!started || over) return;
     drop();
   }, { signal: sig });
 
@@ -321,6 +326,7 @@ export function startCupTower(box: HTMLElement, signal?: AbortSignal): void {
   setMsg(`ابنِ ${AR(GOAL)} كوباً لتربح المكافأة. اضغط «ابدأ التكديس» للبدء.`);
 
   mountGameRank(box, 'cupTower');
+  mountGameZoom(box, box.querySelector<HTMLElement>('.cup-tower') ?? box);
   running = true;
   prev = 0;
   rafId = requestAnimationFrame(loop);

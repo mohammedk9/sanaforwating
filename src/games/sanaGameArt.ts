@@ -11,6 +11,7 @@
 import { $, toast, readNumber, writeNumberBest } from '../ui/dom.ts';
 import { icon } from '../ui/icons.ts';
 import { mountGameRank } from '../ui/gamesRank.ts';
+import { mountGameZoom } from '../ui/gameZoom.ts';
 import { recordCasualScore } from '../net/scores.ts';
 import { isStaff } from '../net/admin.ts';
 import { publishArtwork, listArtworks, likeArtwork, deleteArtwork, artworkCardHtml, likedLocally, markLiked, type Artwork } from '../net/artwork.ts';
@@ -698,7 +699,7 @@ export function startSanaGameArt(): void {
   game.addEventListener('pointerdown', (e) => {
     game.setPointerCapture(e.pointerId);
     cupX = Math.max(36, Math.min(304, px(e)));
-    if (!beanRunning) start();
+    // لا تبدأ اللعبة باللمس على اللوحة — زر «ابدأ اللعب» وحده يبدأ
   }, sig);
   game.addEventListener('pointermove', (e) => {
     cupX = Math.max(36, Math.min(304, px(e)));
@@ -711,13 +712,17 @@ export function startSanaGameArt(): void {
       e.preventDefault();
       cupX = Math.max(36, Math.min(304, cupX + 28));
     } else if (e.key === ' ' && !beanRunning) {
+      // زر «ابدأ اللعب» وحده يبدأ — المسافة لا تبدأ اللعبة
       e.preventDefault();
-      start();
     }
   }, sig);
   $('#sgBeanStart')?.addEventListener('click', () => start(), sig);
   const beanBox = $<HTMLElement>('#sgP2');
   if (beanBox) mountGameRank(beanBox, 'beanHunt');
+  if (beanBox) mountGameZoom(beanBox, beanBox);
+  // أدوات تكبير داخل تبويب الرسم نفسه أيضًا
+  const latteBox = $<HTMLElement>('#sgP1');
+  if (latteBox) mountGameZoom(latteBox, latteBox);
   hud();
   paintBeanButton();
 

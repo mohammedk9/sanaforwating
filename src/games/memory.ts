@@ -7,6 +7,7 @@
 import { $, $$, safeDelay, readNumber, writeNumberBest } from '../ui/dom.ts';
 import { recordCasualScore } from '../net/scores.ts';
 import { mountBrainRank } from '../ui/gamesRank.ts';
+import { mountGameZoom } from '../ui/gameZoom.ts';
 
 const PAIR_ICONS = ['☕', '✦', '✿', '♥', '☾', '❀'];
 const BEST_KEY_6 = 'sanamemory.best.6';
@@ -187,6 +188,7 @@ export function startMemory(): void {
   $('#memorySize6')?.addEventListener('click', () => newRound(3));
   $('#memorySize12')?.addEventListener('click', () => newRound(6));
   $('#memoryRestart')?.addEventListener('click', () => newRound(pairs));
+  mountGameZoom(content as HTMLElement, content as HTMLElement);
   newRound(3);
   mountBrainRank('memory');
 }

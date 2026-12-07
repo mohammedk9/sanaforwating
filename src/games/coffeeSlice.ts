@@ -9,6 +9,7 @@ import { $ } from '../ui/dom.ts';
 import { recordCasualScore } from '../net/scores.ts';
 import { icon } from '../ui/icons.ts';
 import { mountGameRank } from '../ui/gamesRank.ts';
+import { mountGameZoom } from '../ui/gameZoom.ts';
 
 type Group = 'bean' | 'dessert' | 'sugar' | 'cocoa' | 'x';
 type Kind = 'brazil' | 'ethio' | 'yemen' | 'colombia' | 'rwanda' | 'cake' | 'cookie' | 'donut' | 'croissant' | 'sugar' | 'cocoa' | 'gold' | 'ice' | 'burnt' | 'saffron' | 'sana';
@@ -787,6 +788,7 @@ export function startCoffeeSlice(box: HTMLElement, signal?: AbortSignal): void {
   }, { signal: sig });
 
   mountGameRank(box, 'coffeeSlice');
+  mountGameZoom(box, box.querySelector<HTMLElement>('.bean-ninja') ?? box);
   reset();
   showOv('start');
   updateGo();

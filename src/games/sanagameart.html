@@ -180,14 +180,14 @@ function loop(now){
   if(lives<=0){running=false;over=true;
     gx.fillStyle='rgba(0,0,0,.6)';gx.fillRect(0,0,340,440);gx.fillStyle='#F3E6D3';gx.textAlign='center';
     gx.font='900 30px Tajawal,sans-serif';gx.fillText('انتهت اللعبة',170,190);
-    gx.font='700 20px Tajawal,sans-serif';gx.fillText('نقاطك: '+AR(score),170,226);gx.fillText('المس الشاشة للعب من جديد',170,262);
+    gx.font='700 20px Tajawal,sans-serif';gx.fillText('نقاطك: '+AR(score),170,226);gx.fillText('اضغط «ابدأ اللعب» للعب مجدداً',170,262);
     loop.p=0;return}
   requestAnimationFrame(loop);
 }
 (function intro(){
   gx.save();gx.translate(118,70);gx.scale(.3,.3);gx.fillStyle='#F3E6D3';gx.fill(LOGO);gx.restore();
   gx.fillStyle='#F3E6D3';gx.textAlign='center';gx.font='900 28px Tajawal,sans-serif';gx.fillText('صيد الحبوب',170,170);
-  gx.font='700 18px Tajawal,sans-serif';gx.fillText('المس الشاشة للبدء',170,210);
+  gx.font='700 18px Tajawal,sans-serif';gx.fillText('اضغط «ابدأ اللعب» للبدء',170,210);
   beans=[{x:120,y:290,rot:.5},{x:220,y:310,rot:2}];beans.forEach(bean);beans=[];cup();
 })();
 </script>

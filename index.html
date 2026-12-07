@@ -47,7 +47,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="dns-prefetch" href="https://fonts.gstatic.com">
-<link rel="preload" href="./assets/sana-icon.svg" as="image" fetchpriority="high">
+<link rel="preload" href="./assets/sana-logo.svg" as="image" fetchpriority="high">
 
 <script type="application/ld+json" id="sana-jsonld">
 {
@@ -57,7 +57,7 @@
   "alternateName": "SANA Café",
   "url": "https://sanaforwating.pages.dev/",
   "image": "https://sanaforwating.pages.dev/assets/og-image.png",
-  "logo": "https://sanaforwating.pages.dev/assets/sana-icon.svg",
+  "logo": "https://sanaforwating.pages.dev/assets/sana-logo.svg",
   "description": "كافي متخصص في القهوة المختصة وتجربة انتظار ألطف: طلب وتتبع وألعاب سَنا.",
   "priceRange": "SAR",
   "servesCuisine": ["Coffee", "Cafe"],
@@ -86,7 +86,7 @@
 <div class="shell">
   <header class="topbar">
     <div class="brand">
-      <div class="brand-mark"><img src="./assets/sana-icon.svg" alt="شعار سَنا" fetchpriority="high" decoding="async"></div>
+      <div class="brand-mark"><img src="/assets/sana-logo.svg" alt="شعار سَنا" fetchpriority="high" decoding="async"></div>
     </div>
     <div style="display:flex;align-items:center;gap:8px">
       <div class="top-pill"><span class="dot"></span> لا تحتاج إلى تحميل تطبيق</div>
@@ -200,6 +200,14 @@
           <div class="games-grid" id="brainGamesGrid"></div>
         </section>
 
+        <section class="games-section" aria-labelledby="weeklyRankTitle">
+          <div class="games-section-head">
+            <span class="mini-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M7 3.5h10v5.2a5 5 0 0 1-10 0z"/><path fill="currentColor" d="M7 5H4.2a3.3 3.3 0 0 0 3.4 4.1c-.2-.6-.3-1.3-.3-2H6.1V5.5H7zm10 0h2.8a3.3 3.3 0 0 1-3.4 4.1c.2-.6.3-1.3.3-2h1.2V5.5H17zM10.9 13.4h2.2l.5 2.8H10.4zm-2.6 6.2h7.4v1.9H8.3z"/></svg></span>
+            <div><h2 id="weeklyRankTitle">الرانك الأسبوعي</h2><p>أفضل اللاعبين هذا الأسبوع — لكل لعبة على حدة</p></div>
+          </div>
+          <button type="button" class="btn" id="weeklyRankBtn" style="width:100%;min-height:52px">🏆 عرض الرانك الأسبوعي</button>
+        </section>
+
         <section class="games-section" aria-labelledby="sanaSectionTitle">
           <div class="games-section-head">
             <span class="mini-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M5 8.5h11v6A5.5 5.5 0 0 1 10.5 20h-.4A5.5 5.5 0 0 1 5 14.5z"/><path fill="currentColor" d="M16 9.8h1.4a2.8 2.8 0 0 1 0 5.6H16z"/><path fill="currentColor" d="M7.6 2.8c.7.6 1.1 1.2 1.1 2 0 .7-.4 1.2-1.1 1.8 1 0 1.8-.9 1.8-1.8 0-.8-.6-1.5-1.8-2zM11.6 2.8c.7.6 1.1 1.2 1.1 2 0 .7-.4 1.2-1.1 1.8 1 0 1.8-.9 1.8-1.8 0-.8-.6-1.5-1.8-2z"/></svg></span>
@@ -268,18 +276,33 @@
 
       <section class="loyalty-view" id="accountView"></section>
 
+      <section class="loyalty-view" id="weeklyRankView">
+        <div class="hero"><div><h1>الرانك الأسبوعي.</h1><p>أفضل اللاعبين في كل لعبة على حدة، وأبطال الأسبوع الحالي.</p></div><div class="store-label">الأسبوع الحالي</div></div>
+        <div class="card">
+          <div class="section-title" style="margin-bottom:8px"><span class="mini-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M7 3.5h10v5.2a5 5 0 0 1-10 0z"/><path fill="currentColor" d="M7 5H4.2a3.3 3.3 0 0 0 3.4 4.1c-.2-.6-.3-1.3-.3-2H6.1V5.5H7zm10 0h2.8a3.3 3.3 0 0 1-3.4 4.1c.2-.6.3-1.3.3-2h1.2V5.5H17zM10.9 13.4h2.2l.5 2.8H10.4zm-2.6 6.2h7.4v1.9H8.3z"/></svg></span> الترتيب الأسبوعي العام</div>
+          <p style="font-size:12px;color:var(--muted);margin:0 0 12px">مجموع نقاط هذا الأسبوع من المباريات وكل ألعاب سَنا.</p>
+          <div id="weeklyLeaderboard"><div style="font-size:11px;color:var(--muted)">جارٍ التحميل…</div></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="section-title" style="margin-bottom:8px"><span class="mini-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M12 12.2c2.4 0 4.4-2 4.4-4.4S14.4 3.4 12 3.4 7.6 5.4 7.6 7.8s2 4.4 4.4 4.4z"/><path fill="currentColor" d="M4.8 20.2c.5-3.6 3.3-5.8 7.2-5.8s6.7 2.2 7.2 5.8c.1.7-.5 1.3-1.2 1.3H6c-.7 0-1.3-.6-1.2-1.3z"/></svg></span> أفضل نتيجة لكل لعبة</div>
+          <p style="font-size:12px;color:var(--muted);margin:0 0 12px">اختر لعبة لعرض أفضل ٥ لاعبين فيها (أعلى نتيجة).</p>
+          <div class="weekly-rank-tabs" id="weeklyRankTabs" role="tablist" aria-label="اختر اللعبة"></div>
+          <div id="weeklyGameLeaderboard"><div style="font-size:11px;color:var(--muted)">جارٍ التحميل…</div></div>
+        </div>
+      </section>
+
       <section class="loyalty-view admin-view" id="adminView"></section>
 
       <footer class="footer">
         <div class="social-links" style="display:flex;gap:22px;justify-content:center;align-items:center;flex-wrap:wrap">
-          <a href="https://www.tiktok.com/@sanacafesa" target="_blank" rel="noopener" aria-label="TikTok" style="display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border:1px solid var(--line);border-radius:16px;background:var(--card);transition:transform .15s">
-            <img src="/assets/tiktokicon.svg" alt="TikTok" width="40" height="40" style="width:40px;height:40px;object-fit:contain;display:block">
+          <a href="https://www.tiktok.com/@sanacafesa" target="_blank" rel="noopener" aria-label="TikTok" class="social-btn social-tiktok">
+            <img src="/assets/tiktokicon.svg" alt="TikTok" width="40" height="40">
           </a>
-          <a href="https://www.instagram.com/sanacafesa?hl=ar" target="_blank" rel="noopener" aria-label="Instagram" style="display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border:1px solid var(--line);border-radius:16px;background:var(--card);transition:transform .15s">
-            <img src="/assets/instigramicon.svg" alt="Instagram" width="40" height="40" style="width:40px;height:40px;object-fit:contain;display:block">
+          <a href="https://www.instagram.com/sanacafesa?hl=ar" target="_blank" rel="noopener" aria-label="Instagram" class="social-btn social-instagram">
+            <img src="/assets/instigramicon.svg" alt="Instagram" width="40" height="40">
           </a>
-          <a href="https://api.whatsapp.com/send/?phone=966535634969&text&type=phone_number&app_absent=0" target="_blank" rel="noopener" aria-label="WhatsApp" style="display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border:1px solid var(--line);border-radius:16px;background:var(--card);transition:transform .15s">
-            <img src="/assets/whatsappicon.svg" alt="WhatsApp" width="40" height="40" style="width:40px;height:40px;object-fit:contain;display:block">
+          <a href="https://api.whatsapp.com/send/?phone=966535634969&text&type=phone_number&app_absent=0" target="_blank" rel="noopener" aria-label="WhatsApp" class="social-btn social-whatsapp">
+            <img src="/assets/whatsappicon.svg" alt="WhatsApp" width="40" height="40">
           </a>
         </div>
       </footer>
@@ -293,7 +316,7 @@
     <button type="button" class="bn-btn" id="navAccount" aria-label="حسابي ونقاط XP"><span class="bn-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M13.8 8.2c1.2 7.5 1.2 10.6-1.3 11.5-2.5.9-4.5-.2-4.5-.2s.5-1.3.3-2.9c-.2-1.6-.8-2.2-2-2.7L3.8 12.7c-.8-.4-1-1.4-.5-2.2L7.4 3.8c.5-.8 1.5-1 2.3-.6l4.7 2.5c1.1.6 1.9 1.4 2.4 2.5.1.2-.1.4-.3.4H13.8z"/><path fill="#fffcf7" d="M10.2 9.1v3.4c0 .5.4.9.9.9s.9-.4.9-.9V9.1a.9.9 0 0 0-1.8 0zm4.4 0v3.4c0 .5.4.9.9.9s.9-.4.9-.9V9.1a.9.9 0 0 0-1.8 0z"/><path fill="#fffcf7" d="M8.6 16.1c1.9 1.7 4.4 2.6 6.8 2.6 1.2 0 2.4-.2 3.5-.7.3-.1.6 0 .7.3.1.3 0 .6-.3.7-1.2.6-2.6.9-3.9.9-2.8 0-5.6-1-7.7-2.9-.2-.2-.2-.6 0-.8.2-.2.6-.2.9-.1z"/></svg></span><span>حسابي</span></button>
     <button type="button" class="bn-btn" id="navLoyalty" aria-label="نقاط الولاء"><span class="bn-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M9.6 3.4c.5-.3 1.2.1 1.3.7.6 2.5 2.1 4 4.6 4.6.7.2 1 1 .7 1.5-.2.4-.6.6-1 .7-2.5.6-4 2.1-4.6 4.6-.1.6-.8 1-1.3.7-.4-.2-.6-.6-.7-1-.6-2.5-2.1-4-4.6-4.6-.4-.1-.8-.3-1-.7-.3-.5 0-1.3.7-1.5 2.5-.6 4-2.1 4.6-4.6.1-.5.3-.9.7-1.1zm7.6 9.4c.4-.2.9 0 1 .5.4 1.6 1.3 2.5 2.9 2.9.5.1.8.6.5 1.1-.1.3-.4.4-.7.5-1.6.4-2.5 1.3-2.9 2.9-.1.4-.6.7-1 .5-.3-.1-.4-.4-.5-.7-.4-1.6-1.3-2.5-2.9-2.9-.3-.1-.6-.2-.7-.5-.3-.5 0-1 .5-1.1 1.6-.4 2.5-1.3 2.9-2.9.1-.4.2-.7.5-.9zm-6 5.4c.4-.2.9 0 1 .5.4 1.4 1.2 2.2 2.6 2.6.4.1.7.5.5 1-.1.3-.4.4-.6.5-1.4.4-2.2 1.2-2.6 2.6-.1.4-.6.6-1 .4-.3-.1-.4-.4-.5-.6-.4-1.4-1.2-2.2-2.6-2.6-.2-.1-.5-.2-.6-.5-.2-.5.1-.9.5-1 1.4-.4 2.2-1.2 2.6-2.6.1-.3.2-.6.5-.8z"/></svg></span><span>الولاء</span></button>
     <button type="button" class="bn-btn" id="navGames" aria-label="جرّب ألعابنا"><span class="bn-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M7.2 7h9.6c3.4 0 5.7 2.6 6.4 6.1.6 3-.6 5.9-3.2 5.9-1.7 0-2.8-1.1-4.1-2.6-.8-1-1.9-1.5-3.1-1.5s-2.3.5-3.1 1.5C8.4 17.9 7.3 19 5.6 19c-2.6 0-3.8-2.9-3.2-5.9C3.1 9.6 4.6 7 7.2 7z"/><path fill="#fffcf7" d="M7.6 10.2v-1.5a.9.9 0 0 1 1.8 0v1.5h1.5a.9.9 0 0 1 0 1.8H9.4v1.5a.9.9 0 0 1-1.8 0V12H6.1a.9.9 0 0 1 0-1.8z"/><circle fill="#fffcf7" cx="16.6" cy="10.2" r="1.05"/><circle fill="#fffcf7" cx="18.6" cy="12.1" r="1.05"/><circle fill="#fffcf7" cx="15.4" cy="13.1" r="1.05"/></svg></span><span>ألعابنا</span></button>
-    <button type="button" class="bn-btn" id="navMenu" aria-label="اطلب الآن — المنيو"><span class="bn-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M5 9h11v6a5.5 5.5 0 0 1-5.5 5.5h-.4A5.5 5.5 0 0 1 5 15z"/><path fill="currentColor" d="M16 10h1.4a2.8 2.8 0 0 1 0 5.6H16z"/><path fill="#fffcf7" d="M5 9h11v1.6H5z"/></svg></span><span>اطلب</span></button>
+    <button type="button" class="bn-btn" id="navMenu" aria-label="المنيو — اطلب توصيل أو استلم"><span class="bn-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M5 9h11v6a5.5 5.5 0 0 1-5.5 5.5h-.4A5.5 5.5 0 0 1 5 15z"/><path fill="currentColor" d="M16 10h1.4a2.8 2.8 0 0 1 0 5.6H16z"/><path fill="#fffcf7" d="M5 9h11v1.6H5z"/></svg></span><span>المنيو</span></button>
     <button type="button" class="bn-btn active" id="navOrder" aria-label="الرئيسية ومتابعة الطلب"><span class="bn-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3.2 3.4 11.4c-.9.9-.3 2.5 1 2.5h1.2v5.2c0 1 .8 1.8 1.9 1.8h3.2v-6.4h2.6v6.4h3.2c1 0 1.9-.8 1.9-1.8v-5.2h1.2c1.3 0 1.9-1.6 1-2.5z"/></svg></span><span>الرئيسية</span></button>
   </div>
 </nav>
