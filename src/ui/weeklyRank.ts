@@ -3,7 +3,7 @@
  * البيانات من RPC: weekly_leaderboard (مجموع الأسبوع) و game_leaderboard (أفضل نتيجة لكل لعبة).
  * تفشل بصمت عند غياب Supabase/الشبكة مع رسالة واضحة.
  */
-import { $, $$ } from './dom.ts';
+import { $, $$, esc } from './dom.ts';
 import { icon } from './icons.ts';
 import { gameLeaderboard, GAME_LABELS, type CasualGame, type GameLeaderboardRow } from '../net/scores.ts';
 import { weeklyLeaderboard } from '../net/account.ts';
@@ -52,7 +52,7 @@ async function renderWeeklyOverall(): Promise<void> {
   }
   box.innerHTML = rows.map((r) => `
     <div class="weekly-rank-row">
-      <span class="weekly-rank-name">${medalHtml(r.place)}<span>${r.displayName}</span></span>
+      <span class="weekly-rank-name">${medalHtml(r.place)}<span>${esc(r.displayName)}</span></span>
       <span class="weekly-rank-pts">${r.weekPoints}</span>
     </div>`).join('');
 }
@@ -72,7 +72,7 @@ async function renderGameBoard(): Promise<void> {
   }
   box.innerHTML = rows.map((r) => `
     <div class="weekly-rank-row">
-      <span class="weekly-rank-name">${medalHtml(r.place)}<span>${r.displayName}</span></span>
+      <span class="weekly-rank-name">${medalHtml(r.place)}<span>${esc(r.displayName)}</span></span>
       <span style="text-align:left"><span class="weekly-rank-pts">${r.bestPoints}</span><span style="display:block;font-size:9px;color:var(--muted)">${r.plays} جولة</span></span>
     </div>`).join('');
 }
@@ -110,7 +110,7 @@ async function renderHomeWeeklyRank(): Promise<void> {
   }
   box.innerHTML = rows.map((r) => `
     <div class="weekly-rank-row">
-      <span class="weekly-rank-name">${medalHtml(r.place)}<span>${r.displayName}</span></span>
+      <span class="weekly-rank-name">${medalHtml(r.place)}<span>${esc(r.displayName)}</span></span>
       <span class="weekly-rank-pts">${r.weekPoints}</span>
     </div>`).join('');
 }

@@ -8,7 +8,7 @@
  *  - أي لاعب يستطيع طلب تقديم المرحلة؛ الخادم يرفض إن لم ينتهِ وقتها.
  *  - الأحداث تُعيد القراءة من القاعدة، فلا يفسد فقدان حدث أي مباراة.
  */
-import { $, $$, toast } from './dom.ts';
+import { $, $$, toast, esc } from './dom.ts';
 import { icon } from './icons.ts';
 import { currentPlayerId, ensureSession } from '../net/supabase.ts';
 import {
@@ -272,7 +272,7 @@ function renderLobby(hostName: string): void {
               player.playerId === meId ? '#e2d3c2' : '#e9e0d5'
             };background:${player.playerId === meId ? '#f1e8dc' : '#fffdfa'};font-weight:${
               player.playerId === meId ? '700' : '500'
-            }">${labelOf(player.playerId)}</span>`,
+            }">${esc(labelOf(player.playerId))}</span>`,
         )
         .join('')}
     </div>
@@ -463,7 +463,7 @@ function renderMatch(): void {
     .map(
       (row, i) =>
         `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #eee7df">
-          <span style="font-size:12px">${i === 0 ? icon('medal') : i === 1 ? icon('medal') : i === 2 ? icon('medal') : `${i + 1}.`} ${row.name}</span>
+          <span style="font-size:12px">${i === 0 ? icon('medal') : i === 1 ? icon('medal') : i === 2 ? icon('medal') : `${i + 1}.`} ${esc(row.name)}</span>
           <strong style="font-size:12px;color:#2a7191">${row.points}</strong>
         </div>`,
     )
@@ -515,7 +515,7 @@ function renderMatch(): void {
             const done = answeredTeams.has(team.teamId);
             return `<span style="font-size:10px;padding:4px 9px;border-radius:999px;border:1px solid ${
               done ? '#cfe6f2' : '#e9e0d5'
-            };background:${done ? '#e9f4f9' : '#fffdfa'};color:${done ? '#2a7191' : '#8b8178'}">${team.name}${done ? ' ✓' : ''}</span>`;
+            };background:${done ? '#e9f4f9' : '#fffdfa'};color:${done ? '#2a7191' : '#8b8178'}">${esc(team.name)}${done ? ' ✓' : ''}</span>`;
           })
           .join('')
       : players
@@ -545,7 +545,7 @@ function renderMatch(): void {
       <span class="timer" id="timerNum">${isReveal ? '—' : '15'}</span>
       <div class="timer-track"><div class="timer-fill" id="timerFill" style="width:${isReveal ? 0 : 100}%"></div></div>
     </div>
-    <div class="question">${current.prompt ?? ''}</div>
+    <div class="question">${esc(current.prompt ?? '')}</div>
     <div class="answers">
       ${(current.choices ?? [])
         .map(
@@ -556,7 +556,7 @@ function renderMatch(): void {
                 : isReveal && i === myAnswer?.choiceIndex
                   ? ' wrong'
                   : ''
-            }" data-answer="${i}" ${canAnswer ? '' : 'disabled'}>${choice}</button>`,
+            }" data-answer="${i}" ${canAnswer ? '' : 'disabled'}>${esc(choice)}</button>`,
         )
         .join('')}
     </div>
@@ -564,7 +564,7 @@ function renderMatch(): void {
       isReveal
         ? `${myAnswer ? (myAnswer.correct ? 'إجابة صحيحة! ' : 'إجابة غير صحيحة. ') : 'انتهى الوقت. '}${
             myAnswer ? `(+${myAnswer.points} نقطة) ` : ''
-          }${current.explanation ?? ''}`
+          }${esc(current.explanation ?? '')}`
         : ''
     }</div>
     <div class="game-actions">

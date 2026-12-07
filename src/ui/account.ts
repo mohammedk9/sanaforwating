@@ -8,7 +8,7 @@
  *   - يدخل بحساب موظف. التحقق من صلاحية الموظف يحتاج جدول staff_members
  *     (هجرة 0002) — حتى ذلك الحين تظهر رسالة «قيد التجهيز».
  */
-import { $, toast } from './dom.ts';
+import { $, toast, esc } from './dom.ts';
 import { icon } from './icons.ts';
 import { renderAdmin } from './admin.ts';
 import { showView } from './order.ts';
@@ -84,7 +84,7 @@ function headerMarkup(): string {
           ? ''
           : `<div class="field" style="margin-bottom:10px">
               <label for="displayName">اسمك المعروض</label>
-              <input id="displayName" maxlength="16" value="${profile?.displayName ?? ''}" placeholder="اسمك">
+              <input id="displayName" maxlength="16" value="${esc(profile?.displayName ?? '')}" placeholder="اسمك">
             </div>
             <button class="btn light" id="saveName">حفظ الاسم</button>`
       }
@@ -158,7 +158,7 @@ function renderTab(): void {
     <p>أضف بريداً وكلمة مرور لتحفظ XP وسجل مبارياتك، وتبقى نقاطك الحالية كما هي.</p>
     <div class="field" style="margin-bottom:10px">
       <label for="displayName">اسمك المعروض (اختياري)</label>
-      <input id="displayName" maxlength="16" value="${profile?.displayName ?? ''}" placeholder="مثال: سارة">
+      <input id="displayName" maxlength="16" value="${esc(profile?.displayName ?? '')}" placeholder="مثال: سارة">
     </div>
     <div style="margin-bottom:14px">
       <button class="btn light" id="saveNameGuest" type="button">حفظ الاسم</button>
@@ -310,7 +310,7 @@ async function renderLeaderboard(): Promise<void> {
           return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px dashed #eee7df;border-radius:10px;${isMe ? 'background:#eef6fa;' : ''}">
             <span style="font-size:12px;display:flex;align-items:center;gap:6px;min-width:0">
               <span>${medal(row.place)}</span>
-              <span style="${isMe ? 'font-weight:700;color:#2a7191' : ''}">${row.displayName}${isMe ? ' (أنت)' : ''}</span>
+              <span style="${isMe ? 'font-weight:700;color:#2a7191' : ''}">${esc(row.displayName)}${isMe ? ' (أنت)' : ''}</span>
             </span>
             <strong style="font-size:12px;color:#2a7191;white-space:nowrap">${row.weekPoints}</strong>
           </div>`;
@@ -324,7 +324,7 @@ async function renderLeaderboard(): Promise<void> {
     myCardHtml = `<div style="margin-top:12px;background:#2a7191;color:#fff;border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px">
         <div style="display:flex;flex-direction:column;gap:2px">
           <span style="font-size:11px;opacity:.85">مركزك هذا الأسبوع</span>
-          <strong style="font-size:15px">${medal(myRow.place)} ${myRow.displayName}</strong>
+          <strong style="font-size:15px">${medal(myRow.place)} ${esc(myRow.displayName)}</strong>
         </div>
         <div style="text-align:center">
           <div style="font-size:20px;font-weight:700">${myRow.weekPoints}</div>
@@ -353,7 +353,7 @@ function renderUnifiedPrize(prizes: WeeklyPrize[]): string {
     <div style="font-size:26px;line-height:1;flex:none;color:#a8794f">${icon('gift', 'ico ico-lg')}</div>
     <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
       <span style="font-size:11px;color:#a8794f;font-weight:700">جائزة المراكز الثلاثة الأولى</span>
-      <strong style="font-size:14px;color:var(--ink)">${title}${note ? ` — ${note}` : ''}</strong>
+      <strong style="font-size:14px;color:var(--ink)">${esc(title)}${note ? ` — ${esc(note)}` : ''}</strong>
     </div>
   </div>`;
 }
@@ -381,7 +381,7 @@ function initGameRanksSection(): void {
     box.innerHTML = rows.map((r) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px dashed #eee7df">
         <span style="font-size:12px;display:flex;align-items:center;gap:6px;min-width:0">
-          <span>${medal(r.place)}</span><span>${r.displayName}</span>
+          <span>${medal(r.place)}</span><span>${esc(r.displayName)}</span>
         </span>
         <span style="text-align:left">
           <strong style="font-size:13px;color:#2a7191">${r.bestPoints}</strong>

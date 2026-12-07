@@ -5,6 +5,7 @@
  */
 import { gameLeaderboard, GAME_LABELS, type CasualGame, type GameLeaderboardRow } from '../net/scores.ts';
 import { icon } from './icons.ts';
+import { esc } from './dom.ts';
 
 const STYLE_ID = 'game-rank-style';
 export function injectGameRankStyles(): void {
@@ -64,7 +65,7 @@ export async function paintGameRank(box: HTMLElement, game: CasualGame): Promise
   }
   body.innerHTML = rows.map((r: GameLeaderboardRow) => `
     <div class="gr-row">
-      <span class="gr-name">${medalHtml(r.place)}<span>${r.displayName}</span></span>
+      <span class="gr-name">${medalHtml(r.place)}<span>${esc(r.displayName)}</span></span>
       <span class="gr-pts">${r.bestPoints}</span>
     </div>`).join('');
 }

@@ -5,8 +5,7 @@
  * يستخدم المحرك مباشرة، ولا يحتوي أي احتساب نقاط أو وقت محلي:
  * النقاط من core/scoring.ts، والوقت من phaseEndsAt في core/engine.ts.
  */
-import { $, $$ } from '../ui/dom.ts';
-import { toast } from '../ui/dom.ts';
+import { $, $$, toast, esc } from '../ui/dom.ts';
 import { icon } from '../ui/icons.ts';
 import { mountBrainRank } from '../ui/gamesRank.ts';
 import { mountGameZoom } from '../ui/gameZoom.ts';
@@ -226,7 +225,7 @@ function standingsMarkup(match: MatchEngine): string {
     .map((row, i) => {
       const medal = i === 0 ? icon('medal') : i === 1 ? icon('medal') : i === 2 ? icon('medal') : `${i + 1}.`;
       return `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #eee7df">
-        <span style="font-size:12px">${medal} ${row.name}</span>
+        <span style="font-size:12px">${medal} ${esc(row.name)}</span>
         <strong style="font-size:12px;color:#2a7191">${row.total}</strong>
       </div>`;
     })
@@ -243,7 +242,7 @@ function renderRoundIntro(match: MatchEngine, view: QuestionView): void {
       ? `<div style="display:grid;gap:8px;margin-top:12px">${view.teams
           .map(
             (team) => `<div style="border:1px solid #e9e0d5;border-radius:13px;padding:10px 12px;background:#fffdfa">
-              <b style="font-size:12px">${team.name}</b>
+              <b style="font-size:12px">${esc(team.name)}</b>
               <div style="font-size:11px;color:#8c8178">${team.memberIds
                 .map((id) => match.playerName(id))
                 .join(' · ')}</div>
@@ -295,7 +294,7 @@ function renderQuestion(view: QuestionView): void {
             return `<span style="font-size:10px;padding:4px 9px;border-radius:999px;border:1px solid ${
               done ? '#cfe6f2' : '#e9e0d5'
             };background:${done ? '#e9f4f9' : '#fffdfa'};color:${done ? '#2a7191' : '#8b8178'}">
-              ${team.name}${done ? ' ✓' : ''}</span>`;
+              ${esc(team.name)}${done ? ' ✓' : ''}</span>`;
           })
           .join('')
       : soloOrder
@@ -308,7 +307,7 @@ function renderQuestion(view: QuestionView): void {
             const fg = done ? '#2a7191' : current ? '#2e1b15' : '#9b9087';
             return `<span style="font-size:10px;padding:4px 9px;border-radius:999px;border:1px solid ${bd};background:${bg};color:${fg};font-weight:${
               current ? '700' : '500'
-            }">${done ? '✓ ' : ''}${name}</span>`;
+            }">${done ? '✓ ' : ''}${esc(name)}</span>`;
           })
           .join('');
 
@@ -335,7 +334,7 @@ function renderQuestion(view: QuestionView): void {
         isReveal ? 0 : 100
       }%"></div></div>
     </div>
-    <div class="question">${view.prompt}</div>
+    <div class="question">${esc(view.prompt)}</div>
     <div class="answers">
       ${view.choices
         .map(
@@ -346,7 +345,7 @@ function renderQuestion(view: QuestionView): void {
                 : isReveal && i === submitterAnswer?.choiceIndex
                   ? ' wrong'
                   : ''
-            }" data-answer="${i}" ${isReveal ? 'disabled' : ''}>${choice}</button>`,
+            }" data-answer="${i}" ${isReveal ? 'disabled' : ''}>${esc(choice)}</button>`,
         )
         .join('')}
     </div>

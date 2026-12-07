@@ -15,6 +15,11 @@ export function $$<T extends Element = Element>(selector: string): T[] {
   return Array.from(document.querySelectorAll<T>(selector));
 }
 
+/** تعقيم نص قبل إدخاله في innerHTML (أسماء اللاعبين والعناوين القادمة من المستخدمين). */
+export function esc(value: unknown): string {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+}
+
 let toastTimer: number | undefined;
 
 /** رسالة قصيرة أسفل الشاشة (نفس مدة النسخة الأصلية: 2.6 ثانية). */
