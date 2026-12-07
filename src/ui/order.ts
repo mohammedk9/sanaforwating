@@ -556,6 +556,17 @@ function initExternalOrderForm(): void {
   const btn = $<HTMLButtonElement>('#externalOrderBtn');
   if (!btn) return;
 
+  // بوابة الطلب: لا يُسمح بالتأكيد قبل رقم جوال صحيح + تحديد الموقع (GPS)
+  const phoneInput = $<HTMLInputElement>('#extPhone');
+  const syncGate = (): void => {
+    const okPhone = /^05\d{8}$/.test(normalizePhone(phoneInput?.value ?? ''));
+    const okLoc = lat !== null && lng !== null;
+    btn.disabled = !okPhone || !okLoc;
+    btn.title = !okPhone ? 'أدخل رقم جوال صحيح (05 + 8 أرقام) لتأكيد الطلب'
+      : !okLoc ? 'حدّد موقعك عبر زر «موقعي الحالي» لتأكيد الطلب' : '';
+  };
+  phoneInput?.addEventListener('input', syncGate);
+
   let lat: number | null = null;
   let lng: number | null = null;
 
@@ -573,6 +584,7 @@ function initExternalOrderForm(): void {
   if (savedCustomer.notes && !$<HTMLInputElement>('#extNotes')?.value) {
     const el = $<HTMLInputElement>('#extNotes'); if (el) el.value = savedCustomer.notes;
   }
+  syncGate();
 
   const updateAllergenHint = (): void => {
     const hint = $('#extAllergenHint');
@@ -605,6 +617,7 @@ function initExternalOrderForm(): void {
         const full = `${lat}, ${lng}`;
         if (addr && !addr.value.trim()) addr.value = full;
         if (status) status.textContent = `تم تحديد موقعك: ${full}`;
+        syncGate();
         // رابط خرائط تلقائي اختياري
         const maps = $<HTMLInputElement>('#extMaps');
         if (maps && !maps.value.trim()) maps.value = `https://www.google.com/maps?q=${lat},${lng}`;
@@ -635,12 +648,19 @@ function initExternalOrderForm(): void {
       note('اختر منتجاً من المنيو.');
       return;
     }
-    if (!/^(05\d{8}|\+9665\d{8})$/.test(phone)) {
+    if (!/^05\d{8}$/.test(phone)) {
       note('رقم الجوال غير صحيح (05 + 8 أرقام).');
+      $<HTMLInputElement>('#extPhone')?.focus();
+      return;
+    }
+    if (!lat || !lng) {
+      note('حدّد موقعك عبر زر «موقعي الحالي» قبل تأكيد الطلب.');
+      $('#locateBtn')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
     if (type === 'delivery' && !address) {
       note('للتوصيل اكتب العنوان أو اضغط «موقعي الحالي».');
+      $<HTMLInputElement>('#extAddress')?.focus();
       return;
     }
     if (mapsUrl && !/^https?:\/\//.test(mapsUrl)) {
@@ -691,8 +711,8 @@ function initExternalOrderForm(): void {
       note(error instanceof Error ? error.message : 'تعذّر إنشاء الطلب — تحقق من الاتصال وحاول مرة أخرى.');
     } finally {
       orderSubmitting = false;
-      btn.disabled = false;
       btn.textContent = 'تأكيد الطلب';
+      syncGate();
     }
   });
 

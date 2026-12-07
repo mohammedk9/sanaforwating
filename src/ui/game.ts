@@ -27,7 +27,18 @@ function revealPanel(panel: HTMLElement | null): void {
   if (!panel) return;
   panel.classList.add('open');
   panel.removeAttribute('hidden');
-  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  scrollPanelToTop(panel);
+}
+
+/**
+ * تمرير شاشة اللعب إلى أعلى اللوحة عند فتح اللعبة — ليصعد العميل مباشرة إلى شاشة اللعب.
+ * `scrollIntoView({block:'start'})` مع `scroll-margin-top` في CSS تُبقي اللوحة تحت الترويسة
+ * وفوق الشريط السفلي الثابت؛ ونحترم تفضيل تقليل الحركة.
+ */
+export function scrollPanelToTop(panel: HTMLElement | null): void {
+  if (!panel) return;
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  panel.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 }
 
 /** شاشة بداية موحّدة: لا تبدأ اللعبة إلا بزر «ابدأ» واضح (لا باللمس العشوائي على اللوحة). */
@@ -100,6 +111,7 @@ export function openGame(type: string, target: 'home' | 'sana' = 'home'): void {
       $('#navOrder')?.classList.remove('active');
     }
     startSanaGameArt();
+    revealPanel(panel);
     return;
   }
   if (title) title.textContent = 'اختبار الذاكرة';

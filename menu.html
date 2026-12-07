@@ -176,6 +176,7 @@ aside{position:sticky;top:20px;display:flex;flex-direction:column;gap:16px}
 :root[data-theme="dark"] .social-btn{background:#241A14;border-color:#46362A}
 :root[data-theme="dark"] .social-btn.social-tiktok img{filter:invert(1) brightness(1.6)}
 :root[data-theme="dark"] .social-btn.social-instagram img{filter:invert(1) brightness(1.4)}
+:root[data-theme="dark"] .social-btn.social-whatsapp img{filter:invert(1) brightness(1.5)}
 
 .fab{display:none;position:fixed;bottom:16px;left:16px;right:16px;z-index:30;height:54px;border-radius:16px;background:var(--ink);color:#fff;font-weight:600;align-items:center;justify-content:center;gap:10px;box-shadow:0 12px 30px -10px rgba(46,27,22,.5)}
 .fab svg{width:20px;height:20px}
@@ -421,6 +422,10 @@ body:has(.cart-bar:not([hidden])) .fab{bottom:84px}
         <select id="oType"><option value="delivery">توصيل</option><option value="pickup">استلام من المحل</option></select>
       </div>
       <div class="field" id="oAddressField"><label for="oAddress">عنوان التوصيل</label><input id="oAddress" placeholder="الحي، الشارع، رقم المبنى…"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">
+        <button class="btn btn-ghost" id="oLocateBtn" type="button">موقعي الحالي</button>
+        <span id="oLocateStatus" style="font-size:11px;color:var(--muted)">سيُملأ العنوان تلقائياً بإحداثيات GPS</span>
+      </div>
       <div class="field"><label for="oNotes">ملاحظات (اختياري)</label><input id="oNotes" placeholder="بدون سكر، حساسية…"></div>
       <button class="btn btn-dark" id="orderSubmit" type="button">تأكيد الطلب</button>
       <div class="notice" id="orderNotice" aria-live="polite"></div>
@@ -792,7 +797,9 @@ function resetOrder(){
   $('#orderDone').hidden = true; $('#checkoutBox').hidden = false; $('#checkoutBox').style.display = '';
   orderNotice('');
   $('#oNotes').value = ''; $('#oAddress').value = '';
+  oLat = null; oLng = null;
   fillMenuCustomer();
+  syncOrderGate();
 }
 
 $('#cartBarOpen')?.addEventListener('click', openCart);
@@ -804,6 +811,34 @@ $('#oType')?.addEventListener('change', () => {
   $('#oAddressField').style.display = pickup ? 'none' : '';
 });
 
+/* بوابة الطلب: لا يُسمح بالتأكيد قبل رقم جوال صحيح + تحديد الموقع (GPS) — في التوصيل والاستلام معاً */
+let oLat = null, oLng = null;
+function syncOrderGate(){
+  const okPhone = !!normPhone(($('#oPhone')?.value || ''));
+  const okLoc = oLat !== null && oLng !== null;
+  const b = $('#orderSubmit');
+  if(b){
+    b.disabled = !okPhone || !okLoc;
+    b.title = !okPhone ? 'أدخل رقم جوال صحيح (05 + 8 أرقام) لتأكيد الطلب'
+      : !okLoc ? 'حدّد موقعك عبر زر «موقعي الحالي» لتأكيد الطلب' : '';
+  }
+}
+$('#oPhone')?.addEventListener('input', syncOrderGate);
+$('#oLocateBtn')?.addEventListener('click', () => {
+  const status = $('#oLocateStatus');
+  if(!navigator.geolocation){ if(status) status.textContent = 'المتصفح لا يدعم تحديد الموقع.'; return; }
+  if(status) status.textContent = 'جارٍ الإرسال…';
+  navigator.geolocation.getCurrentPosition(pos => {
+    oLat = Math.round(pos.coords.latitude * 1e6) / 1e6; oLng = Math.round(pos.coords.longitude * 1e6) / 1e6;
+    const addr = $('#oAddress'); const full = oLat + ', ' + oLng;
+    if(addr && !addr.value.trim()) addr.value = full;
+    if(status) status.textContent = 'تم تحديد موقعك: ' + full;
+    syncOrderGate();
+  }, () => { if(status) status.textContent = 'تعذّر تحديد الموقع — فعّل GPS وحاول مرة أخرى.'; },
+     { enableHighAccuracy: true, timeout: 8000 });
+});
+syncOrderGate();
+
 let orderSubmitting = false;
 $('#orderSubmit')?.addEventListener('click', async () => {
   if(orderSubmitting) return;
@@ -814,6 +849,7 @@ $('#orderSubmit')?.addEventListener('click', async () => {
   const address = ($('#oAddress').value || '').trim();
   const notes = ($('#oNotes').value || '').trim();
   if(!phone){ orderNotice('رقم الجوال غير صحيح (05 + 8 أرقام).'); $('#oPhone').focus(); return; }
+  if(oLat === null || oLng === null){ orderNotice('حدّد موقعك عبر زر «موقعي الحالي» قبل تأكيد الطلب.'); $('#oLocateBtn')?.scrollIntoView({behavior:'smooth', block:'center'}); return; }
   if(type === 'delivery' && !address){ orderNotice('للتوصيل اكتب العنوان.'); $('#oAddress').focus(); return; }
   if(!sbReady()){ orderNotice('خدمة الطلبات غير متاحة الآن — تحقق من الاتصال وحاول لاحقاً.'); return; }
   orderSubmitting = true;
@@ -831,7 +867,7 @@ $('#orderSubmit')?.addEventListener('click', async () => {
       p_extra_items: cart.slice(1).map(l => ({ id: l.id, name: l.name, quantity: l.qty })),
       p_delivery_type: type,
       p_address: address || null,
-      p_lat: null, p_lng: null, p_maps_url: null,
+      p_lat: oLat, p_lng: oLng, p_maps_url: oLat !== null && oLng !== null ? ('https://www.google.com/maps?q=' + oLat + ',' + oLng) : null,
       p_notes: notes || null
     });
     if(!ok || !data.ok || !data.number){
@@ -853,7 +889,8 @@ $('#orderSubmit')?.addEventListener('click', async () => {
     orderNotice(err && err.message ? err.message : 'تعذّر إنشاء الطلب — تحقق من الاتصال وحاول مرة أخرى.');
   }finally{
     orderSubmitting = false;
-    btn.disabled = false; btn.textContent = 'تأكيد الطلب';
+    btn.textContent = 'تأكيد الطلب';
+    syncOrderGate();
   }
 });
 

@@ -97,8 +97,28 @@ export function openWeeklyRank(): void {
   void renderGameBoard();
 }
 
+/** بطاقة الترتيب الأسبوعي المختصرة في الصفحة الرئيسية: أفضل 5 لاعبين هذا الأسبوع. */
+async function renderHomeWeeklyRank(): Promise<void> {
+  const box = $('#homeWeeklyLeaderboard');
+  if (!box) return;
+  injectWeeklyRankStyles();
+  const rows = await weeklyLeaderboard(5);
+  if (!box.isConnected) return;
+  if (!rows.length) {
+    box.innerHTML = '<div class="weekly-rank-empty">لا نتائج هذا الأسبوع بعد — العب أي لعبة لتظهر في الترتيب.</div>';
+    return;
+  }
+  box.innerHTML = rows.map((r) => `
+    <div class="weekly-rank-row">
+      <span class="weekly-rank-name">${medalHtml(r.place)}<span>${r.displayName}</span></span>
+      <span class="weekly-rank-pts">${r.weekPoints}</span>
+    </div>`).join('');
+}
+
 /** تهيئة زر الدخول لصفحة الرانك من قسم الألعاب، مع دعم الوصول المباشر برابط ‎#rank‎. */
 export function initWeeklyRank(): void {
   $('#weeklyRankBtn')?.addEventListener('click', openWeeklyRank);
+  $('#homeWeeklyRankBtn')?.addEventListener('click', openWeeklyRank);
+  void renderHomeWeeklyRank();
   if (location.hash === '#rank') openWeeklyRank();
 }

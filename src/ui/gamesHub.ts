@@ -5,7 +5,7 @@
  * عند تشغيل لعبة سَنا نعرض صفحة سَنا المنفصلة ونفتح التبويب المطلوب مباشرة.
  */
 import { $, $$, safeDelay } from './dom.ts';
-import { openGame } from './game.ts';
+import { openGame, scrollPanelToTop } from './game.ts';
 import { icon, type IconName } from './icons.ts';
 
 export type SanaTab = 1 | 2 | 3 | 4 | 5 | 6;
@@ -55,7 +55,12 @@ function openSanaTab(tab: SanaTab): void {
   let tries = 0;
   const tryOpen = (): void => {
     const btn = $<HTMLButtonElement>(`#sgT${tab}`);
-    if (btn) { btn.click(); return; }
+    if (btn) {
+      btn.click();
+      // بعد فتح التبويب المطلوب نمرّر الشاشة إلى لوحة اللعبة مباشرة (تنقّل سلس لأعلى اللوحة)
+      cancelOpen = safeDelay(120, () => scrollPanelToTop($('#sanaGamesPanel') as HTMLElement | null));
+      return;
+    }
     if (tries++ < 20) cancelOpen = safeDelay(60, tryOpen);
   };
   tryOpen();
