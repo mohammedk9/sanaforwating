@@ -288,7 +288,7 @@ async function renderLeaderboard(): Promise<void> {
   if (!box) return;
 
   const [rows, prizes, account] = await Promise.all([
-    weeklyLeaderboard(10),
+    weeklyLeaderboard(10).catch(() => []),
     listPublicPrizes(),
     getAccount(),
   ]);

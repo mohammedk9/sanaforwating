@@ -152,10 +152,10 @@ export async function signOut(): Promise<void> {
   await supabase().auth.signOut();
 }
 
-/** الترتيب الأسبوعي (دالة محمية على الخادم). */
+/** الترتيب الأسبوعي (دالة محمية على الخادم). يرمي عند فشل الشبكة/الدالة لتمييز «خطأ» عن «لا نتائج». */
 export async function weeklyLeaderboard(limit = 20): Promise<LeaderboardRow[]> {
   const { data, error } = await supabase().rpc('weekly_leaderboard', { p_limit: limit });
-  if (error) return [];
+  if (error) throw new Error('weekly_leaderboard failed');
 
   return ((data ?? []) as {
     place: number;

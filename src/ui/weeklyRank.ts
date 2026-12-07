@@ -44,7 +44,16 @@ let activeGame: CasualGame = 'coffeeSlice';
 async function renderWeeklyOverall(): Promise<void> {
   const box = $('#weeklyLeaderboard');
   if (!box) return;
-  const rows = await weeklyLeaderboard(10);
+  let rows;
+  try {
+    rows = await weeklyLeaderboard(10);
+  } catch {
+    if (!box.isConnected) return;
+    box.innerHTML = `<div class="weekly-rank-empty">تعذّر تحميل الترتيب الآن.
+      <button type="button" class="btn light" id="weeklyRetry" style="display:block;margin:8px auto 0">حاول مرة أخرى</button></div>`;
+    $('#weeklyRetry')?.addEventListener('click', () => { void renderWeeklyOverall(); });
+    return;
+  }
   if (!box.isConnected) return;
   if (!rows.length) {
     box.innerHTML = '<div class="weekly-rank-empty">لا نتائج هذا الأسبوع بعد — العب أي لعبة لتظهر في الترتيب.</div>';
@@ -102,7 +111,16 @@ async function renderHomeWeeklyRank(): Promise<void> {
   const box = $('#homeWeeklyLeaderboard');
   if (!box) return;
   injectWeeklyRankStyles();
-  const rows = await weeklyLeaderboard(5);
+  let rows;
+  try {
+    rows = await weeklyLeaderboard(5);
+  } catch {
+    if (!box.isConnected) return;
+    box.innerHTML = `<div class="weekly-rank-empty">تعذّر تحميل الترتيب الآن.
+      <button type="button" class="btn light" id="homeWeeklyRetry" style="display:block;margin:8px auto 0">حاول مرة أخرى</button></div>`;
+    $('#homeWeeklyRetry')?.addEventListener('click', () => { void renderHomeWeeklyRank(); });
+    return;
+  }
   if (!box.isConnected) return;
   if (!rows.length) {
     box.innerHTML = '<div class="weekly-rank-empty">لا نتائج هذا الأسبوع بعد — العب أي لعبة لتظهر في الترتيب.</div>';

@@ -811,11 +811,22 @@ $('#oType')?.addEventListener('change', () => {
   $('#oAddressField').style.display = pickup ? 'none' : '';
 });
 
-/* بوابة الطلب: لا يُسمح بالتأكيد قبل رقم جوال صحيح + تحديد الموقع (GPS) — في التوصيل والاستلام معاً */
+/* بوابة الطلب: لا يُسمح بالتأكيد قبل رقم جوال صحيح + تحديد الموقع (GPS أو إحداثيات يدوية) — في التوصيل والاستلام معاً */
 let oLat = null, oLng = null;
+/** تحليل يدوي: «24.7136, 46.6753» مكتوبة في حقل العنوان عند تعذّر GPS. */
+function parseOCoords(s){
+  const m = String(s || '').trim().match(/^(-?\d{1,3}(?:\.\d+)?)\s*[,،]\s*(-?\d{1,3}(?:\.\d+)?)$/);
+  if(!m) return null;
+  const la = Number(m[1]), lo = Number(m[2]);
+  return la >= -90 && la <= 90 && lo >= -180 && lo <= 180 ? {lat: la, lng: lo} : null;
+}
+function oCoords(){
+  if(oLat !== null && oLng !== null) return {lat: oLat, lng: oLng};
+  return parseOCoords($('#oAddress')?.value || '');
+}
 function syncOrderGate(){
   const okPhone = !!normPhone(($('#oPhone')?.value || ''));
-  const okLoc = oLat !== null && oLng !== null;
+  const okLoc = !!oCoords();
   const b = $('#orderSubmit');
   if(b){
     b.disabled = !okPhone || !okLoc;
@@ -824,6 +835,7 @@ function syncOrderGate(){
   }
 }
 $('#oPhone')?.addEventListener('input', syncOrderGate);
+$('#oAddress')?.addEventListener('input', syncOrderGate);
 $('#oLocateBtn')?.addEventListener('click', () => {
   const status = $('#oLocateStatus');
   if(!navigator.geolocation){ if(status) status.textContent = 'المتصفح لا يدعم تحديد الموقع.'; return; }
@@ -834,7 +846,12 @@ $('#oLocateBtn')?.addEventListener('click', () => {
     if(addr && !addr.value.trim()) addr.value = full;
     if(status) status.textContent = 'تم تحديد موقعك: ' + full;
     syncOrderGate();
-  }, () => { if(status) status.textContent = 'تعذّر تحديد الموقع — فعّل GPS وحاول مرة أخرى.'; },
+  }, err => {
+    if(status) status.textContent =
+      err.code === err.PERMISSION_DENIED ? 'تم رفض إذن الموقع. فعّله من إعدادات المتصفح، أو اكتب إحداثيات موقعك (خط العرض، خط الطول) في حقل العنوان.'
+      : err.code === err.POSITION_UNAVAILABLE ? 'الموقع غير متاح الآن. تحقق من تفعيل GPS ثم اضغط «موقعي الحالي» مرة أخرى.'
+      : 'انتهت مهلة تحديد الموقع. اضغط «موقعي الحالي» مرة أخرى، أو اكتب إحداثيات موقعك في حقل العنوان.';
+  },
      { enableHighAccuracy: true, timeout: 8000 });
 });
 syncOrderGate();
@@ -849,7 +866,8 @@ $('#orderSubmit')?.addEventListener('click', async () => {
   const address = ($('#oAddress').value || '').trim();
   const notes = ($('#oNotes').value || '').trim();
   if(!phone){ orderNotice('رقم الجوال غير صحيح (05 + 8 أرقام).'); $('#oPhone').focus(); return; }
-  if(oLat === null || oLng === null){ orderNotice('حدّد موقعك عبر زر «موقعي الحالي» قبل تأكيد الطلب.'); $('#oLocateBtn')?.scrollIntoView({behavior:'smooth', block:'center'}); return; }
+  const oc = oCoords();
+  if(!oc){ orderNotice('حدّد موقعك عبر زر «موقعي الحالي» قبل تأكيد الطلب.'); $('#oLocateBtn')?.scrollIntoView({behavior:'smooth', block:'center'}); return; }
   if(type === 'delivery' && !address){ orderNotice('للتوصيل اكتب العنوان.'); $('#oAddress').focus(); return; }
   if(!sbReady()){ orderNotice('خدمة الطلبات غير متاحة الآن — تحقق من الاتصال وحاول لاحقاً.'); return; }
   orderSubmitting = true;
@@ -867,7 +885,7 @@ $('#orderSubmit')?.addEventListener('click', async () => {
       p_extra_items: cart.slice(1).map(l => ({ id: l.id, name: l.name, quantity: l.qty })),
       p_delivery_type: type,
       p_address: address || null,
-      p_lat: oLat, p_lng: oLng, p_maps_url: oLat !== null && oLng !== null ? ('https://www.google.com/maps?q=' + oLat + ',' + oLng) : null,
+      p_lat: oc.lat, p_lng: oc.lng, p_maps_url: 'https://www.google.com/maps?q=' + oc.lat + ',' + oc.lng,
       p_notes: notes || null
     });
     if(!ok || !data.ok || !data.number){

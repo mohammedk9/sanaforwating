@@ -556,16 +556,26 @@ function initExternalOrderForm(): void {
   const btn = $<HTMLButtonElement>('#externalOrderBtn');
   if (!btn) return;
 
-  // بوابة الطلب: لا يُسمح بالتأكيد قبل رقم جوال صحيح + تحديد الموقع (GPS)
+  // بوابة الطلب: لا يُسمح بالتأكيد قبل رقم جوال صحيح + تحديد الموقع (GPS أو إحداثيات يدوية)
   const phoneInput = $<HTMLInputElement>('#extPhone');
+  /** تحليل يدوي: «24.7136, 46.6753» مكتوبة في حقل العنوان عند تعذّر GPS. */
+  const parseCoords = (s: string): { lat: number; lng: number } | null => {
+    const m = s.trim().match(/^(-?\d{1,3}(?:\.\d+)?)\s*[,،]\s*(-?\d{1,3}(?:\.\d+)?)$/);
+    if (!m) return null;
+    const la = Number(m[1]), lo = Number(m[2]);
+    return la >= -90 && la <= 90 && lo >= -180 && lo <= 180 ? { lat: la, lng: lo } : null;
+  };
+  const currentCoords = (): { lat: number; lng: number } | null =>
+    lat !== null && lng !== null ? { lat, lng } : parseCoords($<HTMLInputElement>('#extAddress')?.value ?? '');
   const syncGate = (): void => {
     const okPhone = /^05\d{8}$/.test(normalizePhone(phoneInput?.value ?? ''));
-    const okLoc = lat !== null && lng !== null;
+    const okLoc = currentCoords() !== null;
     btn.disabled = !okPhone || !okLoc;
     btn.title = !okPhone ? 'أدخل رقم جوال صحيح (05 + 8 أرقام) لتأكيد الطلب'
       : !okLoc ? 'حدّد موقعك عبر زر «موقعي الحالي» لتأكيد الطلب' : '';
   };
   phoneInput?.addEventListener('input', syncGate);
+  $<HTMLInputElement>('#extAddress')?.addEventListener('input', syncGate);
 
   let lat: number | null = null;
   let lng: number | null = null;
@@ -622,8 +632,13 @@ function initExternalOrderForm(): void {
         const maps = $<HTMLInputElement>('#extMaps');
         if (maps && !maps.value.trim()) maps.value = `https://www.google.com/maps?q=${lat},${lng}`;
       },
-      () => {
-        if (status) status.textContent = 'تعذّر تحديد الموقع — أدخل العنوان يدوياً.';
+      (err) => {
+        if (status) status.textContent =
+          err.code === err.PERMISSION_DENIED
+            ? 'تم رفض إذن الموقع. فعّله من إعدادات المتصفح، أو اكتب إحداثيات موقعك (خط العرض، خط الطول) في حقل العنوان.'
+            : err.code === err.POSITION_UNAVAILABLE
+              ? 'الموقع غير متاح الآن. تحقق من تفعيل GPS ثم اضغط «موقعي الحالي» مرة أخرى.'
+              : 'انتهت مهلة تحديد الموقع. اضغط «موقعي الحالي» مرة أخرى، أو اكتب إحداثيات موقعك في حقل العنوان.';
       },
       { enableHighAccuracy: true, timeout: 8000 },
     );
@@ -653,7 +668,8 @@ function initExternalOrderForm(): void {
       $<HTMLInputElement>('#extPhone')?.focus();
       return;
     }
-    if (!lat || !lng) {
+    const coords = currentCoords();
+    if (!coords) {
       note('حدّد موقعك عبر زر «موقعي الحالي» قبل تأكيد الطلب.');
       $('#locateBtn')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
@@ -687,9 +703,9 @@ function initExternalOrderForm(): void {
         extraItems: lines.slice(1).map((l) => extExtraItem(l.id, l.name, l.quantity)),
         deliveryType: type,
         address,
-        lat,
-        lng,
-        mapsUrl,
+        lat: coords.lat,
+        lng: coords.lng,
+        mapsUrl: mapsUrl || `https://www.google.com/maps?q=${coords.lat},${coords.lng}`,
         notes,
       });
       note(`تم إنشاء طلبك! رقم الطلب: ${result.number} — احتفظ به للمتابعة.`, 'success');
