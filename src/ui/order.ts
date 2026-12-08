@@ -463,7 +463,11 @@ export function initOrderView(): void {
   const lookupBtn = $<HTMLButtonElement>('#lookupBtn');
   const runLookup = async (): Promise<void> => {
     if (lookupSubmitting) return;
-    const value = ($<HTMLInputElement>('#orderInput')?.value ?? '').trim();
+    // تطبيع الأرقام العربية (٠١٢٣ / ۰۱۲۳) إلى لاتينية قبل التحقق — وإلا رُفض رقم صحيح شكلياً
+    const value = ($<HTMLInputElement>('#orderInput')?.value ?? '')
+      .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
+      .trim();
     if (!/^\d{2,12}$/.test(value)) {
       toast('أدخل رقم طلب صحيحاً (رقمين على الأقل).');
       return;
