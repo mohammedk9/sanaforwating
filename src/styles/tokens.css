@@ -1,7 +1,7 @@
 
 @import url('https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,300..900;1,300..900&display=swap');
 @import './admin.css';
-:root{--bg:#f8f4ee;--paper:#fffdfa;--paper2:#f3eee6;--ink:#2e1b15;--muted:#8b8178;--line:#e9e0d5;--accent:#a8794f;--accent2:#d8b68d;--green:#6aafcf;--green-bg:#e9f4f9;--green-ink:#2a7191;--red:#a65448;--shadow:0 18px 48px rgba(55,35,22,.07);--r:24px;--font:'Rubik',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif}
+:root{--bg:#f8f4ee;--paper:#fffdfa;--paper2:#f3eee6;--ink:#2e1b15;--muted:#8b8178;--line:#e9e0d5;--accent:#a8794f;--accent2:#d8b68d;--green:#6aafcf;--green-bg:#e9f4f9;--green-ink:#2a7191;--red:#a65448;--shadow:0 18px 48px rgba(55,35,22,.07);--r:24px;--font:'Rubik',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;--ico-cut:#fffcf7}
 
 @keyframes sanaPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
 
@@ -126,7 +126,7 @@ img[src$=".svg"]{height:auto}
 :root[data-theme="dark"] .social-btn{background:#241a14;border-color:#46362a;color:#f3e9dc}
 
 /* ——— الوضع الليلي (زر الشمس/القمر في الترويسة) ——— */
-:root[data-theme="dark"]{--bg:#1c1410;--paper:#2a1f18;--paper2:#241a14;--ink:#f3e9dc;--muted:#b8a894;--line:#46362a;--accent:#c99b6d;--accent2:#8a6a4a;--green:#6aafd1;--green-bg:#24343d;--green-ink:#9fd0e8;--red:#d98a7a;--shadow:0 18px 48px rgba(0,0,0,.35)}
+:root[data-theme="dark"]{--bg:#1c1410;--paper:#2a1f18;--paper2:#241a14;--ink:#f3e9dc;--muted:#b8a894;--line:#46362a;--accent:#c99b6d;--accent2:#8a6a4a;--green:#6aafd1;--green-bg:#24343d;--green-ink:#9fd0e8;--red:#d98a7a;--shadow:0 18px 48px rgba(0,0,0,.35);--ico-cut:#241a14}
 :root[data-theme="dark"] body{background:var(--bg);color:var(--ink)}
 :root[data-theme="dark"] .hero p,:root[data-theme="dark"] .hint,:root[data-theme="dark"] .side-note{color:var(--muted)}
 :root[data-theme="dark"] .card,:root[data-theme="dark"] .menu-card,:root[data-theme="dark"] .game-card,:root[data-theme="dark"] .quick-tile{background:var(--paper);color:var(--ink);border-color:var(--line)}
@@ -177,6 +177,24 @@ img[src$=".svg"]{height:auto}
 /* أيقونات ممتلئة داخل الرئيسية (تتجاوز أي أنماط قديمة) */
 .qt-ico .ico,.game-art .ico,.games-section-head .mini-icon .ico,.step-icon .ico,.mini-icon .ico{color:inherit}
 .qt-ico svg,.game-art svg,.mini-icon svg,.step-icon svg{fill:currentColor}
+/* خلفيات مربعات أيقونات الألعاب — مُعرّفة صراحةً (كانت غائبة فترث لون البطاقة) */
+.game-art{color:#2e1b15}
+.art-quiz{background:#efe4d6}.art-riddle{background:#e9f0e9}.art-memory{background:#eee8f1}
+.art-lattee{background:#fdeeda}.art-beans{background:#efe4d6}.art-barista{background:#e9f0e9}
+.art-tower{background:#fdeeda}.art-merge{background:#e9eefb}.art-slice{background:#fbe9e7}
+/* أيقونات الألعاب في الوضع الليلي: خلفية داكنة + جسم فاتح + فتحات بلون الخلفية */
+:root[data-theme="dark"] .game-art{color:#f3e9dc!important}
+:root[data-theme="dark"] .art-quiz,:root[data-theme="dark"] .art-beans{background:#46362a}
+:root[data-theme="dark"] .art-riddle,:root[data-theme="dark"] .art-barista{background:#2e3d33}
+:root[data-theme="dark"] .art-memory{background:#3a314d}
+:root[data-theme="dark"] .art-lattee,:root[data-theme="dark"] .art-tower{background:#4d3a24}
+:root[data-theme="dark"] .art-merge{background:#26324d}
+:root[data-theme="dark"] .art-slice{background:#4d2f2b}
+:root[data-theme="dark"] .game-art svg path[fill="#fffcf7"]{fill:var(--ico-cut)!important}
+:root[data-theme="dark"] .game-art svg circle[fill="#fffcf7"]{fill:var(--ico-cut)!important}
+:root[data-theme="dark"] .game-art svg path[stroke="#fffcf7"]{stroke:var(--ico-cut)!important}
+:root[data-theme="dark"] .qt-ico .ico,:root[data-theme="dark"] .games-section-head .mini-icon .ico{color:#f3e9dc}
+:root[data-theme="dark"] .qt-ico svg path[fill="#fffcf7"],:root[data-theme="dark"] .games-section-head .mini-icon svg path[fill="#fffcf7"]{fill:var(--ico-cut)!important}
 
 /* ——— مقدمة الموقع (شعار سَنا المتحرك عند فتح الموقع) ——— */
 html.intro-on,html.intro-on body{overflow:hidden;height:100%}
