@@ -90,7 +90,7 @@ async function pollOrderStatus(orderNumber: string): Promise<void> {
     await ensureSession();
     if (pollOrderNumber !== orderNumber) return;
 
-    // جرّب الخارجية أولاً (لها رقم 6 أرقام)، ثم الفاتورية (2-12 رقماً)
+    // جرّب الخارجية أولاً (لها رقم 6 أرقام)، ثم الفاتورية (1-99)
     let remote = await getExternalOrderStatus(orderNumber, '');
     if (!remote) remote = await fetchOrderStatus(orderNumber);
     if (!remote || pollOrderNumber !== orderNumber) return;
@@ -468,8 +468,8 @@ export function initOrderView(): void {
       .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
       .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
       .trim();
-    if (!/^\d{2,12}$/.test(value)) {
-      toast('أدخل رقم طلب صحيحاً (رقمين على الأقل).');
+    if (!/^\d{1,6}$/.test(value)) {
+      toast('أدخل رقم الطلب (من 1 إلى 6 أرقام).');
       return;
     }
     if (!hasSupabase()) {

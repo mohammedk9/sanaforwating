@@ -122,7 +122,7 @@ export async function setQuestionActive(id: string, active: boolean): Promise<vo
 function adminReason(reason?: string): string {
   switch (reason) {
     case 'invalid-number':
-      return 'رقم الطلب يجب أن يكون 2–12 رقماً.';
+      return 'رقم الطلب يجب أن يكون من 1 إلى 6 أرقام.';
     case 'invalid-status':
       return 'حالة غير صالحة.';
     case 'invalid-prompt':
