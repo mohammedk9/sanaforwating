@@ -174,11 +174,9 @@ aside{position:sticky;top:20px;display:flex;flex-direction:column;gap:16px}
 /* أزرار التواصل الاجتماعي — ألوان المنصات موحّدة في الوضعين */
 .social-btn{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--shadow);transition:transform .15s,border-color .15s}
 .social-btn:hover{transform:translateY(-2px)}
-.social-btn img{width:40px;height:40px;object-fit:contain;display:block}
+.social-btn img{width:40px;height:40px;object-fit:contain;display:block;color:#2e1b15;filter:none}
 :root[data-theme="dark"] .social-btn{background:#241A14;border-color:#46362A}
-:root[data-theme="dark"] .social-btn.social-tiktok img{filter:invert(1) brightness(1.6)}
-:root[data-theme="dark"] .social-btn.social-instagram img{filter:invert(1) brightness(1.4)}
-:root[data-theme="dark"] .social-btn.social-whatsapp img{filter:invert(1) brightness(1.5)}
+:root[data-theme="dark"] .social-btn img{color:#f3e9dc;filter:none}
 
 .fab{display:none;position:fixed;bottom:16px;left:16px;right:16px;z-index:30;height:54px;border-radius:16px;background:var(--ink);color:#fff;font-weight:600;align-items:center;justify-content:center;gap:10px;box-shadow:0 12px 30px -10px rgba(46,27,22,.5)}
 .fab svg{width:20px;height:20px}

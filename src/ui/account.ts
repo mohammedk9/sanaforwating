@@ -9,14 +9,10 @@
  *     (هجرة 0002) — حتى ذلك الحين تظهر رسالة «قيد التجهيز».
  */
 import { $, toast, esc } from './dom.ts';
-import { icon } from './icons.ts';
 import { renderAdmin } from './admin.ts';
 import { showView } from './order.ts';
 import { hasSupabase } from '../env.ts';
 import { ensureSession } from '../net/supabase.ts';
-import { listPublicPrizes, type WeeklyPrize } from '../net/admin.ts';
-import { gameLeaderboard, GAME_LABELS, type CasualGame } from '../net/scores.ts';
-import { injectGameRankStyles } from './gamesRank.ts';
 import {
   getAccount,
   linkAccount,
@@ -24,7 +20,6 @@ import {
   saveDisplayName,
   signIn,
   signOut,
-  weeklyLeaderboard,
   type MyAccount,
   type MyProfile,
 } from '../net/account.ts';
@@ -59,7 +54,7 @@ function headerMarkup(): string {
     <div class="hero">
       <div>
         <h1>حسابك في سَنا.</h1>
-        <p>سجّل حسابك لحفظ نقاط الخبرة XP وسجل مبارياتك ودخول الترتيب الأسبوعي. اللعب متاح دائماً بلا حساب.</p>
+        <p>سجّل حسابك لحفظ نقاط الخبرة XP وسجل مبارياتك. اللعب متاح دائماً بلا حساب.</p>
       </div>
       <div class="store-label">◎ الحساب</div>
     </div>
@@ -104,19 +99,7 @@ function render(): void {
       </div>
       <div id="tabContent"></div>
     </div>
-    <div class="card loyalty-form">
-      <h3>الترتيب الأسبوعي</h3>
-      <p>أفضل المستخدمين بنقاط هذا الأسبوع — من المباريات وكل ألعاب سَنا.</p>
-      <div id="leaderboard"><div style="font-size:11px;color:var(--muted)">جارٍ التحميل…</div></div>
-    </div>
-    <div class="card loyalty-form" style="margin-top:16px">
-      <h3>رانك الألعاب</h3>
-      <p>أفضل ٥ لاعبين في كل لعبة على حدة (أعلى نتيجة).</p>
-      <select id="gameRankSelect" class="game-rank-select" aria-label="اختر اللعبة">
-        ${(Object.keys(GAME_LABELS) as CasualGame[]).map((g) => `<option value="${g}">${GAME_LABELS[g]}</option>`).join('')}
-      </select>
-      <div id="gameLeaderboard"><div style="font-size:11px;color:var(--muted)">جارٍ التحميل…</div></div>
-    </div>`;
+    `;
 
   $('#tabAdmin')?.addEventListener('click', () => {
     // لوحة الإدارة أصبحت صفحة مستقلة بعرض كامل
@@ -126,8 +109,6 @@ function render(): void {
   $('#saveName')?.addEventListener('click', () => void handleSaveName());
 
   renderTab();
-  void renderLeaderboard();
-  initGameRanksSection();
 }
 
 /** محتوى التبويب المختار. */
@@ -280,117 +261,6 @@ async function handleSignOut(): Promise<void> {
   } catch {
     toast('تعذّر تسجيل الخروج');
   }
-}
-
-/** الترتيب الأسبوعي (يعمل بعد تشغيل رقعة SQL). */
-async function renderLeaderboard(): Promise<void> {
-  const box = $('#leaderboard');
-  if (!box) return;
-
-  const [rows, prizes, account] = await Promise.all([
-    weeklyLeaderboard(10).catch(() => []),
-    listPublicPrizes(),
-    getAccount(),
-  ]);
-
-  const myId = account?.id ?? '';
-  const myIndex = rows.findIndex((r) => r.playerId === myId);
-  const myRow = myIndex >= 0 ? rows[myIndex] : null;
-
-  const medal = (place: number): string =>
-    place === 1 ? icon('medal') : place === 2 ? icon('medal') : place === 3 ? icon('medal') : `${place}.`;
-
-  // جائزة موحّدة تظهر بجانب الترتيب (لا داخل كل صف)
-  const prizesHtml = renderUnifiedPrize(prizes);
-
-  const rowsHtml = rows.length
-    ? rows
-        .map((row) => {
-          const isMe = row.playerId === myId;
-          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px dashed #eee7df;border-radius:10px;${isMe ? 'background:#eef6fa;' : ''}">
-            <span style="font-size:12px;display:flex;align-items:center;gap:6px;min-width:0">
-              <span>${medal(row.place)}</span>
-              <span style="${isMe ? 'font-weight:700;color:#2a7191' : ''}">${esc(row.displayName)}${isMe ? ' (أنت)' : ''}</span>
-            </span>
-            <strong style="font-size:12px;color:#2a7191;white-space:nowrap">${row.weekPoints}</strong>
-          </div>`;
-        })
-        .join('')
-    : `<div style="font-size:11px;color:var(--muted)">لا توجد نتائج لهذا الأسبوع بعد. العب أي مباراة أو لعبة من ألعاب سَنا لتظهر هنا باسمك.</div>`;
-
-  // بطاقة «مركزك الحالي» — تظهر للاعب المسجّل الموجود في الترتيب
-  let myCardHtml = '';
-  if (myRow) {
-    myCardHtml = `<div style="margin-top:12px;background:#2a7191;color:#fff;border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <div style="display:flex;flex-direction:column;gap:2px">
-          <span style="font-size:11px;opacity:.85">مركزك هذا الأسبوع</span>
-          <strong style="font-size:15px">${medal(myRow.place)} ${esc(myRow.displayName)}</strong>
-        </div>
-        <div style="text-align:center">
-          <div style="font-size:20px;font-weight:700">${myRow.weekPoints}</div>
-          <div style="font-size:10px;opacity:.8">نقطة</div>
-        </div>
-      </div>`;
-  } else if (account && !account.isAnonymous) {
-    myCardHtml = `<div style="margin-top:12px;font-size:11px;color:var(--muted);background:#f7f1e8;border-radius:12px;padding:10px 12px">لم تدخل الترتيب هذا الأسبوع بعد — العب مباراة لتظهر نتيجتك.</div>`;
-  }
-
-  box.innerHTML = prizesHtml + rowsHtml + myCardHtml;
-}
-
-/**
- * جائزة موحّدة واحدة تظهر بجانب الترتيب (تنطبق على المراكز الثلاثة الأولى).
- * لا تُكرَّر لكل مركز — نص واحد فقط.
- */
-function renderUnifiedPrize(prizes: WeeklyPrize[]): string {
-  const filled = prizes.filter((p) => p.title.trim());
-  if (filled.length === 0) return '';
-  // جائزة واحدة موحّدة: نأخذ أول نص محدد (الأولوية للمركز الأول ثم من يليه)
-  const top = filled.find((p) => p.place === 1) ?? filled[0];
-  const title = top.title.trim();
-  const note = (top.note ?? '').trim();
-  return `<div style="background:linear-gradient(180deg,#fff7ec,#fdf1e2);border:1px solid #f0e0cc;border-radius:14px;padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;gap:12px">
-    <div style="font-size:26px;line-height:1;flex:none;color:#a8794f">${icon('gift', 'ico ico-lg')}</div>
-    <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
-      <span style="font-size:11px;color:#a8794f;font-weight:700">جائزة المراكز الثلاثة الأولى</span>
-      <strong style="font-size:14px;color:var(--ink)">${esc(title)}${note ? ` — ${esc(note)}` : ''}</strong>
-    </div>
-  </div>`;
-}
-
-const GAME_ORDER: CasualGame[] = ['coffeeSlice', 'mergeCoffee', 'cupTower', 'beanHunt', 'baristaRush', 'memory', 'riddle'];
-
-/** قسم «رانك الألعاب»: منتقي لعبة + أفضل ٥ فيها. */
-function initGameRanksSection(): void {
-  injectGameRankStyles();
-  const select = $<HTMLSelectElement>('#gameRankSelect');
-  if (!select) return;
-  select.innerHTML = GAME_ORDER.map((g) => `<option value="${g}">${GAME_LABELS[g]}</option>`).join('');
-  const load = async (): Promise<void> => {
-    const box = $('#gameLeaderboard');
-    if (!box) return;
-    const game = (select.value || 'coffeeSlice') as CasualGame;
-    box.innerHTML = '<div style="font-size:11px;color:var(--muted)">جارٍ التحميل…</div>';
-    const rows = await gameLeaderboard(game, 5);
-    if (!box.isConnected) return;
-    if (!rows.length) {
-      box.innerHTML = `<div style="font-size:11px;color:var(--muted)">لا نتائج بعد في ${GAME_LABELS[game]} — كن أول من يسجّل رقماً قياسياً.</div>`;
-      return;
-    }
-    const medal = (place: number): string => place <= 3 ? icon('medal') : `${place}.`;
-    box.innerHTML = rows.map((r) => `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px dashed #eee7df">
-        <span style="font-size:12px;display:flex;align-items:center;gap:6px;min-width:0">
-          <span>${medal(r.place)}</span><span>${esc(r.displayName)}</span>
-        </span>
-        <span style="text-align:left">
-          <strong style="font-size:13px;color:#2a7191">${r.bestPoints}</strong>
-          <span style="display:block;font-size:9px;color:var(--muted)">${r.plays} جولة</span>
-        </span>
-      </div>`).join('');
-  };
-  select.addEventListener('change', () => { void load(); });
-  void load();
 }
 
 /** تهيئة صفحة الحساب (تُستدعى مرة من نقطة الدخول). */
