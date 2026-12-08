@@ -121,9 +121,10 @@ img[src$=".svg"]{height:auto}
 /* ——— أزرار التواصل الاجتماعي (ألوان المنصات موحّدة في الوضعين) ——— */
 .social-btn{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border:1px solid var(--line);border-radius:16px;background:var(--card);transition:transform .15s,border-color .15s}
 .social-btn:hover{transform:translateY(-2px)}
-.social-btn img{width:40px;height:40px;object-fit:contain;display:block;color:#2e1b15;filter:none}
-:root[data-theme="dark"] .social-btn{background:#241a14;border-color:#46362a}
-:root[data-theme="dark"] .social-btn img{color:#f3e9dc;filter:none}
+.social-btn{color:#2e1b15}
+.social-btn img{width:40px;height:40px;object-fit:contain;display:block;color:inherit;filter:none}
+:root[data-theme="dark"] .social-btn{background:#241a14;border-color:#46362a;color:#f3e9dc}
+:root[data-theme="dark"] .social-btn img{color:inherit;filter:none}
 
 /* ——— الوضع الليلي (زر الشمس/القمر في الترويسة) ——— */
 :root[data-theme="dark"]{--bg:#1c1410;--paper:#2a1f18;--paper2:#241a14;--ink:#f3e9dc;--muted:#b8a894;--line:#46362a;--accent:#c99b6d;--accent2:#8a6a4a;--green:#6aafd1;--green-bg:#24343d;--green-ink:#9fd0e8;--red:#d98a7a;--shadow:0 18px 48px rgba(0,0,0,.35)}
