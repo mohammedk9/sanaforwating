@@ -857,7 +857,6 @@ $('#oLocateBtn')?.addEventListener('click', () => {
   },
      { enableHighAccuracy: true, timeout: 8000 });
 });
-syncOrderGate();
 
 let orderSubmitting = false;
 $('#orderSubmit')?.addEventListener('click', async () => {
@@ -1097,7 +1096,7 @@ const savedPhone = store.get('sana_phone'); if(savedPhone) phoneEl.value = saved
 const inv = new URLSearchParams(location.search).get('invoice'); if(inv) invEl.value = toLatin(inv);
 
 Promise.all([loadRemoteMenu(), loadRemoteOffers()]).then(() => { renderChips(); renderMenu(); scrollToHash(); });
-renderCartBar(); renderQR(); fillMenuCustomer();
+renderCartBar(); renderQR(); fillMenuCustomer(); syncOrderGate();
 try{
   const lastOrder = JSON.parse(localStorage.getItem('sana.menu.lastOrder') || 'null');
   if(lastOrder?.number){
