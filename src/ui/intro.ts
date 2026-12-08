@@ -5,7 +5,7 @@
  */
 import { $ } from './dom.ts';
 
-const ONCE_PER_SESSION = true; // تُعرض مرة واحدة لكل جلسة (sessionStorage) حتى لا تتكرر عند التنقل بين الصفحات
+const ONCE_PER_SESSION = false; // تُعرض عند كل فتح للصفحة الرئيسية (اجعلها true لعرضها مرة واحدة فقط لكل جلسة)
 const KEY = 'sanaIntroSeen';
 const HOLD = 6.7;
 const END = 8.0;
@@ -160,8 +160,7 @@ export function initIntro(): void {
 
   const forced = /[?&]intro/.test(location.search);
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-  // مرة واحدة لكل جلسة: عند الانتقال من «اطلب» (menu.html) إلى «ألعابنا» (index.html)
-  // لا تُعاد المقدمة أبداً — sessionStorage يبقى في نفس التبويب عبر الصفحات.
+  // عند ONCE_PER_SESSION=false تُعرض المقدمة عند كل تحميل للرئيسية (حتى بلا ?intro).
   if (reduce || (ONCE_PER_SESSION && seen() && !forced)) { finish(); return; }
 
   const size = (): void => {
