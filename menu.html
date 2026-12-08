@@ -175,6 +175,9 @@ aside{position:sticky;top:20px;display:flex;flex-direction:column;gap:16px}
 .social-btn{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--shadow);transition:transform .15s,border-color .15s}
 .social-btn:hover{transform:translateY(-2px)}
 .social-btn img{width:40px;height:40px;object-fit:contain;display:block;color:#2e1b15;filter:none}
+/* دخول ناعم لبطاقات المنيو عند التصفية/البحث */
+@keyframes cardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.item{animation:cardIn .3s cubic-bezier(.22,.61,.36,1) both}
 :root[data-theme="dark"] .social-btn{background:#241A14;border-color:#46362A}
 :root[data-theme="dark"] .social-btn img{color:#f3e9dc;filter:none}
 

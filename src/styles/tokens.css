@@ -4,6 +4,12 @@
 :root{--bg:#f8f4ee;--paper:#fffdfa;--paper2:#f3eee6;--ink:#2e1b15;--muted:#8b8178;--line:#e9e0d5;--accent:#a8794f;--accent2:#d8b68d;--green:#6aafcf;--green-bg:#e9f4f9;--green-ink:#2a7191;--red:#a65448;--shadow:0 18px 48px rgba(55,35,22,.07);--r:24px}
 
 @keyframes sanaPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+
+/* ——— انتقال سلس بين الصفحات: دخول ناعم للمشهد الجديد (تلاشٍ + صعود خفيف) ——— */
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.home-view:not(.hidden),.loyalty-view.active{animation:viewIn .32s cubic-bezier(.22,.61,.36,1) both}
+.bottom-nav .bn-btn .bn-ico{transition:background .25s ease,transform .25s cubic-bezier(.22,.61,.36,1)}
+.bottom-nav .bn-btn.active .bn-ico{transform:scale(1.08)}
 body.order-ready{background:linear-gradient(180deg,#e9f4f9 0%,#f8f4ee 35%)}
 body.order-ready .order-card{border-color:var(--green);box-shadow:0 20px 40px rgba(42,113,145,.18)}
 body.order-ready .order-card .section-title{color:var(--green-ink)}

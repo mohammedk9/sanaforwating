@@ -176,6 +176,9 @@ export function showView(which: 'order' | 'menu' | 'games' | 'sana' | 'loyalty' 
   const isWeeklyRank = which === 'weeklyRank';
   const inGames = isGames || isSana || isWeeklyRank;
 
+  // تمرير فوري لأعلى الصفحة قبل إبدال المشاهد — يمنع وميض المشهد الجديد وهو في الأسفل
+  window.scrollTo({ top: 0, behavior: 'auto' });
+
   $('#homeView')?.classList.toggle('hidden', !isOrder);
   $('#menuView')?.classList.toggle('hidden', !isMenu);
   $('#gamesView')?.classList.toggle('hidden', !isGames);
@@ -191,7 +194,17 @@ export function showView(which: 'order' | 'menu' | 'games' | 'sana' | 'loyalty' 
   $('#navLoyalty')?.classList.toggle('active', isLoyalty);
   $('#navAccount')?.classList.toggle('active', isAccount);
   // لا يوجد زر إدارة في الترويسة (الزر الدائري العلوي للوضع الليلي).
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // إعادة تشغيل حركة الدخول الناعمة على المشهد الجديد صراحةً (تعمل عند كل تبديل)
+  const shown = isOrder ? $('#homeView') : isMenu ? $('#menuView') : isGames ? $('#gamesView')
+    : isSana ? $('#sanaGamesView') : isLoyalty ? $('#loyaltyView') : isAccount ? $('#accountView')
+    : isAdmin ? $('#adminView') : $('#weeklyRankView');
+  const shownEl = shown as HTMLElement | null;
+  if (shownEl) {
+    shownEl.style.animation = 'none';
+    void shownEl.offsetHeight; // إعادة تدفق لإعادة تشغيل الحركة
+    shownEl.style.animation = '';
+  }
   if (isSana) {
     // ننتظر إظهار الصفحة حتى يتوفر العنصر ثم نرسم اللعبة
     requestAnimationFrame(() => openGame('sanaGameArt', 'sana'));
