@@ -447,17 +447,7 @@ body:has(.cart-bar:not([hidden])) .fab{bottom:84px}
   </div>
 </div>
 
-<!-- تتبع طلب سابق -->
-<section class="track-card" id="trackCard">
-  <h2>تتبع طلبك</h2>
-  <div class="track-row">
-    <input id="trackNum" inputmode="numeric" placeholder="رقم الطلب">
-    <input id="trackPhone" type="tel" inputmode="numeric" placeholder="الجوال">
-    <button class="btn btn-dark" id="trackBtn" type="button">تتبع</button>
-  </div>
-  <div class="track-status" id="trackStatus" hidden></div>
-  <button class="btn light" id="enableNotify" type="button" style="margin-top:10px;width:100%">تفعيل إشعار جاهزية الطلب</button>
-</section>
+
 
 <!-- نافذة تكبير صورة الصنف -->
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="تكبير الصورة"></div>
@@ -920,7 +910,6 @@ $('#orderSubmit')?.addEventListener('click', async () => {
       throw new Error(reasons[data.reason] || 'تعذّر إنشاء الطلب.');
     }
     saveMenuCustomer({name, phone, address, notes});
-    try{ localStorage.setItem('sana.menu.lastOrder', JSON.stringify({number:data.number, phone})); }catch(_){}
     setOrderDone(data.number);
     cart = []; saveCart();
     toastMini('تم إنشاء طلبك #' + data.number);
@@ -971,21 +960,8 @@ function startTrack(number, phone){
   void tick();
   trackTimer = setInterval(tick, 15000);
 }
-$('#enableNotify')?.addEventListener('click', async () => {
-  if(!('Notification' in window)){ toastMini('المتصفح لا يدعم الإشعارات'); return; }
-  try{
-    const perm = await Notification.requestPermission();
-    toastMini(perm === 'granted' ? 'تم تفعيل إشعار الجاهزية' : 'لم يُفعَّل الإشعار');
-  }catch(_){ toastMini('تعذّر تفعيل الإشعارات'); }
-});
-$('#trackBtn')?.addEventListener('click', async () => {
-  const num = ($('#trackNum').value || '').trim();
-  const phone = normPhone($('#trackPhone').value || '');
-  const el = $('#trackStatus');
-  if(!num || !phone){ paintTrackStatus(el, null); el.textContent = 'أدخل رقم الطلب والجوال.'; return; }
-  const s = await fetchOrderStatus(num, phone);
-  paintTrackStatus(el, s);
-});
+
+
 
 /* ============ كود QR بالشعار ============ */
 function loyaltyUrl(){
@@ -1118,14 +1094,7 @@ const inv = new URLSearchParams(location.search).get('invoice'); if(inv) invEl.v
 if(loadMenuCache()){ renderChips(); renderMenu(); }
 Promise.all([loadRemoteMenu(), loadRemoteOffers()]).then(() => { renderChips(); renderMenu(); scrollToHash(); });
 renderCartBar(); renderQR(); fillMenuCustomer(); syncOrderGate();
-try{
-  const lastOrder = JSON.parse(localStorage.getItem('sana.menu.lastOrder') || 'null');
-  if(lastOrder?.number){
-    const numEl = $('#trackNum'), phoneEl = $('#trackPhone');
-    if(numEl && !numEl.value) numEl.value = String(lastOrder.number);
-    if(phoneEl && lastOrder.phone && !phoneEl.value) phoneEl.value = String(lastOrder.phone);
-  }
-}catch(_){}
+
 
 // التمرير إلى قسم العروض عند الوصول عبر رابط #sec-offers
 function scrollToHash(){
