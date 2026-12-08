@@ -464,14 +464,16 @@ export function initOrderView(): void {
   const runLookup = async (): Promise<void> => {
     if (lookupSubmitting) return;
     // تطبيع الأرقام العربية (٠١٢٣ / ۰۱۲۳) إلى لاتينية قبل التحقق — وإلا رُفض رقم صحيح شكلياً
-    const value = ($<HTMLInputElement>('#orderInput')?.value ?? '')
+    const rawValue = ($<HTMLInputElement>('#orderInput')?.value ?? '')
       .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
       .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
       .trim();
-    if (!/^\d{1,6}$/.test(value)) {
-      toast('أدخل رقم الطلب (من 1 إلى 6 أرقام).');
+    if (!/^\d{1,12}$/.test(rawValue)) {
+      toast('أدخل رقم الطلب (من 1 إلى 99 للفواتير).');
       return;
     }
+    // تطبيع: «0001» و«01» و«1» كلها تعني الفاتورة رقم 1
+    const value = rawValue.replace(/^0+/, '') || '0';
     if (!hasSupabase()) {
       toast('خدمة التتبع غير متاحة الآن — تحقق من الاتصال وحاول لاحقاً.');
       return;
