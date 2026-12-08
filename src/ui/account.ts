@@ -28,19 +28,52 @@ let account: MyAccount | null = null;
 let profile: MyProfile | null = null;
 let busy = false;
 
-/** يعيد قراءة الحساب والملف من الخادم (بعد ضمان وجود جلسة). */
+/** كاش ذاكرة قصير: زيارات متتالية لصفحة الحساب لا تعيد رحلات الشبكة كاملة. */
+let cachedAt = 0;
+const CACHE_MS = 60_000;
+
+/** يقرأ الحساب والملف (بالتوازي عند توفر الجلسة) أو يستخدم الكاش القصير. */
 async function loadState(): Promise<void> {
-  account = null;
-  profile = null;
-  if (!hasSupabase()) return;
+  if (!hasSupabase()) { account = null; profile = null; return; }
+  if (account && Date.now() - cachedAt < CACHE_MS) return;
   try {
     // الزائر يحصل على جلسة مجهولة تلقائياً حتى يبدأ بـ XP = 0 ويمكنه ربطها لاحقاً
     await ensureSession();
-    account = await getAccount();
-    profile = await loadProfile();
+    const acc = await getAccount();
+    if (!acc) { account = null; profile = null; return; }
+    account = acc;
+    profile = await loadProfile(acc.id);
+    cachedAt = Date.now();
   } catch {
     account = null;
+    profile = null;
   }
+}
+
+/** هيكل تحميل فوري: يُرسم قبل أي انتظار شبكي فلا تظهر الصفحة فارغة. */
+function renderSkeleton(): void {
+  const view = $('#accountView');
+  if (!view) return;
+  view.innerHTML = `
+    <div class="hero">
+      <div>
+        <h1>حسابك في سَنا.</h1>
+        <p>سجّل حسابك لحفظ نقاط الخبرة XP وسجل مبارياتك. اللعب متاح دائماً بلا حساب.</p>
+      </div>
+      <div class="store-label">◎ الحساب</div>
+    </div>
+    <div class="card loyalty-form" style="margin-bottom:16px">
+      <h3>نقاطك</h3>
+      <div style="display:flex;align-items:baseline;gap:10px;margin:6px 0 10px">
+        <div style="font-size:30px;font-weight:700;color:#2a7191">…</div>
+        <div style="font-size:11px;color:var(--muted)">XP</div>
+      </div>
+      <p style="font-size:10px;color:var(--muted);margin:0 0 12px">جارٍ تحميل حسابك…</p>
+    </div>
+    <div class="card loyalty-form" style="margin-bottom:16px">
+      <h3>حسابك</h3>
+      <div style="font-size:12px;color:var(--muted)">جارٍ التحميل…</div>
+    </div>`;
 }
 
 /** المحتوى المتغيّر أعلى الصفحة (الهيرو + النقاط). */
@@ -266,10 +299,9 @@ async function handleSignOut(): Promise<void> {
 /** تهيئة صفحة الحساب (تُستدعى مرة من نقطة الدخول). */
 export function initAccountView(): void {
   $('#navAccount')?.addEventListener('click', () => {
-    void (async () => {
-      await loadState();
-      render();
-    })();
+    // رسم فوري بالهيكل ثم التحميل في الخلفية — الصفحة لا تبقى فارغة أبداً
+    if (!(account && Date.now() - cachedAt < CACHE_MS)) renderSkeleton();
+    void loadState().then(render);
   });
 
   // زر «لوحة الإدارة» زر الاسم ثابتة؛ الدخول عبر زر «لوحة الإدارة» داخل صفحة الحساب فقط.

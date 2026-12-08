@@ -28,24 +28,27 @@ export interface LeaderboardRow {
   weekPoints: number;
 }
 
-/** المستخدم الحالي (أو null). */
+/** المستخدم الحالي من الجلسة المحلية (بلا رحلة شبكية). يعيد null إن لا جلسة. */
 export async function getAccount(): Promise<MyAccount | null> {
-  const { data } = await supabase().auth.getUser();
-  const user = data.user;
+  const { data } = await supabase().auth.getSession();
+  const user = data.session?.user;
   if (!user) return null;
   const isAnonymous = (user as { is_anonymous?: boolean }).is_anonymous ?? !user.email;
   return { id: user.id, email: user.email ?? null, isAnonymous };
 }
 
-/** ملف اللاعب (XP والاسم). يعيد null إن لم يُنشأ بعد. */
-export async function loadProfile(): Promise<MyProfile | null> {
-  const account = await getAccount();
-  if (!account) return null;
+/**
+ * ملف اللاعب (XP والاسم) لمعرّف محدد. يعيد null إن لم يُنشأ بعد.
+ * لا يستدعي getUser (شبكي) — المعرّف يأتي من getAccount الموازي.
+ */
+export async function loadProfile(accountId?: string): Promise<MyProfile | null> {
+  const id = accountId ?? (await getAccount())?.id;
+  if (!id) return null;
 
   const { data, error } = await supabase()
     .from('profiles')
     .select('id, display_name, xp')
-    .eq('id', account.id)
+    .eq('id', id)
     .maybeSingle();
 
   if (error || !data) return null;
