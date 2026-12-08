@@ -308,6 +308,10 @@ body:has(.cart-bar:not([hidden])) .fab{bottom:84px}
     </div>
     <div class="top-actions">
       <span class="pill"><span class="dot"></span>لا تحتاج إلى تحميل تطبيق</span>
+      <button class="pill" id="cartHeaderBtn" type="button" aria-label="فتح السلة" style="cursor:pointer;font:inherit">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 3.4h2.4l2.1 11a1.6 1.6 0 0 0 1.6 1.3h8.6a1.6 1.6 0 0 0 1.6-1.2l1.9-6.8a1.5 1.5 0 0 0-1.4-1.9H6.2L5.7 3.9c-.1-.7-.7-1.2-1.4-1.2H3.2a1 1 0 0 0 0 2z"/><circle cx="9.5" cy="20.5" r="1.4"/><circle cx="17.5" cy="20.5" r="1.4"/></svg>
+        السلة (<span id="cartHeaderCount">0</span>)
+      </button>
       <a class="back" href="/">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
         متابعة الطلب
@@ -733,6 +737,7 @@ function renderCartBar(){
   bar.hidden = n === 0;
   const c = $('#cartBarCount'); if(c) c.textContent = String(n);
   const t = $('#cartBarTotal'); if(t) t.textContent = (Math.round(cartTotal()*100)/100) + ' ' + CONFIG.CURRENCY;
+  const hc = $('#cartHeaderCount'); if(hc) hc.textContent = String(n);
 }
 function openCart(){
   renderCartItems();
@@ -815,6 +820,7 @@ function resetOrder(){
 }
 
 $('#cartBarOpen')?.addEventListener('click', openCart);
+$('#cartHeaderBtn')?.addEventListener('click', openCart);
 $('#cartClose')?.addEventListener('click', closeCart);
 $('#cartModal')?.addEventListener('click', e => { if(e.target.id === 'cartModal') closeCart(); });
 $('#orderAgain')?.addEventListener('click', resetOrder);
