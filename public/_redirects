@@ -1,6 +1,3 @@
-# Cloudflare Pages: الافتراضي "pretty URLs" يعيد توجيه /menu.html بـ308 إلى /menu
-# مما يكسر كاش Service Worker (مفاتيح menu.html لا تطابق) ويُظهر ERR_FAILED.
-# القاعدة القسرية 200! تتجاوز توجيه pretty الأصلي وتقدّم الملف مباشرة.
-# /m اختصار بديل لنفس الصفحة دون أي توجيه مرئي.
-/menu.html /menu.html 200!
-/m /menu.html 200!
+# Cloudflare Pages: الروابط النظيفة (pretty URLs) هي الرسمية.
+/menu.html /menu 301
+

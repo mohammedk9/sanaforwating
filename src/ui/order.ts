@@ -573,7 +573,7 @@ export function initOrderView(): void {
   // «اطلب الآن» يفتح صفحة المنيو المستقلة (menu.html) التي تعرض المنتجات الحقيقية وتتيح الطلب والتتبع
   // ذوبان خفيف قبل المغادرة حتى يبدو الانتقال انزلاقياً لا قفزة صفحة جديدة
   const goMenu = (hash = ''): void => {
-    const url = new URL('m' + hash, window.location.href).href;
+    const url = new URL('menu' + hash, window.location.href).href;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { window.location.href = url; return; }
     document.body.classList.add('nav-fading');
     window.setTimeout(() => { window.location.href = url; }, 160);
