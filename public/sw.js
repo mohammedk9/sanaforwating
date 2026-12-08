@@ -1,5 +1,5 @@
 /* SANA — Service Worker: Offline shell (network-first للصفحة) + Web Push */
-const CACHE = 'sana-v24';
+const CACHE = 'sana-v25';
 const SHELL = [
   './',
   './index.html',
@@ -49,7 +49,9 @@ self.addEventListener('fetch', (event) => {
           .then((res) => {
             if (res.ok) {
               const copy = res.clone();
-              caches.open(CACHE).then((c) => c.put(request, copy));
+              // احفظ تحت الرابط النهائي بعد أي إعادة توجيه من الخادم (308 pretty URLs)
+              const finalUrl = res.url || request.url;
+              caches.open(CACHE).then((c) => c.put(finalUrl, copy));
             }
             return res;
           })
