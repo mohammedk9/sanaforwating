@@ -157,6 +157,8 @@ export async function signOut(): Promise<void> {
 
 /** الترتيب الأسبوعي (دالة محمية على الخادم). يرمي عند فشل الشبكة/الدالة لتمييز «خطأ» عن «لا نتائج». */
 export async function weeklyLeaderboard(limit = 20): Promise<LeaderboardRow[]> {
+  // الدالة محصورة بـ authenticated (anon مرفوض 401) — نضمن جلسة (حتى مجهولة) قبل النداء
+  await ensureSession();
   const { data, error } = await supabase().rpc('weekly_leaderboard', { p_limit: limit });
   if (error) throw new Error('weekly_leaderboard failed');
 
