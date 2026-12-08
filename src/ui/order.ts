@@ -92,12 +92,12 @@ async function pollOrderStatus(orderNumber: string): Promise<void> {
 
     // جرّب الخارجية أولاً (لها رقم 6 أرقام)، ثم الفاتورية (1-99)
     let remote = await getExternalOrderStatus(orderNumber, '');
-    if (!remote) remote = await fetchOrderStatus(orderNumber);
-    if (!remote || pollOrderNumber !== orderNumber) return;
+    if (remote.kind === 'not-found') remote = await fetchOrderStatus(orderNumber);
+    if (remote.kind !== 'found' || pollOrderNumber !== orderNumber) return;
 
     const saved = loadSavedOrder();
     const prev = saved?.number === orderNumber ? saved.status : '';
-    const status = remote as OrderStatus;
+    const status = remote.status;
     setStatus(status);
     saveOrder(orderNumber, saved?.number === orderNumber ? saved.phone : '', status);
 
@@ -164,8 +164,14 @@ function setStatus(status: OrderStatus): void {
   }
 }
 
-/** التبديل بين الصفحات: الرئيسية (متابعة الطلب)، المنيو/الطلب، جرّب ألعابنا، ألعاب سَنا، الولاء، الحساب، الرانك الأسبوعي. */
-export function showView(which: 'order' | 'menu' | 'games' | 'sana' | 'loyalty' | 'account' | 'admin' | 'weeklyRank'): void {
+type ViewName = 'order' | 'menu' | 'games' | 'sana' | 'loyalty' | 'account' | 'admin' | 'weeklyRank';
+
+/** ترتيب تبويبات التنقل — يُستخدم لاتجاه حركة الدخول (أماماً/خلافاً). */
+const VIEW_ORDER: ViewName[] = ['order', 'menu', 'games', 'sana', 'loyalty', 'account', 'weeklyRank', 'admin'];
+let currentView: ViewName = 'order';
+let navFadeTimer: number | undefined;
+
+function applyView(which: ViewName): void {
   const isLoyalty = which === 'loyalty';
   const isAccount = which === 'account';
   const isOrder = which === 'order';
@@ -175,9 +181,6 @@ export function showView(which: 'order' | 'menu' | 'games' | 'sana' | 'loyalty' 
   const isAdmin = which === 'admin';
   const isWeeklyRank = which === 'weeklyRank';
   const inGames = isGames || isSana || isWeeklyRank;
-
-  // تمرير فوري لأعلى الصفحة قبل إبدال المشاهد — يمنع وميض المشهد الجديد وهو في الأسفل
-  window.scrollTo({ top: 0, behavior: 'auto' });
 
   $('#homeView')?.classList.toggle('hidden', !isOrder);
   $('#menuView')?.classList.toggle('hidden', !isMenu);
@@ -195,7 +198,7 @@ export function showView(which: 'order' | 'menu' | 'games' | 'sana' | 'loyalty' 
   $('#navAccount')?.classList.toggle('active', isAccount);
   // لا يوجد زر إدارة في الترويسة (الزر الدائري العلوي للوضع الليلي).
 
-  // إعادة تشغيل حركة الدخول الناعمة على المشهد الجديد صراحةً (تعمل عند كل تبديل)
+  // إعادة تشغيل حركة الدخول على المشهد الجديد صراحةً (تعمل عند كل تبديل)
   const shown = isOrder ? $('#homeView') : isMenu ? $('#menuView') : isGames ? $('#gamesView')
     : isSana ? $('#sanaGamesView') : isLoyalty ? $('#loyaltyView') : isAccount ? $('#accountView')
     : isAdmin ? $('#adminView') : $('#weeklyRankView');
@@ -209,6 +212,29 @@ export function showView(which: 'order' | 'menu' | 'games' | 'sana' | 'loyalty' 
     // ننتظر إظهار الصفحة حتى يتوفر العنصر ثم نرسم اللعبة
     requestAnimationFrame(() => openGame('sanaGameArt', 'sana'));
   }
+}
+
+/** التبديل بين الصفحات: الرئيسية (متابعة الطلب)، المنيو/الطلب، جرّب ألعابنا، ألعاب سَنا، الولاء، الحساب، الرانك الأسبوعي. */
+export function showView(which: ViewName): void {
+  if (which === currentView) return;
+  const backward = VIEW_ORDER.indexOf(which) < VIEW_ORDER.indexOf(currentView);
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  currentView = which;
+
+  const swap = (): void => {
+    // تصفير التمرير أثناء الذوبان حتى لا يرتد المشهد المعروض من الأسفل
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    document.body.classList.toggle('nav-back', backward);
+    applyView(which);
+    document.body.classList.remove('nav-fading');
+  };
+
+  if (reduce) { swap(); return; }
+
+  // ذوبان خفيف للمحتوى الحالي ثم التبديل والدخول بانزلاق اتجاهي
+  document.body.classList.add('nav-fading');
+  window.clearTimeout(navFadeTimer);
+  navFadeTimer = window.setTimeout(swap, 150);
 }
 
 export function showMenuView(): void {
@@ -486,13 +512,24 @@ export function initOrderView(): void {
     }
     try {
       await ensureSession();
-      const remote = await getExternalOrderStatus(value, '') ?? await fetchOrderStatus(value);
-      if (!remote) {
+      // الخارجية أولاً ثم الفاتورية؛ عند خطأ شبكة نعيد المحاولة مرة واحدة
+      let remote = await getExternalOrderStatus(value, '');
+      if (remote.kind === 'not-found') remote = await fetchOrderStatus(value);
+      if (remote.kind === 'error') {
+        await new Promise((r) => window.setTimeout(r, 700));
+        remote = await getExternalOrderStatus(value, '');
+        if (remote.kind === 'not-found') remote = await fetchOrderStatus(value);
+      }
+      if (remote.kind === 'error') {
+        toast('تعذّر الاتصال بالخادم — تحقق من الإنترنت وحاول مرة أخرى.');
+        return;
+      }
+      if (remote.kind === 'not-found') {
         stopPolling();
         toast('لا يوجد طلب بهذا الرقم — تحقق من الرقم وحاول مرة أخرى.');
         return;
       }
-      const status = remote as OrderStatus;
+      const status = remote.status;
       const orderNumber = $('#orderNumber');
       if (orderNumber) orderNumber.textContent = value;
       setStatus(status);

@@ -48,18 +48,24 @@ export async function isStaff(): Promise<boolean> {
   }
 }
 
+/** نتيجة جلب حالة طلب: وُجد / لم يوجد / خطأ شبكة — حتى لا يبدو الفشل «غير موجود». */
+export type OrderLookup =
+  | { kind: 'found'; status: OrderStatus }
+  | { kind: 'not-found' }
+  | { kind: 'error' };
+
 /** حالة طلب للعميل (تُستدعى من صفحة الانتظار). */
-export async function fetchOrderStatus(number: string): Promise<OrderStatus | null> {
-  if (!hasSupabase()) return null;
+export async function fetchOrderStatus(number: string): Promise<OrderLookup> {
+  if (!hasSupabase()) return { kind: 'error' };
   try {
     await ensureSession();
     const data = (await rpc('get_order_status', { p_number: number.trim() })) as {
       ok?: boolean;
       status?: OrderStatus;
     };
-    return data?.ok ? (data.status ?? null) : null;
+    return data?.ok && data.status ? { kind: 'found', status: data.status } : { kind: 'not-found' };
   } catch {
-    return null;
+    return { kind: 'error' };
   }
 }
 
@@ -538,17 +544,17 @@ export function extExtraItem(id: string | null, name: string, quantity: number):
 export async function getExternalOrderStatus(
   number: string,
   phone: string,
-): Promise<ExternalOrder['status'] | null> {
-  if (!hasSupabase()) return null;
+): Promise<OrderLookup> {
+  if (!hasSupabase()) return { kind: 'error' };
   try {
     await ensureSession();
     const data = (await rpc('get_external_order', { p_number: number, p_phone: phone })) as {
       ok?: boolean;
       status?: ExternalOrder['status'];
     };
-    return data?.ok ? (data.status ?? null) : null;
+    return data?.ok && data.status ? { kind: 'found', status: data.status } : { kind: 'not-found' };
   } catch {
-    return null;
+    return { kind: 'error' };
   }
 }
 
