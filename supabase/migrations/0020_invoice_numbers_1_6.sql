@@ -29,5 +29,8 @@ end $$;
 revoke all on function public.admin_upsert_order(text, text) from PUBLIC, anon;
 grant execute on function public.admin_upsert_order(text, text) to authenticated;
 
--- تحقق سريع: رفض الصيغ غير الرقمية، وقبول الرقم الأحادي (يحتاج إذن موظف)
-select (public.admin_upsert_order('7x', 'preparing') ->> 'reason') as reject_reason_expect_invalid_number;
+-- تحقق سريع من النمط مباشرة (لا نستدعي admin_upsert_order هنا:
+-- فهي تتطلب جلسة موظف عبر require_staff، وSQL Editor بلا جلسة auth
+-- فيرفع not-staff رغم أن الدالة أُنشئت بنجاح)
+select ('7' ~ '^\d{1,6}$') as single_digit_ok_expect_true,
+       ('7x' !~ '^\d{1,6}$') as bad_format_rejected_expect_true;
