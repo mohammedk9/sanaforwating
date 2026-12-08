@@ -571,9 +571,16 @@ export function initOrderView(): void {
   // التنقل بين الصفحات المنفصلة — الشريط السفلي
   $('#navOrder')?.addEventListener('click', () => showView('order'));
   // «اطلب الآن» يفتح صفحة المنيو المستقلة (menu.html) التي تعرض المنتجات الحقيقية وتتيح الطلب والتتبع
-  $('#navMenu')?.addEventListener('click', () => { window.location.href = new URL('menu.html', window.location.href).href; });
+  // ذوبان خفيف قبل المغادرة حتى يبدو الانتقال انزلاقياً لا قفزة صفحة جديدة
+  const goMenu = (hash = ''): void => {
+    const url = new URL('menu.html' + hash, window.location.href).href;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { window.location.href = url; return; }
+    document.body.classList.add('nav-fading');
+    window.setTimeout(() => { window.location.href = url; }, 160);
+  };
+  $('#navMenu')?.addEventListener('click', () => goMenu());
   // «العروض» يفتح صفحة المنيو عند قسم العروض مباشرة
-  $('#navOffers')?.addEventListener('click', () => { window.location.href = new URL('menu.html#sec-offers', window.location.href).href; });
+  $('#navOffers')?.addEventListener('click', () => goMenu('#sec-offers'));
   $('#navGames')?.addEventListener('click', () => showView('games'));
   $('#navSanaGames')?.addEventListener('click', () => showView('sana'));
   $('#navLoyalty')?.addEventListener('click', () => showView('loyalty'));

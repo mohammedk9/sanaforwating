@@ -1,8 +1,9 @@
 /* SANA — Service Worker: Offline shell (network-first للصفحة) + Web Push */
-const CACHE = 'sana-v23';
+const CACHE = 'sana-v24';
 const SHELL = [
   './',
   './index.html',
+  './menu.html',
   './manifest.webmanifest',
   './assets/icon-192.png',
   './assets/icon-512.png',
@@ -39,17 +40,22 @@ self.addEventListener('fetch', (event) => {
 
   const isDocument = request.mode === 'navigate' || request.destination === 'document';
 
-  // الصفحة الرئيسية: الشبكة أولا حتى تصل التحديثات ثم الكاش عند انقطاع الشبكة
+  // الوثائق (رئيسية/منيو): الكاش أولا لانتقال فوري + تحديث في الخلفية،
+  // وتُحفظ كل صفحة تحت رابطها الفعلي (لا تحت مفتاح الرئيسية)
   if (isDocument) {
     event.respondWith(
-      fetch(request)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./index.html', copy));
-          return res;
-        })
-        .catch(() => caches.match('./index.html', { ignoreSearch: true })
-          .then((hit) => hit || caches.match('./', { ignoreSearch: true })))
+      caches.match(request, { ignoreSearch: true }).then((cached) => {
+        const network = fetch(request)
+          .then((res) => {
+            if (res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE).then((c) => c.put(request, copy));
+            }
+            return res;
+          })
+          .catch(() => cached);
+        return cached || network;
+      })
     );
     return;
   }

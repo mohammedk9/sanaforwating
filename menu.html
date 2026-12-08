@@ -178,6 +178,8 @@ aside{position:sticky;top:20px;display:flex;flex-direction:column;gap:16px}
 .social-btn .social-ico{width:40px;height:40px;display:block;color:inherit}
 /* دخول ناعم لبطاقات المنيو عند التصفية/البحث */
 @keyframes cardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.wrap{animation:pageIn .34s cubic-bezier(.22,.61,.36,1) both}
 .item{animation:cardIn .3s cubic-bezier(.22,.61,.36,1) both}
 :root[data-theme="dark"] .social-btn{background:#241A14;border-color:#46362A;color:#f3e9dc}
 
@@ -632,6 +634,21 @@ function renderMenu(){
 }
 qEl.addEventListener('input', renderMenu);
 
+/* كاش محلي للمنيو: رسم فوري عند الفتح ثم تحديث بالشبكة في الخلفية */
+const MENU_CACHE_KEY = 'sana.menu.cache.v1';
+function saveMenuCache(){
+  try{ localStorage.setItem(MENU_CACHE_KEY, JSON.stringify({ items: ITEMS, cats: CATS, offers: OFFERS, at: Date.now() })); }catch(_){}
+}
+function loadMenuCache(){
+  try{
+    const raw = localStorage.getItem(MENU_CACHE_KEY); if(!raw) return false;
+    const c = JSON.parse(raw);
+    if(Array.isArray(c.items) && c.items.length){ ITEMS = c.items; CATS = Array.isArray(c.cats) && c.cats.length ? c.cats : []; activeCat = 'all'; }
+    if(Array.isArray(c.offers)) OFFERS = c.offers;
+    return ITEMS.length > 0;
+  }catch(_){ return false; }
+}
+
 /** تحميل المنتجات الحقيقية من Supabase (menu) مجمّعة بالتصنيف. */
 async function loadRemoteMenu(){
   if(!sbReady()) return;
@@ -652,6 +669,7 @@ async function loadRemoteMenu(){
       ITEMS = items;
       CATS = order.map((name, i) => ({ id: name, name, tint: palette[i % palette.length] }));
       activeCat = 'all';
+      saveMenuCache();
     }
   }catch(_){ /* تُبقى القائمة الثابتة */ }
 }
@@ -667,6 +685,7 @@ async function loadRemoteOffers(){
         desc: String(o.description||''), price: Number(o.price)||0,
         imageUrl: String(o.imageUrl||'')
       }));
+      saveMenuCache();
     }
   }catch(_){ /* تُبقى العروض الثابتة */ }
 }
@@ -1095,6 +1114,8 @@ $('#ruleText').textContent = 'كل 4 زيارات قهوة من اختيارك،
 const savedPhone = store.get('sana_phone'); if(savedPhone) phoneEl.value = savedPhone;
 const inv = new URLSearchParams(location.search).get('invoice'); if(inv) invEl.value = toLatin(inv);
 
+/* رسم فوري من الكاش المحلي (إن وُجد) ثم تحديث بالشبكة — لا انتظار فارغ عند الفتح */
+if(loadMenuCache()){ renderChips(); renderMenu(); }
 Promise.all([loadRemoteMenu(), loadRemoteOffers()]).then(() => { renderChips(); renderMenu(); scrollToHash(); });
 renderCartBar(); renderQR(); fillMenuCustomer(); syncOrderGate();
 try{
