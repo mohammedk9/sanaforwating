@@ -107,6 +107,8 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  // اهتزاز تأكيدي عند فتح الإشعار (على أجهزة تدعمه)
+  try { navigator.vibrate?.([120, 60, 120]); } catch (_) { /* ignore */ }
   const url = (event.notification.data && event.notification.data.url) || './';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeControlledClients: true }).then((clients) => {

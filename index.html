@@ -121,6 +121,10 @@
             <div class="order-no">رقم الطلب <strong id="orderNumber">—</strong></div>
             <div class="eta" id="statusHint" aria-live="polite">أدخل رقم طلبك لمتابعة حالته هنا.</div>
           </div>
+          <div class="order-progress" id="orderProgress" role="progressbar" aria-label="تقدّم تجهيز الطلب" aria-valuemin="0" aria-valuemax="100" aria-valuenow="33">
+            <div class="order-progress-fill" id="orderProgressFill"></div>
+          </div>
+          <div class="order-progress-labels" aria-hidden="true"><span>تم الاستلام</span><span>قيد التحضير</span><span>جاهز للاستلام</span></div>
           <div class="timeline" id="timeline">
             <div class="step done"><div class="step-icon"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M9.6 16.9L3.9 11.2a1 1 0 0 1 1.4-1.4l4.3 4.3 8.8-8.8a1 1 0 1 1 1.4 1.4z"/></svg></div><strong>تم الاستلام</strong><small>وصل طلبك بنجاح</small></div>
             <div class="step current"><div class="step-icon"><svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M5 8.5h11v6A5.5 5.5 0 0 1 10.5 20h-.4A5.5 5.5 0 0 1 5 14.5z"/><path fill="currentColor" d="M16 9.8h1.4a2.8 2.8 0 0 1 0 5.6H16z"/><path fill="currentColor" d="M7.6 2.8c.7.6 1.1 1.2 1.1 2 0 .7-.4 1.2-1.1 1.8 1 0 1.8-.9 1.8-1.8 0-.8-.6-1.5-1.8-2zM11.6 2.8c.7.6 1.1 1.2 1.1 2 0 .7-.4 1.2-1.1 1.8 1 0 1.8-.9 1.8-1.8 0-.8-.6-1.5-1.8-2z"/></svg></div><strong>قيد التحضير</strong><small>يعمل الفريق على طلبك</small></div>

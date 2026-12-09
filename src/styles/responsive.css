@@ -34,3 +34,27 @@
 .mu .ico,.mc-mu .ico,.ct-mu .ico,.bn-mu-ico{width:20px;height:20px}
 .lives .ico{width:16px;height:16px}
 .lives .ico.off{color:#d8cfc2}
+
+/* ——— بطاقة «متابعة طلبك»: شريط تقدّم + خط زمني أوضح + زر بيجر ——— */
+.order-progress{height:8px;border-radius:999px;background:#eee3d4;overflow:hidden;margin-top:12px}
+.order-progress-fill{height:100%;width:33%;border-radius:999px;background:linear-gradient(90deg,#b98a5a,#8a6240);transition:width .7s cubic-bezier(.22,1,.36,1)}
+.order-card.ready .order-progress-fill{background:linear-gradient(90deg,#6aafcf,#2a7191)}
+.order-card.is-cancelled-bar .order-progress-fill{background:#c98a80}
+.order-card.is-cancelled-bar .order-progress{background:#f3e0dc}
+.order-progress-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:6px}
+.order-card .eta{transition:background .3s,color .3s}
+.order-card.cancelled .eta{background:#f7ece9;color:#995346}
+.order-card.ready{box-shadow:0 18px 40px rgba(42,113,145,.16)}
+.order-card .status{transition:background .3s,color .3s}
+.order-card .status.ready{box-shadow:0 0 0 3px rgba(106,175,207,.28)}
+.order-card .timeline{margin-top:22px}
+.order-card .step-icon{width:44px;height:44px;font-size:16px;transition:transform .3s,box-shadow .3s,background .3s}
+.order-card .step.current .step-icon{animation:sanaStepPulse 1.8s ease-in-out infinite}
+.order-card .step strong{font-weight:700}
+.order-card .step.current strong{color:var(--green-ink)}
+.order-card .ready-message{border:1px solid #bcd8e8}
+.notify-btn{border:1.5px solid #b98a5a;color:#7a5327;background:#fdf6ec;font-weight:700}
+.notify-btn.is-subscribed{background:#e9f4f9;border-color:#6aafcf;color:var(--green-ink)}
+.notify-btn:disabled{opacity:.92;cursor:default}
+@keyframes sanaStepPulse{0%,100%{box-shadow:0 0 0 5px #dceff7}50%{box-shadow:0 0 0 9px rgba(106,175,207,.18)}}
+@media(max-width:560px){.order-card .step-icon{width:38px;height:38px}}

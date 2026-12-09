@@ -61,17 +61,48 @@ function normalizePhone(value: string): string {
 
 
 
-function markReady(orderNumber: string): void {
-  document.title = 'طلبك جاهز! — SANA';
+/** نصوص التنبيه لكل حالة — نفس النصوص في Edge Function ‏push (البيجر الحقيقي). */
+const STATUS_ALERT: Record<OrderStatus, { title: string; body: (n: string) => string; toast: string }> = {
+  ready: {
+    title: 'طلبك جاهز!',
+    body: (n) => `طلبك #${n} أصبح جاهزاً للاستلام.`,
+    toast: 'طلبك جاهز! تفضل بالاستلام.',
+  },
+  delivered: {
+    title: 'تم التسليم',
+    body: (n) => `طلبك #${n} سُلّم — بالعافية عليك.`,
+    toast: 'تم تسليم طلبك — بالعافية عليك',
+  },
+  cancelled: {
+    title: 'طلبك ملغي',
+    body: (n) => `طلبك #${n} أُلغي — تواصل مع الفريق.`,
+    toast: 'تم إلغاء الطلب — تواصل مع الفريق',
+  },
+  preparing: {
+    title: 'قيد التحضير',
+    body: (n) => `طلبك #${n} قيد التحضير.`,
+    toast: 'طلبك قيد التحضير',
+  },
+};
+
+/** تنبيه العميل بتغيّر حالة طلبه (محلياً): صوت + إشعار نظام + اهتزاز + عنوان الصفحة. */
+function announceStatus(orderNumber: string, status: OrderStatus): void {
+  const copy = STATUS_ALERT[status];
+  document.title = `${copy.title} — SANA`;
   playReadySound();
   showLocalNotification({
-    title: 'طلبك جاهز!',
-    body: `طلبك #${orderNumber} أصبح جاهزاً للاستلام.`,
+    title: copy.title,
+    body: copy.body(orderNumber),
     url: './',
     orderNumber,
     tag: `sana-order-${orderNumber}`,
   });
-  toast('طلبك جاهز! تفضل بالاستلام.');
+  try { navigator.vibrate?.(status === 'cancelled' ? [120, 60, 120] : [200, 100, 200]); } catch { /* ignore */ }
+  toast(copy.toast);
+}
+
+function markReady(orderNumber: string): void {
+  announceStatus(orderNumber, 'ready');
   document.body.classList.add('order-ready');
 
   const readyMsg = $<HTMLElement>('#readyMessage');
@@ -101,7 +132,11 @@ async function pollOrderStatus(orderNumber: string): Promise<void> {
     setStatus(status);
     saveOrder(orderNumber, saved?.number === orderNumber ? saved.phone : '', status);
 
-    if (status === 'ready' && prev !== 'ready' && prev !== 'delivered') markReady(orderNumber);
+    // تنبيه فوري عند أي تغيّر حقيقي بالحالة (جاهز/تم التسليم/ملغي) — لا يتكرر لنفس الحالة
+    if (status !== prev && status !== 'preparing') {
+      if (status === 'ready') markReady(orderNumber);
+      else announceStatus(orderNumber, status);
+    }
     if (status === 'ready' || status === 'delivered' || status === 'cancelled') stopPolling();
   } catch { /* ignore — ستعيد المحاولة */ } finally {
     pollInFlight = false;
@@ -128,6 +163,14 @@ function setStatus(status: OrderStatus): void {
   card?.classList.toggle('ready', status === 'ready' || status === 'delivered');
   card?.classList.toggle('cancelled', status === 'cancelled');
   if (badge) badge.className = 'status' + (status === 'ready' ? ' ready' : '');
+
+  // شريط التقدم: 33% تحضير، 66% جاهز، 100% تم التسليم، ملغي يجمّده ويلوّنه
+  const pct = status === 'delivered' ? 100 : status === 'ready' ? 66 : 33;
+  const fill = $<HTMLElement>('#orderProgressFill');
+  const bar = $<HTMLElement>('#orderProgress');
+  if (fill) fill.style.width = `${pct}%`;
+  if (bar) bar.setAttribute('aria-valuenow', String(pct));
+  card?.classList.toggle('is-cancelled-bar', status === 'cancelled');
 
   if (status === 'delivered') {
     if (badge) badge.textContent = 'تم التسليم';
@@ -454,22 +497,22 @@ export function initOrderView(): void {
     if (!btn) {
       btn = document.createElement('button');
       btn.id = 'notifyEnableBtn';
-      btn.className = 'btn light';
+      btn.className = 'btn light notify-btn';
       btn.style.marginTop = '10px';
       btn.style.width = '100%';
       const card = $('#orderCard');
       card?.appendChild(btn);
     }
     const st = pushStatus();
+    btn.classList.toggle('is-subscribed', st.subscribed);
     if (st.subscribed) {
-      btn.textContent = 'الإشعارات مفعّلة (جاهزية الطلب)';
+      btn.textContent = '🔔 البيجر مفعّل — سننبّهك عند جاهزية الطلب حتى بعد إغلاق الصفحة';
       btn.disabled = true;
-      btn.style.opacity = '.7';
     } else if (!st.supported) {
-      btn.textContent = 'إشعارات محلية على جهازك بنظام البيجر';
+      btn.textContent = '🔔 البيجر المحلي مفعّل تلقائياً — رنين وإشعار عند تغيّر حالة الطلب (أبقِ الصفحة مفتوحة)';
       btn.disabled = true;
     } else {
-      btn.textContent = 'تفعيل إشعارات «جاهزية الطلب»';
+      btn.textContent = '🔔 تفعيل البيجر — تنبيه فوري عند جاهزية طلبك';
       btn.disabled = false;
     }
     btn.onclick = async () => {
@@ -478,7 +521,7 @@ export function initOrderView(): void {
       btn!.textContent = 'جارٍ التفعيل…';
       const ok = await subscribeToOrder(num, loadSavedOrder()?.phone ?? '');
       renderNotifyButton();
-      toast(ok ? 'سيصلك إشعار عند الجاهزية حتى بعد إغلاق الصفحة' : 'لم يُفعَّل الإشعار — الحالة تُحدَّث كل 15 ثانية');
+      toast(ok ? 'تم تفعيل البيجر — سيصلك إشعار عند الجاهزية حتى بعد إغلاق الصفحة' : 'لم يُفعَّل الإشعار — الحالة تُحدَّث كل 15 ثانية مع رنين محلي');
     };
   }
   // عرض/تفعيل زر عند العرض الأولي وحالته

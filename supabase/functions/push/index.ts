@@ -59,9 +59,28 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   if (!SUPABASE_URL || !SERVICE_KEY) return json({ ok: false, error: 'missing-server-env' }, 500);
 
-  const body = (await req.json().catch(() => ({}))) as { orderNumber?: unknown };
-  const orderNumber = String(body.orderNumber ?? '');
+  const rawBody = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  // body قد يكون: { orderNumber } (من القلب/الاختبار) أو كامل Webhook: { record, old_record, type }
+  const record = (rawBody.record ?? {}) as Record<string, unknown>;
+  const oldRecord = (rawBody.old_record ?? {}) as Record<string, unknown>;
+  const orderNumber = String(rawBody.orderNumber ?? record.number ?? '').trim();
   if (!orderNumber) return json({ ok: false, error: 'missing-orderNumber' }, 400);
+  const status = String(record.status ?? '').trim().toLowerCase();
+  const oldStatus = String(oldRecord.status ?? '').trim().toLowerCase();
+
+  // نصوص الإشعار حسب الحالة (نفس نصوص الواجهة المحلية)
+  const COPY: Record<string, { title: string; body: string }> = {
+    ready: { title: 'طلبك جاهز!', body: `طلبك #${orderNumber} أصبح جاهزاً للاستلام.` },
+    delivered: { title: 'تم التسليم', body: `طلبك #${orderNumber} سُلّم — بالعافية عليك.` },
+    cancelled: { title: 'طلبك ملغي', body: `طلبك #${orderNumber} أُلغي — تواصل مع الفريق.` },
+  };
+  // مع Webhook: أرسل فقط عند تغيّر فعلي نحو حالة نهائية/جاهزية.
+  // بدون record (نداء مباشر): الحالة ready افتراضياً (توافق خلفي).
+  const target = status || oldStatus ? status : 'ready';
+  if (!COPY[target] || (oldStatus && oldStatus === target)) {
+    return json({ ok: true, skipped: true, status: target || null });
+  }
+  const copy = COPY[target];
 
   const { data: subs } = await sb<{ data: SubscriptionRow[] | null }>(
     `push_subscriptions?select=endpoint,p256dh,auth&order_number=eq.${encodeURIComponent(orderNumber)}`,
@@ -72,10 +91,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (!vapidPublic || !vapidPrivate) return json({ ok: false, error: 'missing-vapid' }, 500);
 
   const payload = JSON.stringify({
-    title: 'طلبك جاهز!',
-    body: `طلبك #${orderNumber} أصبح جاهزاً للاستلام.`,
+    title: copy.title,
+    body: copy.body,
     url: '/',
     orderNumber,
+    status: target,
     tag: `sana-order-${orderNumber}`,
     icon: '/assets/icon-192.png',
   });
@@ -84,9 +104,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
   for (const s of subs ?? []) {
     try {
       const res = await sendWebPush(s, payload, vapidPublic, vapidPrivate);
-      if (res.ok) sent++;
+      if (res.ok) { sent++; continue; }
+      // اشتراك منتهٍ/ملغي (404/410): احذفه حتى لا يتراكم
+      if (res.status === 404 || res.status === 410) {
+        await sb(`push_subscriptions?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: 'DELETE' }).catch(() => null);
+      }
     } catch {
-      // اشتراك منتهي — حدّثه لاحقاً
+      // خطأ شبكة عابر — أبقِ الاشتراك
     }
   }
 
