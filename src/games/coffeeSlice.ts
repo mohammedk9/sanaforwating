@@ -67,7 +67,7 @@ export function injectCoffeeSliceStyles(): void {
     .bn-face .face{width:100%;height:100%;display:block}
     .bn-ov{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgba(20,12,8,.72);border-radius:16px;padding:14px}
     .bn-ov.hide{display:none}
-    .bn-ov .panel{background:#fffdfa;border:1px solid var(--line);border-radius:20px;padding:18px 16px;text-align:center;max-width:300px;width:100%;max-height:100%;overflow:auto;box-shadow:var(--shadow)}
+    .bn-ov .panel{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:18px 16px;text-align:center;max-width:300px;width:100%;max-height:100%;overflow:auto;box-shadow:var(--shadow)}
     .bn-ov h1{font-size:24px;margin:6px 0 8px}
     .bn-ov p{font-size:12.5px;color:var(--muted);line-height:1.8;margin:0 0 10px}
     .bn-ov .big{font-size:42px;font-weight:800;color:var(--ink);line-height:1.1}
@@ -75,7 +75,7 @@ export function injectCoffeeSliceStyles(): void {
     .bn-ov .brand{display:flex;align-items:center;justify-content:center;gap:10px}
     .bn-ov .brand .face{width:52px;height:52px}
     .bn-ov .brand .sana{display:inline-block;width:52px;height:37px;background:#6aafd1;clip-path:path('M16,0H72Q88,0 88,16V140A21,21 0 0 0 130,140V16Q130,0 146,0H200Q216,0 216,16V140A22,22 0 0 0 260,140V16Q260,0 276,0H331Q347,0 347,16V222Q347,244 325,244H22Q0,244 0,222V16Q0,0 16,0Z');transform:scale(.158);transform-origin:top left}
-    .bn-ov button{font:inherit;font-weight:700;font-size:13px;min-height:46px;padding:11px 22px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:#fff8f0;cursor:pointer;box-shadow:0 3px 12px rgba(46,27,21,.18)}
+    .bn-ov button{font:inherit;font-weight:700;font-size:13px;min-height:46px;padding:11px 22px;border-radius:999px;border:2px solid var(--solid);background:var(--solid);color:var(--on-solid);cursor:pointer;box-shadow:0 3px 12px rgba(46,27,21,.18)}
     .bn-ov button:active{transform:scale(.96)}
     .bean-ninja .face .ec,.bean-ninja .face .sm,.bean-ninja .face .ouch{display:none}
     .bean-ninja .face.wink .eo,.bean-ninja .face.wink .ec{display:block}
@@ -83,8 +83,8 @@ export function injectCoffeeSliceStyles(): void {
     .bean-ninja .face.hurt .ouch{display:block}
     .bean-ninja .face.hurt .sm{display:none}
     .bean-ninja .cs-actions{display:flex;gap:8px;justify-content:center;margin-top:10px}
-    .bean-ninja .cs-btn{font:inherit;font-weight:700;font-size:13px;min-height:44px;padding:9px 17px;border-radius:999px;border:2px solid var(--line);background:#fffefa;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 2px 8px rgba(46,27,21,.06)}
-    .bean-ninja .cs-btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+    .bean-ninja .cs-btn{font:inherit;font-weight:700;font-size:13px;min-height:44px;padding:9px 17px;border-radius:999px;border:2px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 2px 8px rgba(46,27,21,.06)}
+    .bean-ninja .cs-btn.primary{background:var(--solid);color:var(--on-solid);border-color:var(--solid)}
     .bean-ninja .cs-btn.icon{width:46px;padding:0;font-size:18px}
     .bean-ninja .cs-btn:disabled{opacity:.55;cursor:default}
     .bean-ninja .cs-hint{text-align:center;color:var(--muted);font-size:13px;margin:10px 0 0;line-height:1.8}

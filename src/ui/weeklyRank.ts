@@ -18,7 +18,7 @@ function injectWeeklyRankStyles(): void {
   style.textContent = `
     .weekly-rank-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
     .weekly-rank-tabs button{flex:1 1 auto;font:inherit;font-weight:700;font-size:12.5px;padding:9px 10px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
-    .weekly-rank-tabs button[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+    .weekly-rank-tabs button[aria-selected="true"]{background:var(--solid);color:var(--on-solid);border-color:var(--solid)}
     .weekly-rank-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px dashed #eee7df}
     .weekly-rank-row:last-child{border-bottom:0}
     .weekly-rank-name{display:flex;align-items:center;gap:6px;font-size:13px;min-width:0}

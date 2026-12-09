@@ -16,7 +16,7 @@ function injectStyle(): void {
   s.id = STYLE_ID;
   s.textContent = `
     .game-zoom-bar{display:flex;align-items:center;gap:8px;justify-content:center;margin:0 0 12px;flex-wrap:wrap}
-    .game-zoom-btn{width:40px;height:40px;border-radius:999px;border:2px solid var(--line);background:#fffefa;color:var(--ink);display:grid;place-items:center;cursor:pointer}
+    .game-zoom-btn{width:40px;height:40px;border-radius:999px;border:2px solid var(--line);background:var(--paper);color:var(--ink);display:grid;place-items:center;cursor:pointer}
     .game-zoom-btn .ico{width:18px;height:18px}
     .game-zoom-btn:active{transform:scale(.92)}
     .game-zoom-btn:disabled{opacity:.45;cursor:default}

@@ -151,7 +151,7 @@ function renderLobby(): void {
       const value = i === 0 ? 'أنت' : (nameHints[i - 1] ?? `لاعب ${i + 1}`);
       return `<input data-player-name type="text" maxlength="14" value="${value}"
         aria-label="اسم اللاعب ${i + 1}"
-        style="border:1px solid #e9e0d5;background:#fffefa;border-radius:12px;padding:9px 11px;font:inherit;font-size:12px">`;
+        style="border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:9px 11px;font:inherit;font-size:12px">`;
     }).join('');
   };
 
@@ -241,7 +241,7 @@ function renderRoundIntro(match: MatchEngine, view: QuestionView): void {
     view.teams.length > 0
       ? `<div style="display:grid;gap:8px;margin-top:12px">${view.teams
           .map(
-            (team) => `<div style="border:1px solid #e9e0d5;border-radius:13px;padding:10px 12px;background:#fffdfa">
+            (team) => `<div style="border:1px solid var(--line);border-radius:13px;padding:10px 12px;background:var(--paper);color:var(--ink)">
               <b style="font-size:12px">${esc(team.name)}</b>
               <div style="font-size:11px;color:#8c8178">${team.memberIds
                 .map((id) => match.playerName(id))

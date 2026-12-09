@@ -13,7 +13,8 @@ export function injectGameRankStyles(): void {
   const style = document.createElement('style');
   style.id = STYLE_ID;
   style.textContent = `
-    .game-rank{margin-top:12px;border:1px solid var(--line);border-radius:16px;background:#fffdfa;padding:12px 14px}
+    .game-rank{margin-top:12px;border:1px solid var(--line);border-radius:16px;background:var(--paper);padding:12px 14px}
+    :root[data-theme="dark"] .game-rank{background:#241a14;border-color:#5a4636}
     .game-rank .gr-title{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;margin-bottom:8px}
     .game-rank .gr-title .ico{width:16px;height:16px;color:#a8794f}
     .game-rank .gr-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 8px;border-bottom:1px dashed #eee7df;font-size:12px}
@@ -23,7 +24,7 @@ export function injectGameRankStyles(): void {
     .game-rank .gr-row .gr-name.mine{font-weight:700;color:#2a7191}
     .game-rank .gr-pts{font-weight:700;color:#2a7191;white-space:nowrap}
     .game-rank .gr-empty,.game-rank .gr-loading{font-size:11px;color:var(--muted);text-align:center;padding:6px 0}
-    .game-rank .gr-select{width:100%;font:inherit;font-size:13px;font-weight:700;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fffefa;color:var(--ink);margin-bottom:10px;cursor:pointer}
+    .game-rank .gr-select{width:100%;font:inherit;font-size:13px;font-weight:700;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);margin-bottom:10px;cursor:pointer}
   `;
   document.head.append(style);
 }

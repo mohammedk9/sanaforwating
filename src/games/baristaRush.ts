@@ -63,10 +63,10 @@ export function injectBaristaStyles(): void {
     .barista-rush .hint{text-align:center;color:var(--muted);font-size:13px;margin:8px 0 0}
     .barista-rush .res{margin:10px auto 0;max-width:340px;text-align:center;border:1px dashed var(--acc,#301A14);border-radius:14px;padding:10px;line-height:1.7;animation:pop .35s}
     @keyframes pop{from{transform:scale(.9);opacity:0}}
-    .barista-rush .mu{display:grid;place-items:center;width:46px;height:46px;margin:10px auto 0;font:inherit;font-size:19px;padding:0;border-radius:50%;border:2px solid var(--line);background:#fffefa;color:var(--ink);cursor:pointer;box-shadow:0 2px 8px rgba(46,27,21,.07)}
+    .barista-rush .mu{display:grid;place-items:center;width:46px;height:46px;margin:10px auto 0;font:inherit;font-size:19px;padding:0;border-radius:50%;border:2px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:0 2px 8px rgba(46,27,21,.07)}
     .barista-rush .dif{display:flex;gap:8px;justify-content:center;margin-top:8px}
-    .barista-rush .dif button{font:inherit;font-weight:700;font-size:13px;min-height:42px;padding:7px 17px;border-radius:999px;border:2px solid var(--line);background:#fffefa;color:var(--ink);cursor:pointer;box-shadow:0 2px 8px rgba(46,27,21,.06)}
-    .barista-rush .dif button[aria-pressed="true"]{background:var(--acc,#301A14);color:var(--card,#FFFDF8);border-color:var(--acc,#301A14)}
+    .barista-rush .dif button{font:inherit;font-weight:700;font-size:13px;min-height:42px;padding:7px 17px;border-radius:999px;border:2px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:0 2px 8px rgba(46,27,21,.06)}
+    .barista-rush .dif button[aria-pressed="true"]{background:var(--solid);color:var(--on-solid);border-color:var(--solid)}
     [hidden]{display:none!important}
     @media (prefers-reduced-motion:reduce){.barista-rush *{animation:none!important}}
   `;

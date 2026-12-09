@@ -13,13 +13,13 @@
 .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 
 /* ——— أزرار ألعاب واضحة بنمط أزرار الرسم (حبوبية بأيقونة) ——— */
-.game-play-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;font:inherit;font-weight:700;font-size:12.5px;min-height:42px;padding:9px 17px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:#fff8f0;cursor:pointer;box-shadow:0 3px 12px rgba(46,27,21,.18);transition:transform .12s,opacity .15s;white-space:nowrap}
+.game-play-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;font:inherit;font-weight:700;font-size:12.5px;min-height:42px;padding:9px 17px;border-radius:999px;border:2px solid var(--solid);background:var(--solid);color:var(--on-solid);cursor:pointer;box-shadow:0 3px 12px rgba(46,27,21,.18);transition:transform .12s,opacity .15s;white-space:nowrap}
 .game-play-btn:hover{opacity:.92}
 .game-play-btn:active{transform:scale(.96)}
 .game-play-btn:focus-visible{outline:3px solid rgba(42,113,145,.45);outline-offset:2px}
 .game-icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:700;min-height:44px;padding:10px 16px;border-radius:999px;border:2px solid var(--line);box-shadow:0 2px 8px rgba(46,27,21,.06)}
 .game-icon-btn:active{transform:scale(.97)}
-.game-icon-btn[aria-pressed="true"]{background:var(--ink);color:#fff8f0;border-color:var(--ink)}
+.game-icon-btn[aria-pressed="true"]{background:var(--solid);color:var(--on-solid);border-color:var(--solid)}
 .close-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:15px;border:2px solid var(--line);background:#fffefa;color:#6c5a4c;box-shadow:0 2px 8px rgba(46,27,21,.06)}
 .close-btn:active{transform:scale(.94)}
 

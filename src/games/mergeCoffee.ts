@@ -48,7 +48,7 @@ export function injectMergeCoffeeStyles(): void {
   style.id = STYLE_ID;
   style.textContent = `
     .merge-coffee .mc-hud{display:flex;justify-content:space-between;align-items:center;gap:8px;max-width:340px;margin:0 auto 10px;font-weight:700;font-size:14px}
-    .merge-coffee .mc-nw{font:inherit;font-weight:700;font-size:13px;min-height:42px;padding:8px 17px;border-radius:999px;border:2px solid var(--line);background:#fffefa;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 2px 8px rgba(46,27,21,.06)}
+    .merge-coffee .mc-nw{font:inherit;font-weight:700;font-size:13px;min-height:42px;padding:8px 17px;border-radius:999px;border:2px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 2px 8px rgba(46,27,21,.06)}
     .merge-coffee .mc-board{position:relative;width:100%;max-width:340px;aspect-ratio:1;margin:0 auto;background:var(--line);border-radius:14px;touch-action:none;user-select:none}
     .merge-coffee .mc-cell,.merge-coffee .mc-tile{position:absolute;width:calc(25% - 8px);height:calc(25% - 8px);border-radius:10px}
     .merge-coffee .mc-cell{background:rgba(0,0,0,.08)}
@@ -59,7 +59,7 @@ export function injectMergeCoffeeStyles(): void {
     @keyframes mcgrow{50%{transform:scale(1.18)}}
     .merge-coffee .mc-hint{text-align:center;color:var(--muted);font-size:14px;margin:10px 0 0}
     .merge-coffee .mc-res{margin:12px auto 0;max-width:340px;text-align:center;border:1px dashed var(--accent,#301A14);border-radius:14px;padding:12px;line-height:1.7}
-    .merge-coffee .mc-mu{display:grid;place-items:center;width:46px;height:46px;margin:10px auto 0;font:inherit;font-size:19px;padding:0;border-radius:50%;border:2px solid var(--line);background:#fffefa;color:var(--ink);cursor:pointer;box-shadow:0 2px 8px rgba(46,27,21,.07)}
+    .merge-coffee .mc-mu{display:grid;place-items:center;width:46px;height:46px;margin:10px auto 0;font:inherit;font-size:19px;padding:0;border-radius:50%;border:2px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:0 2px 8px rgba(46,27,21,.07)}
     @media (prefers-reduced-motion:reduce){.merge-coffee .mc-tile{transition:none}.merge-coffee .mc-tile.n,.merge-coffee .mc-tile.g{animation:none}}
   `;
   document.head.append(style);

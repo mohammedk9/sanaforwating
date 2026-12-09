@@ -134,11 +134,11 @@ function renderRoomBox(): void {
       </p>
       <div class="field" style="margin:10px 0 6px">
         <input id="roomName" maxlength="14" placeholder="اسمك" value="مستخدم"
-          style="border:1px solid #e9e0d5;background:#fffefa;border-radius:12px;padding:10px 12px;font:inherit;font-size:12px;width:100%">
+          style="border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:10px 12px;font:inherit;font-size:12px;width:100%">
       </div>
       <div class="field" style="margin-bottom:10px">
         <input id="joinCode" maxlength="5" placeholder="رمز الغرفة (إن انضممت)"
-          style="border:1px solid #e9e0d5;background:#fffefa;border-radius:12px;padding:10px 12px;font:inherit;font-size:12px;width:100%;text-align:center;letter-spacing:4px">
+          style="border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:10px 12px;font:inherit;font-size:12px;width:100%;text-align:center;letter-spacing:4px">
       </div>
       <div class="room-actions">
         <button class="btn" id="createRoomBtn">أنشئ غرفة</button>
