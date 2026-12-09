@@ -619,8 +619,13 @@ function initExternalOrderForm(): void {
   const btn = $<HTMLButtonElement>('#externalOrderBtn');
   if (!btn) return;
 
-  // بوابة الطلب: لا يُسمح بالتأكيد قبل رقم جوال صحيح + تحديد الموقع (GPS أو إحداثيات يدوية)
+  // بوابة الطلب: رقم جوال صحيح + (للتوصيل: موقع عبر GPS أو تفاصيل مكتوبة يدوياً) —
+  // الاستلام من المحل لا يحتاج موقعاً أصلاً، فلا يُحجب بتعطّل GPS/رفض الإذن.
   const phoneInput = $<HTMLInputElement>('#extPhone');
+  const addressInput = $<HTMLInputElement>('#extAddress');
+  const detailsInput = $<HTMLInputElement>('#extLocDetails');
+  const mapsInput = $<HTMLInputElement>('#extMaps');
+  const typeSelect = $<HTMLSelectElement>('#extDeliveryType');
   /** تحليل يدوي: «24.7136, 46.6753» مكتوبة في حقل العنوان عند تعذّر GPS. */
   const parseCoords = (s: string): { lat: number; lng: number } | null => {
     const m = s.trim().match(/^(-?\d{1,3}(?:\.\d+)?)\s*[,،]\s*(-?\d{1,3}(?:\.\d+)?)$/);
@@ -628,20 +633,75 @@ function initExternalOrderForm(): void {
     const la = Number(m[1]), lo = Number(m[2]);
     return la >= -90 && la <= 90 && lo >= -180 && lo <= 180 ? { lat: la, lng: lo } : null;
   };
-  const currentCoords = (): { lat: number; lng: number } | null =>
-    lat !== null && lng !== null ? { lat, lng } : parseCoords($<HTMLInputElement>('#extAddress')?.value ?? '');
-  const syncGate = (): void => {
-    const okPhone = /^05\d{8}$/.test(normalizePhone(phoneInput?.value ?? ''));
-    const okLoc = currentCoords() !== null;
-    btn.disabled = !okPhone || !okLoc;
-    btn.title = !okPhone ? 'أدخل رقم جوال صحيح (05 + 8 أرقام) لتأكيد الطلب'
-      : !okLoc ? 'حدّد موقعك عبر زر «موقعي الحالي» لتأكيد الطلب' : '';
+  /** استخراج الإحداثيات من أي رابط خرائط مُلصق — بديل يدوي كامل عن GPS. */
+  const coordsFromMapsUrl = (s: string): { lat: number; lng: number } | null => {
+    const text = String(s || '').trim();
+    if (!text) return null;
+    const valid = (la: number, lo: number) =>
+      Number.isFinite(la) && Number.isFinite(lo) && la >= -90 && la <= 90 && lo >= -180 && lo <= 180 && !(la === 0 && lo === 0)
+        ? { lat: la, lng: lo } : null;
+    // ?q=24.71,46.67 / ?ll=… / ?center=… / ?destination=… / ?query=… / ‏@24.71,46.67,17z
+    let m = text.match(/[?&](?:q|ll|center|destination|query|daddr)=(-?\d{1,3}(?:\.\d+)?)\s*[,،]\s*(-?\d{1,3}(?:\.\d+)?)/i);
+    if (m) { const c = valid(Number(m[1]), Number(m[2])); if (c) return c; }
+    m = text.match(/@(-?\d{1,3}(?:\.\d+)?)\s*[,،]\s*(-?\d{1,3}(?:\.\d+)?)/);
+    if (m) { const c = valid(Number(m[1]), Number(m[2])); if (c) return c; }
+    // ‏/place/…/@lat,lng أو ‏/search/lat,lng أو ‏/dir/…/lat,lng
+    m = text.match(/\/[^/\s]*?(-?\d{1,3}(?:\.\d+)?)\s*[,،]\s*(-?\d{1,3}(?:\.\d+)?)(?:\/|\?|#|$)/);
+    if (m) { const c = valid(Number(m[1]), Number(m[2])); if (c) return c; }
+    return null;
   };
-  phoneInput?.addEventListener('input', syncGate);
-  $<HTMLInputElement>('#extAddress')?.addEventListener('input', syncGate);
-
   let lat: number | null = null;
   let lng: number | null = null;
+  const currentCoords = (): { lat: number; lng: number } | null => {
+    if (lat !== null && lng !== null) return { lat, lng };
+    const fromAddr = parseCoords(addressInput?.value ?? '');
+    if (fromAddr) return fromAddr;
+    const fromDetails = parseCoords(detailsInput?.value ?? '');
+    if (fromDetails) return fromDetails;
+    return coordsFromMapsUrl(mapsInput?.value ?? '');
+  };
+  /** توصيلاً كان أم استلاماً: هل عرّف العميل موقعه بأي طريقة؟ */
+  const hasLocation = (): boolean => {
+    if (currentCoords()) return true;
+    const details = (detailsInput?.value ?? '').trim();
+    if (details.length >= 8) return true; // تفاصيل مكتوبة كافية للتوصيل/التواصل
+    return (addressInput?.value ?? '').trim().length >= 8;
+  };
+  const isPickup = (): boolean => (typeSelect?.value ?? 'delivery') === 'pickup' || (typeSelect?.value ?? 'delivery') === 'car_pickup';
+  const syncGate = (): void => {
+    const okPhone = /^05\d{8}$/.test(normalizePhone(phoneInput?.value ?? ''));
+    const okLoc = isPickup() || hasLocation();
+    btn.disabled = !okPhone || !okLoc;
+    btn.title = !okPhone ? 'أدخل رقم جوال صحيح (05 + 8 أرقام) لتأكيد الطلب'
+      : !okLoc ? 'حدّد موقعك عبر «موقعي الحالي (GPS)» أو اكتب تفاصيل الموقع يدوياً — أو اختر الاستلام من المحل' : '';
+  };
+  phoneInput?.addEventListener('input', syncGate);
+  addressInput?.addEventListener('input', syncGate);
+  detailsInput?.addEventListener('input', syncGate);
+  mapsInput?.addEventListener('input', syncGate);
+  typeSelect?.addEventListener('change', syncGate);
+
+  // زر «البديل اليدوي»: يفتح/يغلق حقل تفاصيل الموقع، ويُفتح تلقائياً عند فشل GPS أو رفض إذنه.
+  const manualBtn = $<HTMLButtonElement>('#manualLocBtn');
+  const manualBox = $<HTMLElement>('#manualLocBox');
+  const openManualLocation = (open = true): void => {
+    if (!manualBox) return;
+    manualBox.hidden = !open;
+    manualBtn?.setAttribute('aria-expanded', String(open));
+  };
+  manualBtn?.addEventListener('click', () => {
+    const willOpen = manualBox ? manualBox.hidden !== false : true;
+    openManualLocation(willOpen);
+    if (willOpen) detailsInput?.focus();
+  });
+  // لصق رابط خرائط ⇒ استخراج فوري للموقع (بديل كامل عن GPS)
+  mapsInput?.addEventListener('input', () => {
+    const c = coordsFromMapsUrl(mapsInput?.value ?? '');
+    if (c && (lat === null || lng === null)) {
+      const st = $('#locateStatus');
+      if (st) st.textContent = `تم استخراج موقعك من رابط الخرائط: ${c.lat}, ${c.lng}`;
+    }
+  });
 
   // تعبئة بيانات العميل المحفوظة على نفس الجهاز (اختصار للطلبات التالية)
   const savedCustomer = loadCustomer();
@@ -672,38 +732,69 @@ function initExternalOrderForm(): void {
   $('#extDeliveryType')?.addEventListener('change', () => {
     const type = ($<HTMLSelectElement>('#extDeliveryType')?.value ?? 'delivery');
     const addrBox = $<HTMLElement>('#extAddressBox');
+    // الاستلام من المحل: لا موقع إطلاقاً. الاستلام من السيارة: الموقع اختياري (للعثور على العميل)
     if (addrBox) addrBox.style.display = type === 'pickup' ? 'none' : '';
+    const carBox = $<HTMLElement>('#extCarBox');
+    if (carBox) carBox.hidden = type !== 'car_pickup';
   });
 
-  $('#locateBtn')?.addEventListener('click', () => {
+  const locateBtn = $<HTMLButtonElement>('#locateBtn');
+  let locating = false;
+  locateBtn?.addEventListener('click', () => {
+    if (locating) return;
     const status = $('#locateStatus');
+    const setStatus = (msg: string): void => { if (status) status.textContent = msg; };
     if (!navigator.geolocation) {
-      if (status) status.textContent = 'المتصفح لا يدعم تحديد الموقع.';
+      setStatus('المتصفح لا يدعم تحديد الموقع (GPS). اكتب تفاصيل موقعك يدوياً في الحقل التالي أو الصق رابط خرائط موقعك — الطلب سيصل كاملاً.');
+      openManualLocation(true);
+      detailsInput?.focus();
       return;
     }
-    if (status) status.textContent = 'جارٍ تحديد موقعك…';
+    // GPS يُحظر تماماً خارج سياق آمن (HTTPS) — نوجّه للبديل اليدوي فوراً بدل انتظارٍ فاشل
+    if (!window.isSecureContext && location.hostname !== 'localhost') {
+      setStatus('تنبيه: تحديد الموقع بالـ GPS يتطلب اتصالاً آمناً (HTTPS). اكتب تفاصيل موقعك يدوياً بالأسفل أو الصق رابط خرائط موقعك وسيصل طلبك كاملاً.');
+      openManualLocation(true);
+      detailsInput?.focus();
+      return;
+    }
+    locating = true;
+    locateBtn.disabled = true;
+    const done = (): void => { locating = false; locateBtn.disabled = false; };
+    setStatus('جارٍ تحديد موقعك بالـ GPS… قد يستغرق حتى 20 ثانية في أول مرة. يمكنك إلغاء ذلك وكتابة التفاصيل يدوياً بالأسفل.');
+    const onPos = (pos: GeolocationPosition): void => {
+      lat = Math.round(pos.coords.latitude * 1e6) / 1e6;
+      lng = Math.round(pos.coords.longitude * 1e6) / 1e6;
+      const full = `${lat}, ${lng}`;
+      if (addressInput && !addressInput.value.trim()) addressInput.value = full;
+      if (mapsInput && !mapsInput.value.trim()) mapsInput.value = `https://www.google.com/maps?q=${lat},${lng}`;
+      const acc = pos.coords.accuracy ? ` (دقة ±${Math.round(pos.coords.accuracy)} م)` : '';
+      setStatus(`تم تحديد موقعك${acc}: ${full}`);
+      syncGate();
+      done();
+    };
+    const onErr = (err: GeolocationPositionError, retried: boolean): void => {
+      // عند المهلة/عدم التوفر: إعادة محاولة تلقائية بدقة أقل (شبكة/Wi-Fi) تنجح غالباً
+      if (!retried && err.code !== err.PERMISSION_DENIED) {
+        setStatus('لم تصل إشارة GPS بعد — إعادة المحاولة بدقة أقل… أو اكتب التفاصيل يدوياً بالأسفل.');
+        navigator.geolocation.getCurrentPosition(onPos, (e2) => onErr(e2, true), {
+          enableHighAccuracy: false, timeout: 15000, maximumAge: 120000,
+        });
+        return;
+      }
+      done();
+      if (err.code === err.PERMISSION_DENIED)
+        setStatus('تم رفض إذن الموقع. لا مشكلة — اكتب تفاصيل موقعك يدوياً في الحقل التالي أو الصق رابط خرائط موقعك، وسيصل طلبك كاملاً. يمكنك أيضاً تفعيل الإذن من إعدادات المتصفح والمحاولة مجدداً.');
+      else if (err.code === err.POSITION_UNAVAILABLE)
+        setStatus('الموقع غير متاح الآن — تأكد أن GPS مفعّل في جهازك، أو اكتب تفاصيل موقعك يدوياً بالأسفل / الصق رابط خرائط موقعك.');
+      else
+        setStatus('انتهت مهلة تحديد الموقع. حاول «موقعي الحالي» مجدداً، أو اكتب تفاصيل موقعك يدوياً بالأسفل — الطلب لا يحتاج GPS حتماً.');
+      openManualLocation(true);
+    };
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        lat = Math.round(pos.coords.latitude * 1e6) / 1e6;
-        lng = Math.round(pos.coords.longitude * 1e6) / 1e6;
-        const addr = $<HTMLInputElement>('#extAddress');
-        const full = `${lat}, ${lng}`;
-        if (addr && !addr.value.trim()) addr.value = full;
-        if (status) status.textContent = `تم تحديد موقعك: ${full}`;
-        syncGate();
-        // رابط خرائط تلقائي اختياري
-        const maps = $<HTMLInputElement>('#extMaps');
-        if (maps && !maps.value.trim()) maps.value = `https://www.google.com/maps?q=${lat},${lng}`;
-      },
-      (err) => {
-        if (status) status.textContent =
-          err.code === err.PERMISSION_DENIED
-            ? 'تم رفض إذن الموقع. فعّله من إعدادات المتصفح، أو اكتب إحداثيات موقعك (خط العرض، خط الطول) في حقل العنوان.'
-            : err.code === err.POSITION_UNAVAILABLE
-              ? 'الموقع غير متاح الآن. تحقق من تفعيل GPS ثم اضغط «موقعي الحالي» مرة أخرى.'
-              : 'انتهت مهلة تحديد الموقع. اضغط «موقعي الحالي» مرة أخرى، أو اكتب إحداثيات موقعك في حقل العنوان.';
-      },
-      { enableHighAccuracy: true, timeout: 8000 },
+      onPos,
+      (err) => onErr(err, false),
+      // مهلة أطول + قبول موقع مخزّن حديث ⇒ نجاح فوري في أغلب المرات بدل فشل الـ8 ثوانٍ والدقة العالية وحدهما
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 },
     );
   });
 
@@ -716,7 +807,7 @@ function initExternalOrderForm(): void {
     const itemName = first ? first.name : undefined;
     const itemId = first ? first.id : null;
     const qty = Math.min(Math.max(Number(first ? first.quantity : 1), 1), 20);
-    const type = ($<HTMLSelectElement>('#extDeliveryType')?.value ?? 'delivery') as 'delivery' | 'pickup';
+    const type = ($<HTMLSelectElement>('#extDeliveryType')?.value ?? 'delivery') as 'delivery' | 'pickup' | 'car_pickup';
     const address = ($<HTMLInputElement>('#extAddress')?.value ?? '').trim();
     const mapsUrl = ($<HTMLInputElement>('#extMaps')?.value ?? '').trim();
     const notes = ($<HTMLInputElement>('#extNotes')?.value ?? '').trim();
@@ -731,17 +822,21 @@ function initExternalOrderForm(): void {
       $<HTMLInputElement>('#extPhone')?.focus();
       return;
     }
-    const coords = currentCoords();
-    if (!coords) {
-      note('حدّد موقعك عبر زر «موقعي الحالي» قبل تأكيد الطلب.');
-      $('#locateBtn')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const coords = currentCoords(); // قد يكون null عند الاكتفاء بالتفاصيل المكتوبة — الخادم يقبل ذلك
+    const locDetails = (detailsInput?.value ?? '').trim();
+    if (type === 'delivery' && !coords && !locDetails && address.length < 8) {
+      note('للتوصيل حدّد موقعك: بالـ GPS عبر «موقعي الحالي»، أو اكتب تفاصيل الموقع يدوياً (الحي والشارع والمبنى)، أو الصق رابط خرائط موقعك.');
+      openManualLocation(true);
+      (detailsInput ?? addressInput)?.focus();
       return;
     }
-    if (type === 'delivery' && !address) {
-      note('للتوصيل اكتب العنوان أو اضغط «موقعي الحالي».');
-      $<HTMLInputElement>('#extAddress')?.focus();
-      return;
-    }
+    const locIsCoords = !!locDetails && parseCoords(locDetails) !== null;
+    const carDesc = type === 'car_pickup' ? ($<HTMLInputElement>('#extCarDesc')?.value ?? '').trim() : '';
+    const finalAddress = [
+      address,
+      locDetails && !locIsCoords ? `تفاصيل الموقع: ${locDetails}` : '',
+      carDesc ? `الاستلام من السيارة: ${carDesc}` : '',
+    ].filter(Boolean).join(' — ');
     if (mapsUrl && !/^https?:\/\//.test(mapsUrl)) {
       note('رابط الخرائط يجب أن يبدأ بـ https://');
       return;
@@ -765,15 +860,15 @@ function initExternalOrderForm(): void {
         quantity: qty,
         extraItems: lines.slice(1).map((l) => extExtraItem(l.id, l.name, l.quantity)),
         deliveryType: type,
-        address,
-        lat: coords.lat,
-        lng: coords.lng,
-        mapsUrl: mapsUrl || `https://www.google.com/maps?q=${coords.lat},${coords.lng}`,
+        address: finalAddress,
+        lat: coords?.lat ?? null,
+        lng: coords?.lng ?? null,
+        mapsUrl: mapsUrl || (coords ? `https://www.google.com/maps?q=${coords.lat},${coords.lng}` : ''),
         notes,
       });
       note(`تم إنشاء طلبك! رقم الطلب: ${result.number} — احتفظ به للمتابعة.`, 'success');
       toast(`تم استلام طلبك #${result.number}`);
-      saveCustomer({ name, phone, address, notes });
+      saveCustomer({ name, phone, address: finalAddress, notes });
       const num = $('#orderNumber');
       if (num) num.textContent = result.number;
       saveOrder(result.number, phone, 'preparing');

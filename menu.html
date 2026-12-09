@@ -465,12 +465,22 @@ body:has(.cart-bar:not([hidden])) .fab{bottom:84px}
       <div class="field"><label for="oName">اسمك</label><input id="oName" placeholder="مستخدم"></div>
       <div class="field"><label for="oPhone">رقم الجوال</label><input id="oPhone" type="tel" inputmode="numeric" placeholder="05XXXXXXXX" maxlength="14"></div>
       <div class="field"><label for="oType">نوع الطلب</label>
-        <select id="oType"><option value="delivery">توصيل</option><option value="pickup">استلام من المحل</option></select>
+        <select id="oType"><option value="delivery">توصيل</option><option value="pickup">استلام من المحل</option><option value="car_pickup">استلام من السيارة</option></select>
       </div>
       <div class="field" id="oAddressField"><label for="oAddress">عنوان التوصيل</label><input id="oAddress" placeholder="الحي، الشارع، رقم المبنى…"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">
-        <button class="btn btn-ghost" id="oLocateBtn" type="button">موقعي الحالي</button>
+        <button class="btn btn-ghost" id="oLocateBtn" type="button">موقعي الحالي (GPS)</button>
+        <button class="btn btn-ghost" id="oManualLocBtn" type="button" aria-expanded="false" aria-controls="oManualLocBox">أو اكتب تفاصيل الموقع يدوياً</button>
         <span id="oLocateStatus" style="font-size:11px;color:var(--muted)">سيُملأ العنوان تلقائياً بإحداثيات GPS</span>
+      </div>
+      <div id="oManualLocBox" hidden>
+        <div class="field" style="margin-top:8px"><label for="oLocDetails">تفاصيل الموقع (يدوي)</label><input id="oLocDetails" placeholder="الحي، الشارع، رقم المبنى، علامة مميزة قريبة…" autocomplete="street-address"></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px">مثال: حي النرجس، شارع الأمير سلمان، مبنى 12 بجانب صيدلية النهدي. يمكنك أيضاً لصق رابط موقعك من خرائط Google في حقل «رابط الخرائط» بالأسفل وسيُستخرج منه الموقع تلقائياً.</div>
+      </div>
+      <div class="field" style="margin-top:8px"><label for="oMaps">رابط Google Maps (اختياري — أو الصق رابط موقعك هنا بدل GPS)</label><input id="oMaps" placeholder="https://www.google.com/maps?q=… أو رابط المشاركة من الخرائط" dir="ltr"></div>
+      <div id="oCarBox" hidden>
+        <div class="field" style="margin-top:8px"><label for="oCarDesc">سيارتك (اللون، النوع، رقم اللوحة)</label><input id="oCarDesc" placeholder="مثال: تويوتا كامري بيضاء — لوحة أ ب ج 1234"></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px">سنُخرج إليك الطلب إلى سيارتك عند وصولك. صف لنا سيارتك هنا، وإذا أردت يمكنك أيضاً تحديد موقعك بالـ GPS أعلاه (اختياري) ليسهل العثور عليك.</div>
       </div>
       <div class="field"><label for="oNotes">ملاحظات (اختياري)</label><input id="oNotes" placeholder="بدون سكر، حساسية…"></div>
       <button class="btn btn-dark" id="orderSubmit" type="button">تأكيد الطلب</button>
@@ -862,11 +872,16 @@ $('#cartClose')?.addEventListener('click', closeCart);
 $('#cartModal')?.addEventListener('click', e => { if(e.target.id === 'cartModal') closeCart(); });
 $('#orderAgain')?.addEventListener('click', resetOrder);
 $('#oType')?.addEventListener('change', () => {
-  const pickup = $('#oType').value === 'pickup';
+  const type = $('#oType').value;
+  const pickup = type === 'pickup';
   $('#oAddressField').style.display = pickup ? 'none' : '';
+  // الاستلام من المحل: لا موقع. الاستلام من السيارة: الموقع اختياري + صندوق وصف السيارة
+  const carBox = $('#oCarBox');
+  if(carBox) carBox.hidden = type !== 'car_pickup';
+  syncOrderGate();
 });
 
-/* بوابة الطلب: لا يُسمح بالتأكيد قبل رقم جوال صحيح + تحديد الموقع (GPS أو إحداثيات يدوية) — في التوصيل والاستلام معاً */
+/* بوابة الطلب: رقم جوال صحيح + (للتوصيل: موقع عبر GPS أو تفاصيل مكتوبة يدوياً) — الاستلام لا يحتاج موقعاً */
 let oLat = null, oLng = null;
 /** تحليل يدوي: «24.7136, 46.6753» مكتوبة في حقل العنوان عند تعذّر GPS. */
 function parseOCoords(s){
@@ -875,39 +890,112 @@ function parseOCoords(s){
   const la = Number(m[1]), lo = Number(m[2]);
   return la >= -90 && la <= 90 && lo >= -180 && lo <= 180 ? {lat: la, lng: lo} : null;
 }
+/** استخراج الإحداثيات من أي رابط خرائط مُلصق — بديل يدوي كامل عن GPS. */
+function coordsFromMapsUrl(s){
+  const text = String(s || '').trim();
+  if(!text) return null;
+  const valid = (la, lo) => Number.isFinite(la) && Number.isFinite(lo) && la >= -90 && la <= 90 && lo >= -180 && lo <= 180 && !(la === 0 && lo === 0) ? {lat: la, lng: lo} : null;
+  let m = text.match(/[?&](?:q|ll|center|destination|query|daddr)=(-?\d{1,3}(?:\.\d+)?)\s*[,،]\s*(-?\d{1,3}(?:\.\d+)?)/i);
+  if(m){ const c = valid(Number(m[1]), Number(m[2])); if(c) return c; }
+  m = text.match(/@(-?\d{1,3}(?:\.\d+)?)\s*[,،]\s*(-?\d{1,3}(?:\.\d+)?)/);
+  if(m){ const c = valid(Number(m[1]), Number(m[2])); if(c) return c; }
+  m = text.match(/\/[^/\s]*?(-?\d{1,3}(?:\.\d+)?)\s*[,،]\s*(-?\d{1,3}(?:\.\d+)?)(?:\/|\?|#|$)/);
+  if(m){ const c = valid(Number(m[1]), Number(m[2])); if(c) return c; }
+  return null;
+}
 function oCoords(){
   if(oLat !== null && oLng !== null) return {lat: oLat, lng: oLng};
-  return parseOCoords($('#oAddress')?.value || '');
+  const fromAddr = parseOCoords($('#oAddress')?.value || '');
+  if(fromAddr) return fromAddr;
+  const fromDetails = parseOCoords($('#oLocDetails')?.value || '');
+  if(fromDetails) return fromDetails;
+  return coordsFromMapsUrl($('#oMaps')?.value || '');
+}
+function oHasLocation(){
+  if(oCoords()) return true;
+  if((($('#oLocDetails')?.value || '').trim().length) >= 8) return true;
+  return (($('#oAddress')?.value || '').trim().length) >= 8;
 }
 function syncOrderGate(){
   const okPhone = !!normPhone(($('#oPhone')?.value || ''));
-  const okLoc = !!oCoords();
+  const okLoc = ($('#oType')?.value === 'pickup' || $('#oType')?.value === 'car_pickup') || oHasLocation();
   const b = $('#orderSubmit');
   if(b){
     b.disabled = !okPhone || !okLoc;
     b.title = !okPhone ? 'أدخل رقم جوال صحيح (05 + 8 أرقام) لتأكيد الطلب'
-      : !okLoc ? 'حدّد موقعك عبر زر «موقعي الحالي» لتأكيد الطلب' : '';
+      : !okLoc ? 'حدّد موقعك عبر «موقعي الحالي (GPS)» أو اكتب تفاصيل الموقع يدوياً — أو اختر الاستلام من المحل' : '';
   }
 }
 $('#oPhone')?.addEventListener('input', syncOrderGate);
 $('#oAddress')?.addEventListener('input', syncOrderGate);
+$('#oLocDetails')?.addEventListener('input', syncOrderGate);
+$('#oMaps')?.addEventListener('input', () => {
+  syncOrderGate();
+  const c = coordsFromMapsUrl($('#oMaps')?.value || '');
+  if(c && (oLat === null || oLng === null)){
+    const st = $('#oLocateStatus');
+    if(st) st.textContent = 'تم استخراج موقعك من رابط الخرائط: ' + c.lat + ', ' + c.lng;
+  }
+});
+// زر «البديل اليدوي»: يفتح/يغلق حقل تفاصيل الموقع، ويُفتح تلقائياً عند فشل GPS أو رفض إذنه
+function openManualLocation(open){
+  const box = $('#oManualLocBox');
+  if(!box) return;
+  box.hidden = !open;
+  $('#oManualLocBtn')?.setAttribute('aria-expanded', String(open));
+}
+$('#oManualLocBtn')?.addEventListener('click', () => {
+  const box = $('#oManualLocBox');
+  const willOpen = box ? box.hidden : true;
+  openManualLocation(willOpen);
+  if(willOpen) $('#oLocDetails')?.focus();
+});
+let oLocating = false;
 $('#oLocateBtn')?.addEventListener('click', () => {
+  if(oLocating) return;
   const status = $('#oLocateStatus');
-  if(!navigator.geolocation){ if(status) status.textContent = 'المتصفح لا يدعم تحديد الموقع.'; return; }
-  if(status) status.textContent = 'جارٍ الإرسال…';
-  navigator.geolocation.getCurrentPosition(pos => {
+  const setStatus = (msg) => { if(status) status.textContent = msg; };
+  if(!navigator.geolocation){
+    setStatus('المتصفح لا يدعم تحديد الموقع (GPS). اكتب تفاصيل موقعك يدوياً في الحقل التالي أو الصق رابط خرائط موقعك — الطلب سيصل كاملاً.');
+    openManualLocation(true); $('#oLocDetails')?.focus();
+    return;
+  }
+  if(!window.isSecureContext && location.hostname !== 'localhost'){
+    setStatus('تنبيه: تحديد الموقع بالـ GPS يتطلب اتصالاً آمناً (HTTPS). اكتب تفاصيل موقعك يدوياً بالأسفل أو الصق رابط خرائط موقعك وسيصل طلبك كاملاً.');
+    openManualLocation(true); $('#oLocDetails')?.focus();
+    return;
+  }
+  oLocating = true;
+  const btn = $('#oLocateBtn'); if(btn) btn.disabled = true;
+  const done = () => { oLocating = false; if(btn) btn.disabled = false; };
+  setStatus('جارٍ تحديد موقعك بالـ GPS… قد يستغرق حتى 20 ثانية في أول مرة. يمكنك كتابة التفاصيل يدوياً بالأسفل بدلاً من الانتظار.');
+  const onPos = (pos) => {
     oLat = Math.round(pos.coords.latitude * 1e6) / 1e6; oLng = Math.round(pos.coords.longitude * 1e6) / 1e6;
     const addr = $('#oAddress'); const full = oLat + ', ' + oLng;
     if(addr && !addr.value.trim()) addr.value = full;
-    if(status) status.textContent = 'تم تحديد موقعك: ' + full;
+    const maps = $('#oMaps');
+    if(maps && !maps.value.trim()) maps.value = 'https://www.google.com/maps?q=' + full;
+    const acc = pos.coords.accuracy ? ' (دقة ±' + Math.round(pos.coords.accuracy) + ' م)' : '';
+    setStatus('تم تحديد موقعك' + acc + ': ' + full);
     syncOrderGate();
-  }, err => {
-    if(status) status.textContent =
-      err.code === err.PERMISSION_DENIED ? 'تم رفض إذن الموقع. فعّله من إعدادات المتصفح، أو اكتب إحداثيات موقعك (خط العرض، خط الطول) في حقل العنوان.'
-      : err.code === err.POSITION_UNAVAILABLE ? 'الموقع غير متاح الآن. تحقق من تفعيل GPS ثم اضغط «موقعي الحالي» مرة أخرى.'
-      : 'انتهت مهلة تحديد الموقع. اضغط «موقعي الحالي» مرة أخرى، أو اكتب إحداثيات موقعك في حقل العنوان.';
-  },
-     { enableHighAccuracy: true, timeout: 8000 });
+    done();
+  };
+  const onErr = (err, retried) => {
+    if(!retried && err.code !== err.PERMISSION_DENIED){
+      setStatus('لم تصل إشارة GPS بعد — إعادة المحاولة بدقة أقل… أو اكتب التفاصيل يدوياً بالأسفل.');
+      navigator.geolocation.getCurrentPosition(onPos, (e2) => onErr(e2, true), { enableHighAccuracy: false, timeout: 15000, maximumAge: 120000 });
+      return;
+    }
+    done();
+    if(err.code === err.PERMISSION_DENIED)
+      setStatus('تم رفض إذن الموقع. لا مشكلة — اكتب تفاصيل موقعك يدوياً في الحقل التالي أو الصق رابط خرائط موقعك، وسيصل طلبك كاملاً. يمكنك أيضاً تفعيل الإذن من إعدادات المتصفح والمحاولة مجدداً.');
+    else if(err.code === err.POSITION_UNAVAILABLE)
+      setStatus('الموقع غير متاح الآن — تأكد أن GPS مفعّل في جهازك، أو اكتب تفاصيل موقعك يدوياً بالأسفل / الصق رابط خرائط موقعك.');
+    else
+      setStatus('انتهت مهلة تحديد الموقع. حاول «موقعي الحالي» مجدداً، أو اكتب تفاصيل موقعك يدوياً بالأسفل — الطلب لا يحتاج GPS حتماً.');
+    openManualLocation(true);
+  };
+  navigator.geolocation.getCurrentPosition(onPos, (err) => onErr(err, false), { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
 });
 
 let orderSubmitting = false;
@@ -916,13 +1004,22 @@ $('#orderSubmit')?.addEventListener('click', async () => {
   if(!cart.length){ orderNotice('السلة فارغة — أضف منتجات أولاً.'); return; }
   const name = ($('#oName').value || '').trim() || 'مستخدم';
   const phone = normPhone($('#oPhone').value || '');
-  const type = $('#oType').value === 'pickup' ? 'pickup' : 'delivery';
+  const typeRaw = $('#oType').value;
+  const type = (typeRaw === 'pickup' || typeRaw === 'car_pickup') ? typeRaw : 'delivery';
   const address = ($('#oAddress').value || '').trim();
   const notes = ($('#oNotes').value || '').trim();
   if(!phone){ orderNotice('رقم الجوال غير صحيح (05 + 8 أرقام).'); $('#oPhone').focus(); return; }
-  const oc = oCoords();
-  if(!oc){ orderNotice('حدّد موقعك عبر زر «موقعي الحالي» قبل تأكيد الطلب.'); $('#oLocateBtn')?.scrollIntoView({behavior:'smooth', block:'center'}); return; }
-  if(type === 'delivery' && !address){ orderNotice('للتوصيل اكتب العنوان.'); $('#oAddress').focus(); return; }
+  const oc = oCoords(); // قد يكون null عند الاكتفاء بالتفاصيل المكتوبة — الخادم يقبل ذلك
+  const locDetails = ($('#oLocDetails')?.value || '').trim();
+  const mapsUrlIn = ($('#oMaps')?.value || '').trim();
+  if(type === 'delivery' && !oc && !locDetails && address.length < 8){
+    orderNotice('للتوصيل حدّد موقعك: بالـ GPS عبر «موقعي الحالي»، أو اكتب تفاصيل الموقع يدوياً (الحي والشارع والمبنى)، أو الصق رابط خرائط موقعك.');
+    openManualLocation(true); ($('#oLocDetails') || $('#oAddress'))?.focus();
+    return;
+  }
+  const locIsCoords = !!locDetails && !!parseOCoords(locDetails);
+  const carDesc = type === 'car_pickup' ? ($('#oCarDesc')?.value || '').trim() : '';
+  const finalAddress = [address, locDetails && !locIsCoords ? 'تفاصيل الموقع: ' + locDetails : '', carDesc ? 'الاستلام من السيارة: ' + carDesc : ''].filter(Boolean).join(' — ');
   if(!sbReady()){ orderNotice('خدمة الطلبات غير متاحة الآن — تحقق من الاتصال وحاول لاحقاً.'); return; }
   orderSubmitting = true;
 
@@ -938,8 +1035,9 @@ $('#orderSubmit')?.addEventListener('click', async () => {
       p_quantity: first.qty,
       p_extra_items: cart.slice(1).map(l => ({ id: l.id, name: l.name, quantity: l.qty })),
       p_delivery_type: type,
-      p_address: address || null,
-      p_lat: oc.lat, p_lng: oc.lng, p_maps_url: 'https://www.google.com/maps?q=' + oc.lat + ',' + oc.lng,
+      p_address: finalAddress || null,
+      p_lat: oc ? oc.lat : null, p_lng: oc ? oc.lng : null,
+      p_maps_url: mapsUrlIn || (oc ? 'https://www.google.com/maps?q=' + oc.lat + ',' + oc.lng : null),
       p_notes: notes || null
     });
     if(!ok || !data.ok || !data.number){

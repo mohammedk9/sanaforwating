@@ -183,7 +183,7 @@ export interface ExternalOrder {
   offerId?: string;
   itemName: string;
   quantity: number;
-  deliveryType: 'delivery' | 'pickup';
+  deliveryType: 'delivery' | 'pickup' | 'car_pickup';
   address: string;
   lat: number | null;
   lng: number | null;
@@ -461,7 +461,7 @@ export function normalizeExternalOrder(row: Record<string, unknown>): ExternalOr
       itemRefId: it.itemRefId ? String(it.itemRefId) : '',
     })),
     itemsCount: Number(row.itemsCount ?? items.reduce((sum, it) => sum + Number(it.quantity ?? 0), 0)),
-    deliveryType: (row.deliveryType === 'pickup' ? 'pickup' : 'delivery') as 'delivery' | 'pickup',
+    deliveryType: (row.deliveryType === 'pickup' || row.deliveryType === 'car_pickup' ? row.deliveryType : 'delivery') as 'delivery' | 'pickup' | 'car_pickup',
     address: String(row.address ?? ''),
     lat: row.lat === null || row.lat === undefined ? null : Number(row.lat),
     lng: row.lng === null || row.lng === undefined ? null : Number(row.lng),
@@ -512,7 +512,7 @@ export async function createExternalOrder(input: {
   itemName: string;
   quantity: number;
   extraItems?: Array<{ id: string | null; name: string; quantity: number }>;
-  deliveryType: 'delivery' | 'pickup';
+  deliveryType: 'delivery' | 'pickup' | 'car_pickup';
   address: string;
   lat: number | null;
   lng: number | null;

@@ -164,6 +164,7 @@
               <select id="extDeliveryType" style="width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:#fffefa;font:inherit">
                 <option value="delivery">توصيل</option>
                 <option value="pickup">استلام من المحل</option>
+                <option value="car_pickup">استلام من السيارة</option>
               </select>
             </div>
           </div>
@@ -176,13 +177,29 @@
               <input id="extAddress" placeholder="الحي، الشارع، رقم المبنى…">
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">
-              <button class="btn light" id="locateBtn" type="button">موقعي الحالي</button>
-              <span id="locateStatus" style="font-size:11px;color:var(--muted)">سيُملأ العنوان تلقائياً بإحداثيات GPS</span>
+              <button class="btn light" id="locateBtn" type="button">موقعي الحالي (GPS)</button>
+              <button class="btn light" id="manualLocBtn" type="button" aria-expanded="false" aria-controls="manualLocBox">أو اكتب تفاصيل الموقع يدوياً</button>
+              <span id="locateStatus" style="font-size:11px;color:var(--muted)">حدّد موقعك بالـ GPS، أو اكتب تفاصيل الموقع يدوياً إن كان GPS معطّلاً أو ملغياً</span>
+            </div>
+            <div id="manualLocBox" hidden>
+              <div class="field" style="margin-top:8px">
+                <label for="extLocDetails">تفاصيل الموقع (يدوي)</label>
+                <input id="extLocDetails" placeholder="الحي، الشارع، رقم المبنى، علامة مميزة قريبة…" autocomplete="street-address">
+              </div>
+              <div id="extLocHint" style="font-size:11px;color:var(--muted);margin-top:4px">مثال: حي النرجس، شارع الأمير سلمان، مبنى 12 بجانب صيدلية النهدي. يمكنك أيضاً لصق رابط موقعك من خرائط Google في حقل الرابط بالأسفل وسيُستخرج منه الموقع تلقائياً.</div>
             </div>
             <div class="field" style="margin-top:8px">
-              <label for="extMaps">رابط Google Maps (اختياري)</label>
-              <input id="extMaps" placeholder="https://www.google.com/maps?q=…" dir="ltr">
+              <label for="extMaps">رابط Google Maps (اختياري — أو الصق رابط موقعك هنا بدل GPS)</label>
+              <input id="extMaps" placeholder="https://www.google.com/maps?q=… أو رابط المشاركة من الخرائط" dir="ltr">
             </div>
+          </div>
+
+          <div id="extCarBox" hidden>
+            <div class="field" style="margin-top:8px">
+              <label for="extCarDesc">سيارتك (اللون، النوع، رقم اللوحة)</label>
+              <input id="extCarDesc" placeholder="مثال: تويوتا كامري بيضاء — لوحة أ ب ج 1234">
+            </div>
+            <div id="extCarHint" style="font-size:11px;color:var(--muted);margin-top:4px">سنُخرج إليك الطلب إلى سيارتك عند وصولك. صف لنا سيارتك هنا، وإذا أردت يمكنك أيضاً تحديد موقعك بالـ GPS أعلاه (اختياري) ليسهل العثور عليك.</div>
           </div>
 
           <div class="field" style="margin-top:8px">

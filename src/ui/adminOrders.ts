@@ -379,7 +379,7 @@ function orderCardHtml(o: ExternalOrder): string {
         <span class="chip" style="color:${statusColor(o.status)}">${esc(statusLabel(o.status))}</span>
       </div>
       <div class="admin-row-meta">
-        ${phoneCell(o.phone)} · ${o.deliveryType === 'pickup' ? 'استلام من المحل' : 'توصيل'} · ${esc(fmtDate(o.createdAt))}
+        ${phoneCell(o.phone)} · ${o.deliveryType === 'pickup' ? 'استلام من المحل' : o.deliveryType === 'car_pickup' ? 'استلام من السيارة 🚗' : 'توصيل'} · ${esc(fmtDate(o.createdAt))}
         · ${items.reduce((sum, it) => sum + it.quantity, 0)} حبة
       </div>
       <div class="order-items">${itemsHtml}</div>
