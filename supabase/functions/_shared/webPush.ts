@@ -54,13 +54,6 @@ async function aesGcmEncrypt(keyBytes: Uint8Array, iv: Uint8Array, data: Uint8Ar
   return new Uint8Array(ct);
 }
 
-async function ecdhSharedSecret(privateJwk: JsonWebKey, publicRaw: Uint8Array): Promise<Uint8Array> {
-  const keys = await crypto.subtle.importKey('jwk', privateJwk, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
-  const pub = await crypto.subtle.importKey('raw', publicRaw, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
-  const bits = await crypto.subtle.deriveBits({ name: 'ECDH', public: pub }, keys, 256);
-  return new Uint8Array(bits);
-}
-
 function jwkToRaw(x: string, y: string): Uint8Array {
   const out = new Uint8Array(65);
   out[0] = 4;
@@ -149,18 +142,34 @@ async function encryptPayload(
   return concatBytes(salt, rs, new Uint8Array([65]), ephPubRaw, ciphertext);
 }
 
+export type PushSubscriptionInput =
+  | PushRow
+  | { endpoint: string; keys: { p256dh: string; auth: string } };
+
+function normalizeSubscription(sub: PushSubscriptionInput): PushRow {
+  const keys = 'keys' in sub && sub.keys ? sub.keys : sub;
+  const endpoint = sub.endpoint;
+  const p256dh = keys.p256dh;
+  const auth = keys.auth;
+  if (!endpoint || !p256dh || !auth) {
+    throw new Error('invalid subscription row: endpoint/p256dh/auth missing');
+  }
+  return { endpoint, p256dh, auth };
+}
+
 export async function sendWebPush(
-  sub: PushRow,
+  subInput: PushSubscriptionInput,
   payload: string,
   vapidPublic: string,
   vapidPrivate: string,
   subject: string,
   topic?: string,
 ): Promise<{ ok: boolean; status: number; body: string }> {
+  const sub = normalizeSubscription(subInput);
   const endpoint = new URL(sub.endpoint);
   const aud = endpoint.origin;
-  const clientPublicRaw = base64UrlDecode(sub.keys.p256dh);
-  const clientAuth = base64UrlDecode(sub.keys.auth);
+  const clientPublicRaw = base64UrlDecode(sub.p256dh);
+  const clientAuth = base64UrlDecode(sub.auth);
 
   const { jwk, rawPublic } = await importVapidPrivateKeys(vapidPrivate, vapidPublic);
   const jwt = await signVapidJwt(aud, subject, jwk, rawPublic);

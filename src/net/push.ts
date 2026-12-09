@@ -88,11 +88,39 @@ export function markSubscribed(): void {
   try { localStorage.setItem(LS_SUB, '1'); } catch { /* ignore */ }
 }
 
+/** مسح علامة الاشتراك المحلية (اشتراك قديم/ملغي/بمفتاح مختلف). */
+export function clearSubscribedFlag(): void {
+  try { localStorage.removeItem(LS_SUB); } catch { /* ignore */ }
+}
+
+/**
+ * تحقق فعلي (غير العلامة المحلية): هل يوجد اشتراك متصفح حالي؟
+ * وبمفتاح VAPID الحالي نفسه؟ — بعد التدوير يبقى الاشتراك القديم موجودًا
+ * في المتصفح لكن بمفتاح مختلف، فترفضه خدمة الإشعارات (403).
+ */
+export async function hasCurrentSubscription(): Promise<boolean> {
+  if (!canSubscribe() || Notification.permission !== 'granted') return false;
+  try {
+    const sw = (await registerServiceWorker()) ?? (await navigator.serviceWorker.ready);
+    if (!sw) return false;
+    const sub = await sw.pushManager.getSubscription();
+    if (!sub) return false;
+    const current = sub.options?.applicationServerKey;
+    const wanted = base64ToUint8(VAPID_KEY);
+    return (
+      current instanceof ArrayBuffer &&
+      current.byteLength === wanted.byteLength &&
+      current.byteLength > 0 &&
+      new Uint8Array(current).every((byte, i) => byte === wanted[i])
+    );
+  } catch { return false; }
+}
+
 export async function subscribeToOrder(orderNumber: string, phone: string): Promise<boolean> {
   if (!canSubscribe()) return false;
   try {
     const permission = await Notification.requestPermission();
-    if (permission !== 'granted') return false;
+    if (permission !== 'granted') { clearSubscribedFlag(); return false; }
 
     const sw = (await registerServiceWorker()) ?? (await navigator.serviceWorker.ready);
     if (!sw) return false;
@@ -121,9 +149,10 @@ export async function subscribeToOrder(orderNumber: string, phone: string): Prom
     }
 
     const ok = await saveSubscription(sub.toJSON(), orderNumber, phone);
-    if (ok) markSubscribed();
+    // لا تُبقِ علامة «مفعّل» كاذبة إن فشل الحفظ على الخادم — الزر سيعيد المحاولة
+    if (ok) markSubscribed(); else clearSubscribedFlag();
     return ok;
-  } catch { return false; }
+  } catch { clearSubscribedFlag(); return false; }
 }
 
 async function saveSubscription(subscription: object, orderNumber: string, phone: string): Promise<boolean> {
@@ -155,10 +184,15 @@ async function saveSubscription(subscription: object, orderNumber: string, phone
   } catch { return false; }
 }
 
-/** تسريع: تأكيد حالة الإذن بدون الحاجة لطلب جديد (للزر). */
+/**
+ * تأكيد الاشتراك للمتصفح الحالي: إن كان الاشتراك الفعلي سليمًا وبالمفتاح
+ * الحالي حدِّث العلامة المحلية فقط؛ وإلا أعد الاشتراك كاملًا (تدوير/جديد).
+ * لا تثق بالعلامة القديمة وحدها.
+ */
 export async function ensureSubscribed(orderNumber: string, phone: string): Promise<boolean> {
   if (!canSubscribe()) return false;
-  if (pushStatus().subscribed) return true;
+  if (await hasCurrentSubscription()) { markSubscribed(); return true; }
+  clearSubscribedFlag();
   return subscribeToOrder(orderNumber, phone);
 }
 
@@ -169,8 +203,8 @@ export function showLocalNotification(payload: PushPayload): void {
     void navigator.serviceWorker.ready.then((sw) =>
       sw.showNotification(payload.title, {
         body: payload.body,
-        icon: payload.icon ?? './assets/icon-192.png',
-        badge: './assets/icon-192.png',
+        icon: payload.icon ?? './assets/notify/icon-192.png',
+        badge: './assets/notify/badge-96.png',
         dir: 'rtl',
         lang: 'ar',
         tag: payload.tag ?? payload.orderNumber ?? 'sana-order-ready',

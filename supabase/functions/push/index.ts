@@ -95,14 +95,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
   const copy = COPY[target];
 
-  // PostgREST يرجع مصفوفة JSON مباشرة (لا كائن {data}) — التفكيك السابق كان
-  // يرجع undefined دائماً فتُرسل الدالة sent:0 ولا ترسل شيئاً لأي عميل.
+  // ⚠️ شكل الصف: PostgREST يرجع مصفوفة JSON مباشرة (لا كائن {data})، وكل صف
+  // مسطّح: { endpoint, p256dh, auth, phone } — لا توجد خاصية keys متداخلة.
+  // (الخلط بينهما كان يسبب "Cannot read properties of undefined (reading 'p256dh')").
   const subRows = await sb<SubscriptionRow[]>(
     `push_subscriptions?select=endpoint,p256dh,auth,phone&order_number=eq.${encodeURIComponent(orderNumber)}`,
   );
+  const rows = Array.isArray(subRows) ? subRows : [];
   // تصفية إضافية بالجوال عند توفّره (اشتراكات بلا جوال تبقى كما هي — توافق خلفي)
-  const subs = (Array.isArray(subRows) ? subRows : []).filter(
-    (s) => !phone || !s.phone || s.phone === phone,
+  const subs = rows.filter(
+    (s) => s && s.endpoint && s.p256dh && s.auth && (!phone || !s.phone || s.phone === phone),
   );
 
   const vapidPublic = Deno.env.get('VAPID_PUBLIC_KEY') ?? '';

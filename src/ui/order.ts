@@ -14,7 +14,7 @@ import { icon } from './icons.ts';
 import { hasSupabase } from '../env.ts';
 import { ensureSession } from '../net/supabase.ts';
 import { listMenu, createExternalOrder, getExternalOrderStatus, fetchOrderStatus, extExtraItem, submitLoyaltyClaim, type MenuItem } from '../net/admin.ts';
-import { saveOrder, loadSavedOrder, subscribeToOrder, playReadySound, showLocalNotification, registerServiceWorker, canSubscribe, pushStatus } from '../net/push.ts';
+import { saveOrder, loadSavedOrder, subscribeToOrder, ensureSubscribed, hasCurrentSubscription, playReadySound, showLocalNotification, registerServiceWorker, canSubscribe, pushStatus } from '../net/push.ts';
 import { openGame } from './game.ts';
 
 type OrderStatus = 'preparing' | 'ready' | 'delivered' | 'cancelled';
@@ -563,6 +563,10 @@ export function initOrderView(): void {
     }
     renderNotifyButton(); // زر «تفعيل إشعارات الجاهزية»
     renderAppleInstallHint();
+    // إعادة اشتراك تلقائية إن كان الاشتراك قديمًا/بمفتاح مختلف (تدوير VAPID)
+    if (saved.number && saved.status !== 'ready' && saved.status !== 'delivered' && saved.status !== 'cancelled') {
+      void ensureSubscribed(saved.number, saved.phone ?? '').then(() => renderNotifyButton()).catch(() => undefined);
+    }
   }
 
   // زر «تفعيل إشعارات الجاهزية» — يظهر مرة واحدة عند توفر رقم طلب
@@ -578,10 +582,20 @@ export function initOrderView(): void {
       card?.appendChild(btn);
     }
     const st = pushStatus();
+    // العلامة المحلية قد تكذب بعد تدوير المفاتيح — تحقق فعلي غير متزامن
+    // سيصحح الزر بعد لحظة (إن كان الاشتراك قديمًا يبقى الزر مفعّلًا)
     btn.classList.toggle('is-subscribed', st.subscribed);
     if (st.subscribed) {
       btn.textContent = '🔔 البيجر مفعّل — سننبّهك عند جاهزية الطلب حتى بعد إغلاق الصفحة';
       btn.disabled = true;
+      void hasCurrentSubscription().then((current) => {
+        if (!current && st.supported) {
+          btn.disabled = false;
+          btn.classList.remove('is-subscribed');
+          btn.classList.add('needs-renew');
+          btn.textContent = '🔔 تجديد البيجر — اضغط لتفعيل الإشعارات بالمفتاح الجديد';
+        }
+      }).catch(() => undefined);
     } else if (!st.supported) {
       btn.textContent = '🔔 البيجر المحلي مفعّل تلقائياً — رنين وإشعار عند تغيّر حالة الطلب (أبقِ الصفحة مفتوحة)';
       btn.disabled = true;
@@ -593,6 +607,7 @@ export function initOrderView(): void {
       const num = $('#orderNumber')?.textContent?.trim() ?? '';
       if (!num) return;
       btn!.textContent = 'جارٍ التفعيل…';
+      btn.disabled = true;
       const ok = await subscribeToOrder(num, loadSavedOrder()?.phone ?? '');
       renderNotifyButton();
       toast(ok ? 'تم تفعيل البيجر — سيصلك إشعار عند الجاهزية حتى بعد إغلاق الصفحة' : 'لم يُفعَّل الإشعار — الحالة تُحدَّث كل 15 ثانية مع رنين محلي');
@@ -668,6 +683,10 @@ export function initOrderView(): void {
       }
       renderNotifyButton();
       renderAppleInstallHint();
+      // إعادة اشتراك تلقائية عند البحث برقم طلب (تلتقط التدوير/الاشتراك المنسي)
+      if (status !== 'ready' && status !== 'delivered' && status !== 'cancelled') {
+        void ensureSubscribed(value, loadSavedOrder()?.phone ?? '').then(() => renderNotifyButton()).catch(() => undefined);
+      }
     } catch {
       toast('تعذّر جلب حالة الطلب — تحقق من الاتصال وحاول مرة أخرى.');
     } finally {
