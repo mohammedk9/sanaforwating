@@ -38,7 +38,7 @@
 ```jsonc
 {
   "id": "uuid",
-  "number": "482913",              // رقم طلب SANA (6 أرقام)
+  "number": "247",                 // رقم طلب SANA (3 أرقام 100–999، يتكرر يومياً — انظر 0027)
   "customerName": "سارة",
   "phone": "0501234567",
   "itemName": "لاتيه",             // المنتج الأول (للتوافق)
@@ -109,7 +109,7 @@ apikey: {SUPABASE_ANON_KEY}
 Authorization: Bearer {جلسة_الموظف}
 Content-Type: application/json
 
-{"p_number": "482913", "p_invoice_number": "INV-10482"}
+{"p_number": "247", "p_invoice_number": "INV-10482"}
 ```
 
 > بدون جلسة موظف صالحة ترد الدوال بخطأ `not-staff`.

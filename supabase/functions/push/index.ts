@@ -10,7 +10,16 @@
 //    VAPID_PRIVATE_KEY           (ولّده بنفس الطريقة — لا يُعرض في الواجهة أبداً)
 //    SUPABASE_URL
 //    SUPABASE_SERVICE_ROLE_KEY
+//
+//  إصلاحات 0028 (البيجر لم يكن يصل بعد إطفاء الشاشة):
+//  1) قراءة الاشتراكات: PostgREST يرجع مصفوفة مباشرة — التفكيك { data }
+//     كان يرجع undefined دائماً فتُرسل الدالة sent:0 ولا ترسل شيئاً.
+//  2) مكتبة web-push محلية (_shared/webPush.ts) بدل CDN skypack الميت.
+//  3) تسجيل كل خطأ إرسال (كان يُبتلع بصمت) + إعادة sent/total/errors.
 // ================================================================
+
+// مكتبة Web Push محلية (توليد VAPID JWT + تشفير RFC 8291) — لا CDN خارجي.
+import { sendWebPush as sendWebPushLocal } from '../_shared/webPush.ts';
 
 declare const Deno: {
   env: { get(name: string): string | undefined };
@@ -21,6 +30,7 @@ type SubscriptionRow = {
   endpoint: string;
   p256dh: string;
   auth: string;
+  phone?: string | null;
 };
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
@@ -65,6 +75,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const oldRecord = (rawBody.old_record ?? {}) as Record<string, unknown>;
   const orderNumber = String(rawBody.orderNumber ?? record.number ?? '').trim();
   if (!orderNumber) return json({ ok: false, error: 'missing-orderNumber' }, 400);
+  // الجوال (اختياري): مع أرقام 100–999 المعاد استخدامها يومياً، المطابقة
+  // بالرقم وحده قد تُشعر عميلاً آخر حمل الرقم نفسه في يوم سابق.
+  const phone = String(rawBody.phone ?? record.phone ?? '').trim();
   const status = String(record.status ?? '').trim().toLowerCase();
   const oldStatus = String(oldRecord.status ?? '').trim().toLowerCase();
 
@@ -82,8 +95,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
   const copy = COPY[target];
 
-  const { data: subs } = await sb<{ data: SubscriptionRow[] | null }>(
-    `push_subscriptions?select=endpoint,p256dh,auth&order_number=eq.${encodeURIComponent(orderNumber)}`,
+  // PostgREST يرجع مصفوفة JSON مباشرة (لا كائن {data}) — التفكيك السابق كان
+  // يرجع undefined دائماً فتُرسل الدالة sent:0 ولا ترسل شيئاً لأي عميل.
+  const subRows = await sb<SubscriptionRow[]>(
+    `push_subscriptions?select=endpoint,p256dh,auth,phone&order_number=eq.${encodeURIComponent(orderNumber)}`,
+  );
+  // تصفية إضافية بالجوال عند توفّره (اشتراكات بلا جوال تبقى كما هي — توافق خلفي)
+  const subs = (Array.isArray(subRows) ? subRows : []).filter(
+    (s) => !phone || !s.phone || s.phone === phone,
   );
 
   const vapidPublic = Deno.env.get('VAPID_PUBLIC_KEY') ?? '';
@@ -98,70 +117,34 @@ Deno.serve(async (req: Request): Promise<Response> => {
     status: target,
     tag: `sana-order-${orderNumber}`,
     icon: '/assets/icon-192.png',
+    image: '/assets/icon-512.png',
   });
 
+  const subject = Deno.env.get('VAPID_SUBJECT') ?? 'mailto:cafe@sana.sa';
   let sent = 0;
-  for (const s of subs ?? []) {
+  const errors: string[] = [];
+  for (const s of subs) {
     try {
-      const res = await sendWebPush(s, payload, vapidPublic, vapidPrivate);
+      const res = await sendWebPushLocal(
+        s, payload, vapidPublic, vapidPrivate, subject, `order-${orderNumber}`,
+      );
       if (res.ok) { sent++; continue; }
+      errors.push(`push ${res.status}: ${res.body.slice(0, 200)}`);
+      console.error('[push] send failed', orderNumber, res.status, res.body.slice(0, 200));
       // اشتراك منتهٍ/ملغي (404/410): احذفه حتى لا يتراكم
       if (res.status === 404 || res.status === 410) {
         await sb(`push_subscriptions?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: 'DELETE' }).catch(() => null);
       }
-    } catch {
-      // خطأ شبكة عابر — أبقِ الاشتراك
+    } catch (err) {
+      // خطأ عابر/برمجي — يُسجَّل بدل الابتلاع الصامت ويُبقى الاشتراك
+      const msg = err instanceof Error ? err.message : String(err);
+      errors.push(`exception: ${msg.slice(0, 200)}`);
+      console.error('[push] send failed', orderNumber, msg);
     }
   }
 
-  return json({ ok: true, sent, total: subs?.length ?? 0 });
+  return json({ ok: true, sent, total: subs.length, errors });
 });
 
-type WebPush = {
-  sendNotification(opts: {
-    subscription: { endpoint: string; keys: { p256dh: string; auth: string } };
-    payload: string;
-    vapidDetails: { subject: string; publicKey: string; privateKey: string };
-    TTL?: number;
-    UCN?: boolean;
-    contentEncoding?: string;
-  }): Promise<Response>;
-};
-
-async function loadWebPush(): Promise<WebPush> {
-  // Deno: الاستيراد الديناميكي بدون خريطة أنواع (allowJs/skipLibCheck يغطي الأنواع)
-  // tsc: allowJs يقرأ JS، و tsconfig.json في هذا المجلد مهيأ لذلك.
-  const url = 'https://cdn.skypack.dev/web-push@3.6.7';
-  const mod = (await import(/* @vite-ignore */ /* @ts-ignore */ url)) as {
-    default?: WebPush;
-    WebPush?: WebPush;
-    sendNotification?: WebPush['sendNotification'];
-  };
-  if (mod.default && typeof mod.default.sendNotification === 'function') return mod.default;
-  if (mod.WebPush && typeof mod.WebPush.sendNotification === 'function') return mod.WebPush;
-  if (typeof mod.sendNotification === 'function')
-    return { sendNotification: mod.sendNotification };
-  throw new Error('webpush module shape unknown');
-}
-
-async function sendWebPush(
-  s: SubscriptionRow,
-  payload: string,
-  vapidPublic: string,
-  vapidPrivate: string,
-): Promise<Response> {
-  const subject = Deno.env.get('VAPID_SUBJECT') ?? 'mailto:cafe@sana.sa';
-  const webpush = await loadWebPush();
-  return webpush.sendNotification({
-    subscription: { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-    payload,
-    vapidDetails: { subject, publicKey: vapidPublic, privateKey: vapidPrivate },
-    TTL: 60 * 60 * 24,
-    UCN: true,
-    contentEncoding: 'aes128gcm',
-  });
-}
-
-// ⛔ ممنوع إدراج import بهذا السطر بدون declare/moduleResolution خاص لـ Deno:
-//    tsc يحاول عبورياً resolve كل ما يخص Deno (jsr:/https:) وهي ليست جزءاً من tsc أصلاً.
+// الإرسال الفعلي + توقيع VAPID + تشفير RFC 8291 في _shared/webPush.ts (محلي، بلا CDN).
 

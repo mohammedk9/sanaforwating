@@ -9,7 +9,7 @@
  * الولاء الموجود لدى صاحب المشروع، وسيُبنى تدفق المراجعة لاحقاً على الخادم
  * (منع تكرار الفاتورة + حدود المطالبات اليومية). عندها يُفصل هذا إلى ملف مستقل.
  */
-import { $, $$, toast } from './dom.ts';
+import { $, $$, toast, isStandalone } from './dom.ts';
 import { icon } from './icons.ts';
 import { hasSupabase } from '../env.ts';
 import { ensureSession } from '../net/supabase.ts';
@@ -112,6 +112,7 @@ function markReady(orderNumber: string): void {
 function stopPolling(): void {
   window.clearInterval(pollTimer);
   pollTimer = undefined;
+  disarmWakeLock();
 }
 
 async function pollOrderStatus(orderNumber: string): Promise<void> {
@@ -150,6 +151,78 @@ function startPolling(orderNumber: string): void {
   pollTimer = window.setInterval(() => {
     void pollOrderStatus(orderNumber);
   }, 15000);
+  armWakeLock();
+}
+
+/* ------------------------------------------------------------------ */
+/*  Wake Lock + إعادة الجلب عند عودة الصفحة                            */
+/*  (لا يغني عن Web Push — يمنع تجميد الاستعلام طالما الصفحة مفتوحة)   */
+/* ------------------------------------------------------------------ */
+
+type WakeLockSentinelLike = {
+  released: boolean;
+  release: () => Promise<void>;
+  addEventListener: (type: 'release', listener: () => void) => void;
+};
+
+let wakeLock: WakeLockSentinelLike | null = null;
+let wakeLockWanted = false;
+
+async function armWakeLock(): Promise<void> {
+  wakeLockWanted = true;
+  const nav = navigator as Navigator & {
+    wakeLock?: { request: (type: 'screen') => Promise<WakeLockSentinelLike> };
+  };
+  if (!nav.wakeLock || wakeLock) return;
+  if (document.visibilityState !== 'visible') return;
+  try {
+    wakeLock = await nav.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => {
+      wakeLock = null;
+      // أُطلق تلقائياً (تقليل طاقة/تبديل تبويب) — أعد الطلب إن بقيت الصفحة مرئية
+      if (wakeLockWanted && document.visibilityState === 'visible') void armWakeLock();
+    });
+  } catch { /* غير مدعوم/مرفوض — يُكتفى بالاستعلام الدوري */ }
+}
+
+function disarmWakeLock(): void {
+  wakeLockWanted = false;
+  const lock = wakeLock;
+  wakeLock = null;
+  if (lock) void lock.release().catch(() => undefined);
+}
+
+// عند عودة العميل للصفحة (فكّ قفل الشاشة/تبديل تبويب): أعد طلب القفل
+// واجلب الحالة فوراً بدل انتظار دورة الـ15 ثانية — فقد تغيّرت أثناء غيابه.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  if (wakeLockWanted) void armWakeLock();
+  // إن توقّف المؤقّت (خطأ شبكة مثلاً) أعد تشغيله ثم اجلب فوراً؛
+  // وإلا اكتفِ بالجلب الفوري — منعاً لحلقة إعادة تشغيل عند كل عودة.
+  if (pollOrderNumber && pollTimer === undefined) startPolling(pollOrderNumber);
+  else if (pollOrderNumber) void pollOrderStatus(pollOrderNumber);
+});
+
+/** هل الجهاز Apple (آيفون/آيباد)؟ iOS < 16.4 أو دون تثبيت = لا Web Push. */
+function isAppleMobile(): boolean {
+  const ua = navigator.userAgent;
+  const iOs = /iP(hone|ad|od)/.test(ua);
+  const iPadOs13 = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  return iOs || iPadOs13;
+}
+
+/** زر إرشاد آيفون: ثبّت التطبيق على الشاشة الرئيسية لتفعيل إشعارات الطلب. */
+function renderAppleInstallHint(): void {
+  if (!isAppleMobile() || isStandalone()) return;
+  const card = $('#orderCard');
+  if (!card || $('#appleInstallHint')) return;
+  const hint = document.createElement('div');
+  hint.id = 'appleInstallHint';
+  hint.className = 'hint';
+  hint.style.marginTop = '8px';
+  hint.innerHTML =
+    '📱 لتفعيل إشعارات الطلب على آيفون: اضغط زر <strong>المشاركة</strong> ثم اختر <strong>«إضافة إلى الشاشة الرئيسية»</strong>، ثم افتح التطبيق من الشاشة الرئيسية وفعّل البيجر.';
+  card.appendChild(hint);
 }
 
 /** يحدّث شارة الحالة والخط الزمني ورسالة الجاهزية في بطاقة الطلب. */
@@ -489,6 +562,7 @@ export function initOrderView(): void {
       startPolling(saved.number);
     }
     renderNotifyButton(); // زر «تفعيل إشعارات الجاهزية»
+    renderAppleInstallHint();
   }
 
   // زر «تفعيل إشعارات الجاهزية» — يظهر مرة واحدة عند توفر رقم طلب
@@ -593,6 +667,7 @@ export function initOrderView(): void {
         toast('طلبك قيد التحضير');
       }
       renderNotifyButton();
+      renderAppleInstallHint();
     } catch {
       toast('تعذّر جلب حالة الطلب — تحقق من الاتصال وحاول مرة أخرى.');
     } finally {

@@ -1046,7 +1046,8 @@ $('#orderSubmit')?.addEventListener('click', async () => {
         'invalid-item':'اختر منتجاً من المنيو.',
         'invalid-quantity':'الكمّية بين 1 و 20.',
         'missing-address':'للتوصيل اكتب العنوان.',
-        'invalid-delivery-type':'نوع التوصيل غير صالح.'
+        'invalid-delivery-type':'نوع التوصيل غير صالح.',
+        'number-generation-failed':'انشغلت أرقام الطلبات لهذا اليوم (100–999) — حاول بعد قليل.'
       };
       throw new Error(reasons[data.reason] || 'تعذّر إنشاء الطلب.');
     }

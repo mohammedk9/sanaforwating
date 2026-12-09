@@ -124,13 +124,18 @@ async function saveSubscription(subscription: object, orderNumber: string, phone
     await ensureSession();
     const s = subscription as { endpoint?: string; keys?: { p256dh?: string; auth?: string } };
     if (!s.endpoint || !s.keys?.p256dh || !s.keys?.auth) return false;
-    const { error } = await supabase().from('push_subscriptions').insert({
-      order_number: orderNumber,
-      phone: phone || null,
-      endpoint: s.endpoint,
-      p256dh: s.keys.p256dh,
-      auth: s.keys.auth,
-    });
+    // upsert على endpoint الفريد: نفس الجهاز يعيد الاشتراك برقم طلب جديد
+    // دون تعارض (insert كان يرفض التكرار فيسقط الاشتراك كلياً)
+    const { error } = await supabase().from('push_subscriptions').upsert(
+      {
+        order_number: orderNumber,
+        phone: phone || null,
+        endpoint: s.endpoint,
+        p256dh: s.keys.p256dh,
+        auth: s.keys.auth,
+      },
+      { onConflict: 'endpoint' },
+    );
     return !error;
   } catch { return false; }
 }

@@ -211,6 +211,7 @@ const extReason = (reason?: string): string => {
     'invalid-name': 'اسم المنتج فارغ.',
     'invalid-image': 'رابط الصورة يجب أن يبدأ بـ https://',
     'invalid-price': 'السعر لا يمكن أن يكون سالباً.',
+    'number-generation-failed': 'انشغلت أرقام الطلبات لهذا اليوم (100–999) — حاول بعد قليل.',
   };
   return map[reason ?? ''] ?? adminReason(reason);
 };

@@ -93,12 +93,18 @@ self.addEventListener('push', (event) => {
     body: data.body ?? 'طلبك جاهز!',
     icon: data.icon ?? './assets/icon-192.png',
     badge: './assets/icon-192.png',
+    image: data.image ?? './assets/icon-512.png',
     dir: 'rtl',
     lang: 'ar',
     tag: data.tag ?? data.orderNumber ?? 'sana-order-ready',
-    data: { url: data.url ?? './', orderNumber: data.orderNumber },
-    requireInteraction: false,
-    vibrate: [200, 100, 200],
+    data: { url: data.url ?? './', orderNumber: data.orderNumber, status: data.status },
+    // يبقى الإشعار ظاهراً على شاشة القفل حتى يتفاعل معه العميل (بأندرويد)
+    requireInteraction: true,
+    // renotify: اهتزاز/صوت جديد حتى لو حلّ الإشعار محل إشعار سابق بنفس tag
+    renotify: true,
+    silent: false,
+    vibrate: [300, 150, 300, 150, 600],
+    timestamp: Date.now(),
     actions: [{ action: 'open', title: 'فتح الطلب' }],
   };
 
