@@ -109,15 +109,17 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const vapidPrivate = Deno.env.get('VAPID_PRIVATE_KEY') ?? '';
   if (!vapidPublic || !vapidPrivate) return json({ ok: false, error: 'missing-vapid' }, 500);
 
+  // حمولة البيجر (شاشة القفل): الـSW يبني العنوان/النصوص/الأزرار من stage+orderNo.
+  // نُبقي title/body/status/orderNumber أيضاً لتوافق أي SW قديم قبل التحديث.
   const payload = JSON.stringify({
     title: copy.title,
     body: copy.body,
     url: '/',
+    orderNo: orderNumber,
     orderNumber,
+    stage: target,
     status: target,
     tag: `sana-order-${orderNumber}`,
-    icon: '/assets/icon-192.png',
-    image: '/assets/icon-512.png',
   });
 
   const subject = Deno.env.get('VAPID_SUBJECT') ?? 'mailto:cafe@sana.sa';

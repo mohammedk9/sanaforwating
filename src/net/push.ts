@@ -98,6 +98,21 @@ export async function subscribeToOrder(orderNumber: string, phone: string): Prom
     if (!sw) return false;
 
     let sub = await sw.pushManager.getSubscription();
+    // تدوير مفاتيح VAPID: إن كان الاشتراك الحالي بمفتاح مختلف (قديم) ألغِه
+    // أولاً — وإلا رفض المتصفح الاشتراك الجديد برسالة مفتاح مختلف
+    if (sub) {
+      const current = sub.options?.applicationServerKey;
+      const wanted = base64ToUint8(VAPID_KEY);
+      const same =
+        current instanceof ArrayBuffer &&
+        current.byteLength === wanted.byteLength &&
+        current.byteLength > 0 &&
+        new Uint8Array(current).every((byte, i) => byte === wanted[i]);
+      if (!same) {
+        try { await sub.unsubscribe(); } catch { /* ignore */ }
+        sub = null;
+      }
+    }
     if (!sub) {
       sub = await sw.pushManager.subscribe({
         userVisibleOnly: true,

@@ -8,6 +8,8 @@ dist/
 .env
 .env.*
 !.env.example
+# أسرار Web Push المحلية — لا تُرفع إلى Git أبداً
+push-secrets.local.txt
 
 # System files
 .DS_Store
