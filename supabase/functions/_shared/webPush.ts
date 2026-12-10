@@ -19,7 +19,11 @@ export type PushRow = {
 
 const encoder = new TextEncoder();
 
-function base64UrlDecode(input: string): Uint8Array {
+// TypeScript الحديث يميّز بين Uint8Array<ArrayBufferLike> و Uint8Array<ArrayBuffer>؛
+// WebCrypto و fetch body يشترطان ArrayBuffer تحديدًا، لذا نوحّد النوع هنا.
+type Bytes = Uint8Array<ArrayBuffer>;
+
+function base64UrlDecode(input: string): Bytes {
   const b64 = input.replace(/-/g, '+').replace(/_/g, '/');
   const pad = '='.repeat((4 - (b64.length % 4)) % 4);
   const bin = atob(b64 + pad);
@@ -34,7 +38,7 @@ function base64UrlEncode(data: Uint8Array): string {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function concatBytes(...parts: Uint8Array[]): Uint8Array {
+function concatBytes(...parts: Uint8Array[]): Bytes {
   const total = parts.reduce((n, p) => n + p.length, 0);
   const out = new Uint8Array(total);
   let off = 0;
@@ -42,19 +46,19 @@ function concatBytes(...parts: Uint8Array[]): Uint8Array {
   return out;
 }
 
-async function hkdf(ikm: Uint8Array, salt: Uint8Array, info: Uint8Array, length: number): Promise<Uint8Array> {
+async function hkdf(ikm: Bytes, salt: Bytes, info: Bytes, length: number): Promise<Bytes> {
   const key = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, key, length * 8);
   return new Uint8Array(bits);
 }
 
-async function aesGcmEncrypt(keyBytes: Uint8Array, iv: Uint8Array, data: Uint8Array): Promise<Uint8Array> {
+async function aesGcmEncrypt(keyBytes: Bytes, iv: Bytes, data: Bytes): Promise<Bytes> {
   const key = await crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['encrypt']);
   const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data);
   return new Uint8Array(ct);
 }
 
-function jwkToRaw(x: string, y: string): Uint8Array {
+function jwkToRaw(x: string, y: string): Bytes {
   const out = new Uint8Array(65);
   out[0] = 4;
   out.set(base64UrlDecode(x), 1);
@@ -67,7 +71,7 @@ async function importVapidPrivateKeys(
   publicKeyB64Url: string,
 ): Promise<{
   jwk: JsonWebKey;
-  rawPublic: Uint8Array;
+  rawPublic: Bytes;
 }> {
   const d = base64UrlDecode(privateKeyB64Url);
   if (d.length !== 32) throw new Error('VAPID private key must decode to 32 bytes');
@@ -92,7 +96,7 @@ async function signVapidJwt(
   aud: string,
   subject: string,
   privateJwk: JsonWebKey,
-  publicRaw: Uint8Array,
+  publicRaw: Bytes,
 ): Promise<string> {
   const header = { typ: 'JWT', alg: 'ES256' };
   const now = Math.floor(Date.now() / 1000);
@@ -105,10 +109,10 @@ async function signVapidJwt(
 }
 
 async function encryptPayload(
-  plaintext: Uint8Array,
-  clientPublicRaw: Uint8Array,
-  clientAuth: Uint8Array,
-): Promise<Uint8Array> {
+  plaintext: Bytes,
+  clientPublicRaw: Bytes,
+  clientAuth: Bytes,
+): Promise<Bytes> {
   // زوج مفاتيح مؤقت للخادم (ECDH)
   const eph = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
   const ephPubJwk = await crypto.subtle.exportKey('jwk', eph.publicKey);
@@ -149,7 +153,8 @@ export type PushSubscriptionInput =
   | { endpoint: string; keys: { p256dh: string; auth: string } };
 
 function normalizeSubscription(sub: PushSubscriptionInput): PushRow {
-  const keys = 'keys' in sub && sub.keys ? sub.keys : sub;
+  const keys: { p256dh?: string; auth?: string } =
+    'keys' in sub && sub.keys ? sub.keys : (sub as PushRow);
   const endpoint = sub.endpoint;
   const p256dh = keys.p256dh;
   const auth = keys.auth;
