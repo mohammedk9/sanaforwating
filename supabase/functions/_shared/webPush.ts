@@ -118,19 +118,21 @@ async function encryptPayload(
   const secret = await crypto.subtle.deriveBits({ name: 'ECDH', public: pubKey }, eph.privateKey, 256);
   const sharedSecret = new Uint8Array(secret);
 
-  // RFC 8291: prk_key = HKDF-Extract(auth, ecdh_secret) ثم IKM مع سياق المفاتيح
-  const prk = await hkdf(sharedSecret, clientAuth, new Uint8Array(0), 32);
+  // RFC 8291: خطوة HKDF واحدة — الملح = auth_secret، والسياق =
+  // "WebPush: info" + بايت صفر + مفتاح العميل العام + مفتاح الخادم المؤقت العام.
+  // (النسخة السابقة كانت تخطئ في النص (بدون نقطتين) وتضيف خطوة استخراج زائدة.)
   const keyInfo = concatBytes(
-    encoder.encode('WebPush info'),
+    encoder.encode('WebPush: info'),
     new Uint8Array([0]),
     clientPublicRaw,
     ephPubRaw,
   );
-  const ikm = await hkdf(prk, new Uint8Array(0), keyInfo, 32);
+  const ikm = await hkdf(sharedSecret, clientAuth, keyInfo, 32);
 
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const cek = await hkdf(ikm, salt, encoder.encode('Content-Encoding: aes128gcm'), 16);
-  const nonce = await hkdf(ikm, salt, encoder.encode('Content-Encoding: nonce'), 12);
+  // RFC 8188: كل نص سياق ينتهي ببايت صفر فعلي
+  const cek = await hkdf(ikm, salt, concatBytes(encoder.encode('Content-Encoding: aes128gcm'), new Uint8Array([0])), 16);
+  const nonce = await hkdf(ikm, salt, concatBytes(encoder.encode('Content-Encoding: nonce'), new Uint8Array([0])), 12);
 
   // RFC 8188: البيانات + 0x02 (آخر مقطع) تُشفَّر بـ AES-128-GCM
   const record = concatBytes(plaintext, new Uint8Array([2]));

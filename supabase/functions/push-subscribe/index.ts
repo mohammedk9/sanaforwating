@@ -49,7 +49,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   // upsert على endpoint الفريد: إعادة الاشتراك بنفس الجهاز تُحدّث الرقم بدل التكرار
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/push_subscriptions`, {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/push_subscriptions?on_conflict=endpoint`, {
     method: 'POST',
     headers: {
       apikey: SERVICE_KEY,
