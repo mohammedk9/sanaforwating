@@ -185,15 +185,21 @@ async function saveSubscription(subscription: object, orderNumber: string, phone
 }
 
 /**
- * تأكيد الاشتراك الحالي فقط — دون طلب إذن جديد: إن كان الاشتراك الفعلي
- * سليمًا وبالمفتاح الحالي، حدّث العلامة المحلية؛ وإلا امسح العلامة واترك
- * الزر ظاهرًا ليضغطه العميل (طلب الإذن يشترط إيماءة ضغطة حقيقية).
+ * ربط الاشتراك الحالي برقم الطلب الجديد — دون طلب إذن جديد: إن وُجد اشتراك
+ * متصفح سليم بالمفتاح الحالي، أعِد حفظه مربوطًا برقم الطلب والجوال الحاليين
+ * (نفس الجهاز قد يطلب برقم جديد) وحدّث العلامة المحلية؛ وإلا امسح العلامة
+ * واترك الزر ظاهرًا ليضغطه العميل (طلب الإذن يشترط إيماءة ضغطة حقيقية).
  */
-export async function ensureSubscribed(_orderNumber: string, _phone: string): Promise<boolean> {
-  if (!canSubscribe()) return false;
-  if (await hasCurrentSubscription()) { markSubscribed(); return true; }
-  clearSubscribedFlag();
-  return false;
+export async function ensureSubscribed(orderNumber: string, phone: string): Promise<boolean> {
+  if (!orderNumber || !(await hasCurrentSubscription())) {
+    clearSubscribedFlag();
+    return false;
+  }
+  const sw = await navigator.serviceWorker.ready;
+  const sub = await sw.pushManager.getSubscription();
+  const ok = sub ? await saveSubscription(sub.toJSON(), orderNumber, phone) : false;
+  if (ok) markSubscribed(); else clearSubscribedFlag();
+  return ok;
 }
 
 export function showLocalNotification(payload: PushPayload): void {

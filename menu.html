@@ -950,8 +950,10 @@ function refreshMenuPagerButton(){
   if(!supported){ paintMenuPagerButton('unsupported'); return; }
   if(Notification.permission === 'denied'){ paintMenuPagerButton('denied', 'المتصفح يحظر إشعارات هذا الموقع حاليًا. فعّلها من إعدادات المتصفح → إشعارات الموقع، ثم عد واضغط الزر.'); return; }
   paintMenuPagerButton('off');
-  void menuHasCurrentSubscription().then(current => {
-    if(current) paintMenuPagerButton('on');
+  void menuHasCurrentSubscription().then(async current => {
+    if(!current) return;
+    const ok = await menuSubscribeToOrder(menuPagerOrderNumber, normPhone(menuPagerPhone) || menuPagerPhone);
+    if(ok) paintMenuPagerButton('on');
   }).catch(() => {});
 }
 function setOrderDone(number){
