@@ -1007,6 +1007,7 @@ function initExternalOrderForm(): void {
       const num = $('#orderNumber');
       if (num) num.textContent = result.number;
       saveOrder(result.number, phone, 'preparing');
+      void ensureSubscribed(result.number, phone).catch(() => undefined);
       startPolling(result.number);
       cart = [];
       saveCart();
