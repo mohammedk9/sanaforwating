@@ -591,6 +591,73 @@ async function sbRpc(name, args){
   return { ok: res.ok, data };
 }
 
+/* ============ البيجر (Web Push) — نفس منطق الصفحة الرئيسية ============
+   يُستدعى بعد إنشاء الطلب بنجاح (من نقرة «تأكيد الطلب» — طلب الإذن من
+   إيماءة مستخدم كما تشترط المتصفحات). يحفظ الاشتراك في push_subscriptions
+   عبر Edge Function ‏push-subscribe، وإلا عبر الجدول مباشرة (upsert). */
+const MENU_VAPID_PUBLIC_KEY = 'BHHeIXCn_pNsc3NjQCFSGUQt_yy75LzenuokZ48JHRKu-WbCktbzCxzy1Bz5YLdkI4_Ke0AGOeKjQ4JtX48R2zM';
+function menuUrlBase64ToUint8Array(b64){
+  const pad = '='.repeat((4 - (b64.length % 4)) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw.split('').map(c => c.charCodeAt(0)));
+}
+async function menuSaveSubscription(subscription, orderNumber, phone){
+  const sub = subscription || {};
+  try{
+    const res = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/push-subscribe`, {
+      method:'POST',
+      headers: sbHeaders(),
+      body: JSON.stringify({ subscription: sub, orderNumber, phone })
+    });
+    if(res.ok) return true;
+  }catch(_){ /* جرّب الجدول مباشرة */ }
+  try{
+    if(!sub.endpoint || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) return false;
+    const url = `${CONFIG.SUPABASE_URL}/rest/v1/push_subscriptions?on_conflict=endpoint`;
+    const res = await fetch(url, {
+      method:'POST',
+      headers: { ...sbHeaders(), 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({
+        order_number: orderNumber,
+        phone: phone || null,
+        endpoint: sub.endpoint,
+        p256dh: sub.keys.p256dh,
+        auth: sub.keys.auth
+      })
+    });
+    return res.ok;
+  }catch(_){ return false; }
+}
+async function menuSubscribeToOrder(orderNumber, phone){
+  if(!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return false;
+  if(!MENU_VAPID_PUBLIC_KEY) return false;
+  try{
+    const permission = await Notification.requestPermission();
+    if(permission !== 'granted') return false;
+    const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+    let sub = await reg.pushManager.getSubscription();
+    if(sub){
+      const current = sub.options && sub.options.applicationServerKey;
+      const wanted = menuUrlBase64ToUint8Array(MENU_VAPID_PUBLIC_KEY);
+      const same = current instanceof ArrayBuffer && current.byteLength === wanted.byteLength &&
+        current.byteLength > 0 && new Uint8Array(current).every((b, i) => b === wanted[i]);
+      if(!same){
+        try{ await sub.unsubscribe(); }catch(_){}
+        sub = null;
+      }
+    }
+    if(!sub){
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: menuUrlBase64ToUint8Array(MENU_VAPID_PUBLIC_KEY)
+      });
+    }
+    const ok = await menuSaveSubscription(sub.toJSON(), orderNumber, phone);
+    try{ localStorage.setItem('sana.push.subscribed', ok ? '1' : ''); }catch(_){}
+    return ok;
+  }catch(_){ return false; }
+}
+
 /* ============ عرض المنيو ============ */
 const $ = s => document.querySelector(s);
 const menuEl = $('#menu'), chipsEl = $('#chips'), qEl = $('#q'), emptyEl = $('#empty');
@@ -1055,6 +1122,13 @@ $('#orderSubmit')?.addEventListener('click', async () => {
     setOrderDone(data.number);
     cart = []; saveCart();
     toastMini('تم إنشاء طلبك #' + data.number);
+    // البيجر: اشترك فوراً بعد نجاح الطلب (طلب الإذن من نقرة التأكيد) حتى يصل
+    // إشعار «جاهز» حتى لو غادر العميل لليوتيوب أو قفل الشاشة
+    if('serviceWorker' in navigator && 'PushManager' in window){
+      void menuSubscribeToOrder(data.number, phone).then(ok => {
+        if(ok) toastMini('سيصلك إشعار عند جاهزية طلبك حتى بعد إغلاق الصفحة 🔔');
+      }).catch(() => {});
+    }
   }catch(err){
     orderNotice(err && err.message ? err.message : 'تعذّر إنشاء الطلب — تحقق من الاتصال وحاول مرة أخرى.');
   }finally{
