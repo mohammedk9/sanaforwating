@@ -563,7 +563,7 @@ export function initOrderView(): void {
     }
     renderNotifyButton(); // زر «تفعيل إشعارات الجاهزية»
     renderAppleInstallHint();
-    // إعادة اشتراك تلقائية إن كان الاشتراك قديمًا/بمفتاح مختلف (تدوير VAPID)
+    // فقط تحقق من الاشتراك الحالي دون طلب إذن: الزر نفسه يطلب الإذن من ضغطة العميل
     if (saved.number && saved.status !== 'ready' && saved.status !== 'delivered' && saved.status !== 'cancelled') {
       void ensureSubscribed(saved.number, saved.phone ?? '').then(() => renderNotifyButton()).catch(() => undefined);
     }
@@ -582,26 +582,24 @@ export function initOrderView(): void {
       card?.appendChild(btn);
     }
     const st = pushStatus();
-    // العلامة المحلية قد تكذب بعد تدوير المفاتيح — تحقق فعلي غير متزامن
-    // سيصحح الزر بعد لحظة (إن كان الاشتراك قديمًا يبقى الزر مفعّلًا)
-    btn.classList.toggle('is-subscribed', st.subscribed);
-    if (st.subscribed) {
-      btn.textContent = '🔔 البيجر مفعّل — سننبّهك عند جاهزية الطلب حتى بعد إغلاق الصفحة';
-      btn.disabled = true;
-      void hasCurrentSubscription().then((current) => {
-        if (!current && st.supported) {
-          btn.disabled = false;
-          btn.classList.remove('is-subscribed');
-          btn.classList.add('needs-renew');
-          btn.textContent = '🔔 تجديد البيجر — اضغط لتفعيل الإشعارات بالمفتاح الجديد';
-        }
-      }).catch(() => undefined);
-    } else if (!st.supported) {
+    // لا نثق بالعلامة المحلية وحدها: الزر يبدأ مفعّلًا للضغط، ثم يتحول
+    // تلقائيًا إلى «مفعّل» فقط إن ثبت أن اشتراك المتصفح الحالي صالح وبالمفتاح الحالي.
+    btn.classList.remove('is-subscribed', 'needs-renew');
+    if (!st.supported) {
       btn.textContent = '🔔 البيجر المحلي مفعّل تلقائياً — رنين وإشعار عند تغيّر حالة الطلب (أبقِ الصفحة مفتوحة)';
       btn.disabled = true;
     } else {
-      btn.textContent = '🔔 تفعيل البيجر — تنبيه فوري عند جاهزية طلبك';
+      btn.textContent = '🔔 فعّل إشعارات جاهزية الطلب — اضغط ثم اختر «السماح»';
       btn.disabled = false;
+    }
+    if (st.supported) {
+      void hasCurrentSubscription().then((current) => {
+        if (current) {
+          btn.disabled = true;
+          btn.classList.add('is-subscribed');
+          btn.textContent = '🔔 الإشعارات مفعّلة — سننبّهك عند الجاهزية حتى بعد إغلاق الصفحة';
+        }
+      }).catch(() => undefined);
     }
     btn.onclick = async () => {
       const num = $('#orderNumber')?.textContent?.trim() ?? '';
@@ -683,7 +681,7 @@ export function initOrderView(): void {
       }
       renderNotifyButton();
       renderAppleInstallHint();
-      // إعادة اشتراك تلقائية عند البحث برقم طلب (تلتقط التدوير/الاشتراك المنسي)
+      // تحقق فقط من الاشتراك الحالي (دون طلب إذن صامت) — الزر يطلب الإذن من ضغطته
       if (status !== 'ready' && status !== 'delivered' && status !== 'cancelled') {
         void ensureSubscribed(value, loadSavedOrder()?.phone ?? '').then(() => renderNotifyButton()).catch(() => undefined);
       }
@@ -1014,9 +1012,7 @@ function initExternalOrderForm(): void {
       saveCart();
       renderCart();
       if (canSubscribe()) {
-        void subscribeToOrder(result.number, phone).then((ok) =>
-          toast(ok ? 'سيصلك إشعار عند الجاهزية حتى بعد إغلاق الصفحة ✅' : 'الإشعارات غير مفعّلة — الحالة تُحدَّث تلقائياً كل 15 ثانية'),
-        );
+        toast('فعّل زر الإشعارات أسفل بطاقة الطلب ليصلك تنبيه «جاهز» حتى بعد إغلاق الصفحة 🔔');
       }
     } catch (error) {
       note(error instanceof Error ? error.message : 'تعذّر إنشاء الطلب — تحقق من الاتصال وحاول مرة أخرى.');

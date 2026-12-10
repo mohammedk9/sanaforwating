@@ -185,15 +185,15 @@ async function saveSubscription(subscription: object, orderNumber: string, phone
 }
 
 /**
- * تأكيد الاشتراك للمتصفح الحالي: إن كان الاشتراك الفعلي سليمًا وبالمفتاح
- * الحالي حدِّث العلامة المحلية فقط؛ وإلا أعد الاشتراك كاملًا (تدوير/جديد).
- * لا تثق بالعلامة القديمة وحدها.
+ * تأكيد الاشتراك الحالي فقط — دون طلب إذن جديد: إن كان الاشتراك الفعلي
+ * سليمًا وبالمفتاح الحالي، حدّث العلامة المحلية؛ وإلا امسح العلامة واترك
+ * الزر ظاهرًا ليضغطه العميل (طلب الإذن يشترط إيماءة ضغطة حقيقية).
  */
-export async function ensureSubscribed(orderNumber: string, phone: string): Promise<boolean> {
+export async function ensureSubscribed(_orderNumber: string, _phone: string): Promise<boolean> {
   if (!canSubscribe()) return false;
   if (await hasCurrentSubscription()) { markSubscribed(); return true; }
   clearSubscribedFlag();
-  return subscribeToOrder(orderNumber, phone);
+  return false;
 }
 
 export function showLocalNotification(payload: PushPayload): void {

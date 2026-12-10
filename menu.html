@@ -251,6 +251,11 @@ aside{position:sticky;top:20px;display:flex;flex-direction:column;gap:16px}
 .add-btn:focus-visible,.btn:focus-visible,.chip:focus-visible,.cart-ctrl button:focus-visible,.modal-close:focus-visible,.link-btn:focus-visible,a:focus-visible{outline:3px solid rgba(106,174,208,.55);outline-offset:2px}
 .cart-ctrl button{min-width:38px;height:38px;font-size:17px}
 .modal-close{min-width:42px;height:42px}
+.pager-consent{margin:4px 0 12px;padding:12px;border:1.5px solid var(--line);border-radius:16px;background:var(--soft)}
+.pager-consent-btn{width:100%;min-height:48px;border:0;border-radius:14px;background:var(--solid);color:var(--on-solid);font-weight:700;cursor:pointer}
+.pager-consent-btn:disabled{opacity:.75;cursor:default}
+.pager-consent-btn.is-subscribed{background:var(--ok-soft);color:var(--ok)}
+.pager-consent-hint{margin-top:8px;font-size:12px;line-height:1.8;color:var(--muted)}
 .order-done-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:6px}
 .order-done-link{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:14px;background:var(--solid);color:var(--on-solid);font-weight:600;text-decoration:none}
 .order-done-link.secondary{background:var(--soft);color:var(--ink)}
@@ -489,6 +494,10 @@ body:has(.cart-bar:not([hidden])) .fab{bottom:84px}
     <div class="order-done" id="orderDone" hidden>
       <div class="order-done-num">تم إنشاء طلبك — رقم الطلب: <b id="orderDoneNum">—</b></div>
       <div class="order-done-status" id="orderDoneStatus" aria-live="polite">قيد التحضير</div>
+      <div class="pager-consent">
+        <button class="pager-consent-btn" id="menuPagerBtn" type="button">🔔 فعّل إشعارات جاهزية الطلب</button>
+        <div class="pager-consent-hint" id="menuPagerHint">اضغط الزر الآن ثم اختر «السماح» — بعدها يصلك إشعار «طلبك جاهز» حتى لو أغلقت الصفحة أو قفلت الشاشة.</div>
+      </div>
       <div class="order-done-actions">
         <a class="order-done-link" href="./" id="trackOnHome">متابعة الطلب والألعاب</a>
         <a class="order-done-link secondary" href="./#loyalty" id="pointsOnHome">أضف نقاط فاتورتك</a>
@@ -895,12 +904,65 @@ function orderNotice(msg, kind){
   el.textContent = msg || '';
   el.className = 'notice' + (msg ? ' show ' + (kind||'error') : '');
 }
+let menuPagerOrderNumber = '';
+let menuPagerPhone = '';
+function paintMenuPagerButton(state, detail){
+  const btn = $('#menuPagerBtn');
+  const hint = $('#menuPagerHint');
+  if(!btn || !hint) return;
+  btn.classList.toggle('is-subscribed', state === 'on');
+  if(state === 'on'){
+    btn.disabled = true;
+    btn.textContent = '🔔 الإشعارات مفعّلة — سننبّهك عند الجاهزية';
+    hint.textContent = 'تمام. يمكنك الآن إغلاق الصفحة أو قفل الشاشة؛ سنرسل لك إشعار «طلبك جاهز» هنا.';
+  } else if(state === 'busy'){
+    btn.disabled = true;
+    btn.textContent = 'جارٍ التفعيل…';
+    hint.textContent = detail || 'إذا ظهر سؤال الإذن اختر «السماح».';
+  } else if(state === 'denied'){
+    btn.disabled = false;
+    btn.textContent = '🔔 فعّل إشعارات جاهزية الطلب';
+    hint.textContent = detail || 'لم يتم منح إذن الإشعارات. اضغط الزر مرة أخرى ثم اختر «السماح»؛ وإن ظهر «حظر» من إعدادات المتصفح فعّل الإشعارات من هناك أولًا.';
+  } else if(state === 'unsupported'){
+    btn.disabled = true;
+    btn.textContent = '🔔 إشعارات الجاهزية غير مدعومة على هذا المتصفح';
+    hint.textContent = 'افتح الموقع من Chrome على أندرويد، أو ثبّت التطبيق على الشاشة الرئيسية في آيفون (iOS 16.4+) ثم فعّل الزر من صفحة الطلب.';
+  } else {
+    btn.disabled = false;
+    btn.textContent = '🔔 فعّل إشعارات جاهزية الطلب';
+    hint.textContent = detail || 'اضغط الزر الآن ثم اختر «السماح» — بعدها يصلك إشعار «طلبك جاهز» حتى لو أغلقت الصفحة أو قفلت الشاشة.';
+  }
+}
+async function menuHasCurrentSubscription(){
+  if(!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return false;
+  if(Notification.permission !== 'granted') return false;
+  try{
+    const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+    const sub = await reg.pushManager.getSubscription();
+    if(!sub) return false;
+    const current = sub.options && sub.options.applicationServerKey;
+    const wanted = menuUrlBase64ToUint8Array(MENU_VAPID_PUBLIC_KEY);
+    return !!(current instanceof ArrayBuffer && current.byteLength === wanted.byteLength && current.byteLength > 0 && new Uint8Array(current).every((b, i) => b === wanted[i]));
+  }catch(_){ return false; }
+}
+function refreshMenuPagerButton(){
+  const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!MENU_VAPID_PUBLIC_KEY;
+  if(!supported){ paintMenuPagerButton('unsupported'); return; }
+  if(Notification.permission === 'denied'){ paintMenuPagerButton('denied', 'المتصفح يحظر إشعارات هذا الموقع حاليًا. فعّلها من إعدادات المتصفح → إشعارات الموقع، ثم عد واضغط الزر.'); return; }
+  paintMenuPagerButton('off');
+  void menuHasCurrentSubscription().then(current => {
+    if(current) paintMenuPagerButton('on');
+  }).catch(() => {});
+}
 function setOrderDone(number){
+  menuPagerOrderNumber = String(number || '');
+  menuPagerPhone = ($('#oPhone').value || '').trim();
   $('#checkoutBox').hidden = true;
   const done = $('#orderDone'); done.hidden = false;
   $('#orderDoneNum').textContent = number;
   $('#orderDoneStatus').textContent = orderStatusLabel('preparing');
-  startTrack(number, ($('#oPhone').value || '').trim());
+  refreshMenuPagerButton();
+  startTrack(number, menuPagerPhone);
 }
 const CUSTOMER_KEY = 'sana.menu.customer';
 function loadMenuCustomer(){
@@ -932,6 +994,27 @@ function resetOrder(){
   fillMenuCustomer();
   syncOrderGate();
 }
+
+$('#menuPagerBtn')?.addEventListener('click', async () => {
+  const number = menuPagerOrderNumber || ($('#orderDoneNum')?.textContent || '').trim();
+  const phone = menuPagerPhone || ($('#oPhone')?.value || '').trim();
+  if(!number || number === '—'){
+    paintMenuPagerButton('off', 'أنشئ طلبك أولًا ثم اضغط هذا الزر لتفعيل إشعار الجاهزية لرقم طلبك.');
+    return;
+  }
+  paintMenuPagerButton('busy', 'إذا ظهر سؤال الإذن اختر «السماح».');
+  const ok = await menuSubscribeToOrder(number, normPhone(phone) || phone);
+  if(ok){
+    paintMenuPagerButton('on');
+    toastMini('تم تفعيل إشعارات طلبك 🔔');
+  } else if('Notification' in window && Notification.permission === 'denied'){
+    paintMenuPagerButton('denied');
+  } else if(!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)){
+    paintMenuPagerButton('unsupported');
+  } else {
+    paintMenuPagerButton('off', 'تعذّر حفظ الاشتراك الآن. تحقق من الاتصال ثم اضغط الزر مرة أخرى.');
+  }
+});
 
 $('#cartBarOpen')?.addEventListener('click', openCart);
 $('#cartHeaderBtn')?.addEventListener('click', openCart);
@@ -1122,13 +1205,8 @@ $('#orderSubmit')?.addEventListener('click', async () => {
     setOrderDone(data.number);
     cart = []; saveCart();
     toastMini('تم إنشاء طلبك #' + data.number);
-    // البيجر: اشترك فوراً بعد نجاح الطلب (طلب الإذن من نقرة التأكيد) حتى يصل
-    // إشعار «جاهز» حتى لو غادر العميل لليوتيوب أو قفل الشاشة
-    if('serviceWorker' in navigator && 'PushManager' in window){
-      void menuSubscribeToOrder(data.number, phone).then(ok => {
-        if(ok) toastMini('سيصلك إشعار عند جاهزية طلبك حتى بعد إغلاق الصفحة 🔔');
-      }).catch(() => {});
-    }
+    // لا نطلب الإذن صامتًا بعد إرسال الطلب: الزر الظاهر في بطاقة النجاح هو
+    // إيماءة المستخدم الصريحة التي تشترطها المتصفحات، ويُحدّث حالته فورًا.
   }catch(err){
     orderNotice(err && err.message ? err.message : 'تعذّر إنشاء الطلب — تحقق من الاتصال وحاول مرة أخرى.');
   }finally{
