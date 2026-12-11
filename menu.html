@@ -256,6 +256,8 @@ aside{position:sticky;top:20px;display:flex;flex-direction:column;gap:16px}
 .pager-consent-btn:disabled{opacity:.75;cursor:default}
 .pager-consent-btn.is-subscribed{background:var(--ok-soft);color:var(--ok)}
 .pager-consent-hint{margin-top:8px;font-size:12px;line-height:1.8;color:var(--muted)}
+.phone-hint{display:none;margin-top:6px;font-size:12px;line-height:1.6;color:var(--danger)}
+.phone-hint.show{display:block}
 .order-done-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:6px}
 .order-done-link{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:14px;background:var(--solid);color:var(--on-solid);font-weight:600;text-decoration:none}
 .order-done-link.secondary{background:var(--soft);color:var(--ink)}
@@ -468,7 +470,7 @@ body:has(.cart-bar:not([hidden])) .fab{bottom:84px}
     <div id="cartItems"></div>
     <div class="checkout" id="checkoutBox">
       <div class="field"><label for="oName">اسمك</label><input id="oName" placeholder="مستخدم"></div>
-      <div class="field"><label for="oPhone">رقم الجوال</label><input id="oPhone" type="tel" inputmode="numeric" placeholder="05XXXXXXXX" maxlength="14"></div>
+      <div class="field"><label for="oPhone">رقم الجوال</label><input id="oPhone" type="tel" inputmode="numeric" placeholder="05XXXXXXXX" maxlength="14"><div class="phone-hint" id="oPhoneHint" role="status">أدخل رقم جوال صحيح (05XXXXXXXX) لإتمام الطلب</div></div>
       <div class="field"><label for="oType">نوع الطلب</label>
         <select id="oType"><option value="delivery">توصيل</option><option value="pickup">استلام من المحل</option><option value="car_pickup">استلام من السيارة</option></select>
       </div>
@@ -965,6 +967,7 @@ function setOrderDone(number){
   $('#orderDoneStatus').textContent = orderStatusLabel('preparing');
   refreshMenuPagerButton();
   startTrack(number, menuPagerPhone);
+  try{ localStorage.setItem('sana.push.order', JSON.stringify({ number: String(number), phone: normPhone(menuPagerPhone) || menuPagerPhone, status: 'preparing' })); }catch(_){}
 }
 const CUSTOMER_KEY = 'sana.menu.customer';
 function loadMenuCustomer(){
@@ -1071,6 +1074,7 @@ function oHasLocation(){
 function syncOrderGate(){
   const okPhone = !!normPhone(($('#oPhone')?.value || ''));
   const okLoc = ($('#oType')?.value === 'pickup' || $('#oType')?.value === 'car_pickup') || oHasLocation();
+  $('#oPhoneHint')?.classList.toggle('show', !okPhone);
   const b = $('#orderSubmit');
   if(b){
     b.disabled = !okPhone || !okLoc;

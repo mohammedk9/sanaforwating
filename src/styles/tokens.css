@@ -68,6 +68,8 @@ img[src$=".svg"]{height:auto}
 .order-card.cancelled .step.done .step-icon{background:#c98a80;color:#fff}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .shop-note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.8}
+.phone-hint{display:none;margin-top:6px;font-size:12px;line-height:1.6;color:var(--red)}
+.phone-hint.show{display:block}
 .shop-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .shop-form-grid .field{min-width:0}
 @media(max-width:560px){.shop-form-grid{grid-template-columns:1fr}}

@@ -130,7 +130,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   for (const s of subs) {
     try {
       const res = await sendWebPushLocal(
-        s, payload, vapidPublic, vapidPrivate, subject, `order-${orderNumber}`,
+        s, payload, vapidPublic, vapidPrivate, subject,
       );
       if (res.ok) { sent++; continue; }
       errors.push(`push ${res.status}: ${res.body.slice(0, 200)}`);

@@ -806,6 +806,7 @@ function initExternalOrderForm(): void {
   const syncGate = (): void => {
     const okPhone = /^05\d{8}$/.test(normalizePhone(phoneInput?.value ?? ''));
     const okLoc = isPickup() || hasLocation();
+    $('#extPhoneHint')?.classList.toggle('show', !okPhone);
     btn.disabled = !okPhone || !okLoc;
     btn.title = !okPhone ? 'أدخل رقم جوال صحيح (05 + 8 أرقام) لتأكيد الطلب'
       : !okLoc ? 'حدّد موقعك عبر «موقعي الحالي (GPS)» أو اكتب تفاصيل الموقع يدوياً — أو اختر الاستلام من المحل' : '';
