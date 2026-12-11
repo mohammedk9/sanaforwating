@@ -1447,5 +1447,76 @@ try{
   gl.href = new URL('./#games', location.href).href;
 }catch(_){}
 </script>
+<script>
+(function(){
+  // نافذة «ثبّت التطبيق لتصلك إشعارات جاهزية طلبك» — لكل جهاز (لا آيفون فقط):
+  // iOS: تعليمات المشاركة يدويًا · Android/كمبيوتر: زر التثبيت الأصلي إن توفر · غير ذلك إرشاد يدوي.
+  var dismissed = false, installedFlag = false;
+  try{ dismissed = localStorage.getItem('sana.pwa.dismissed') === '1'; installedFlag = localStorage.getItem('sana.pwa.installed') === '1'; }catch(_){}
+  var installed = installedFlag || navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if(installed || dismissed) return;
+
+  var ua = navigator.userAgent || '';
+  var isIOS = /iP(hone|ad|od)/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/i.test(ua);
+
+  var promptEvent = null;
+  var box = null;
+  var shown = false;
+
+  function stepText(){
+    if(isIOS) return '١. اضغط زر المشاركة في Safari<br>٢. اختر «إضافة إلى الشاشة الرئيسية»<br>٣. افتح سَنا من الأيقونة واطلب من المنيو';
+    if(promptEvent) return 'اضغط «تثبيت التطبيق» ثم أكّد الإضافة — وبعدها افتح سَنا من الأيقونة وفعّل إشعارات طلبك.';
+    if(isAndroid) return 'من قائمة المتصفح (⋮) اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»، ثم افتح سَنا من الأيقونة وفعّل إشعارات طلبك.';
+    return 'اضغط أيقونة التثبيت في شريط عنوان المتصفح، أو من قائمة المتصفح اختر «تثبيت التطبيق» / «إضافة إلى الشاشة الرئيسية» — ثم افتح سَنا من الأيقونة وفعّل إشعارات طلبك.';
+  }
+
+  function show(){
+    if(shown || box) return;
+    shown = true;
+    box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;padding:16px';
+    var dark = document.documentElement.dataset.theme === 'dark';
+    var cardBg = dark ? '#2A1F18' : '#FFFDFA';
+    var cardFg = dark ? '#F3E9DC' : '#2E1B16';
+    var muted = dark ? '#B8A894' : '#8C7D72';
+    box.innerHTML = '<div role="dialog" aria-modal="true" aria-label="تثبيت تطبيق سَنا لتصلك إشعارات جاهزية الطلب" style="background:' + cardBg + ';color:' + cardFg + ';border-radius:20px;padding:20px;width:100%;text-align:center">'
+      + '<b style="font-size:18px">🔔 خلّنا ننبّهك لما يجهز طلبك</b>'
+      + '<p style="margin:12px 0;line-height:2">' + stepText() + '</p>'
+      + (promptEvent ? '<button type="button" data-install style="border:0;width:100%;padding:13px 16px;border-radius:14px;background:#2E1B16;color:#FFF8F0;font-weight:700;font-size:15px;cursor:pointer">تثبيت التطبيق</button>' : '')
+      + '<button type="button" data-close style="border:0;background:none;color:' + muted + ';text-decoration:underline;font:inherit;margin-top:10px;cursor:pointer">أكمل بدون إشعارات</button></div>';
+    box.querySelector('[data-close]').onclick = function(){
+      try{ localStorage.setItem('sana.pwa.dismissed', '1'); }catch(_){}
+      box.remove(); box = null;
+    };
+    var installBtn = box.querySelector('[data-install]');
+    if(installBtn){
+      installBtn.onclick = async function(){
+        if(!promptEvent) return;
+        try{ await promptEvent.prompt(); }catch(_){}
+        var choice = null;
+        try{ choice = await promptEvent.userChoice; }catch(_){}
+        if(choice && choice.outcome === 'accepted'){ try{ localStorage.setItem('sana.pwa.installed', '1'); }catch(_){} }
+        promptEvent = null;
+        if(box){ box.remove(); box = null; }
+      };
+    }
+    document.body.appendChild(box);
+  }
+
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault();
+    promptEvent = e;
+    show();
+  });
+  window.addEventListener('appinstalled', function(){
+    try{ localStorage.setItem('sana.pwa.installed', '1'); }catch(_){}
+    if(box){ box.remove(); box = null; }
+  });
+
+  // بدون حدث تثبيت أصلي (iOS وبقية المتصفحات): اعرض التعليمات اليدوية بعد مهلة قصيرة
+  window.setTimeout(function(){ if(!promptEvent) show(); }, 1200);
+})();
+</script>
 </body>
 </html>
