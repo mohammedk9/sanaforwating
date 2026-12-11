@@ -9,8 +9,6 @@
  *     (هجرة 0002) — حتى ذلك الحين تظهر رسالة «قيد التجهيز».
  */
 import { $, toast, esc } from './dom.ts';
-import { renderAdmin } from './admin.ts';
-import { showView } from './order.ts';
 import { hasSupabase } from '../env.ts';
 import { ensureSession } from '../net/supabase.ts';
 import {
@@ -62,13 +60,12 @@ function renderSkeleton(): void {
       </div>
       <div class="store-label">◎ الحساب</div>
     </div>
-    <div class="card loyalty-form" style="margin-bottom:16px">
-      <h3>نقاطك</h3>
-      <div style="display:flex;align-items:baseline;gap:10px;margin:6px 0 10px">
-        <div style="font-size:30px;font-weight:700;color:#2a7191">…</div>
-        <div style="font-size:11px;color:var(--muted)">XP</div>
+    <div class="card loyalty-form acct-xp-card">
+      <div class="acct-xp-num">…</div>
+      <div>
+        <div class="acct-xp-label">XP</div>
+        <p class="acct-xp-hint">جارٍ تحميل حسابك…</p>
       </div>
-      <p style="font-size:10px;color:var(--muted);margin:0 0 12px">جارٍ تحميل حسابك…</p>
     </div>
     <div class="card loyalty-form" style="margin-bottom:16px">
       <h3>حسابك</h3>
@@ -98,25 +95,26 @@ function headerMarkup(): string {
       <p>${isGuest ? 'أنت تلعب كزائر. أنشئ حساباً الآن لتحفظ ما جمعته.' : `مسجّل بـ ${email}`}</p>
     </div>
 
-    <div class="card loyalty-form" style="margin-bottom:16px">
-      <h3>نقاطك</h3>
-      <div style="display:flex;align-items:baseline;gap:10px;margin:6px 0 10px">
-        <div style="font-size:30px;font-weight:700;color:#2a7191">${xp}</div>
-        <div style="font-size:11px;color:var(--muted)">XP</div>
+    <div class="card loyalty-form acct-xp-card">
+      <div class="acct-xp-num">${xp}</div>
+      <div>
+        <div class="acct-xp-label">XP</div>
+        <p class="acct-xp-hint">تكسب 1 XP مقابل كل 10 نقاط لعب</p>
       </div>
-      <p style="font-size:10px;color:var(--muted);margin:0 0 12px">
-        تُضاف النقاط على الخادم بعد كل مباراة (كل 10 نقاط لعب = 1 XP)، ولا يمكن زيادتها من المتصفح.
-      </p>
-      ${
-        isGuest
-          ? ''
-          : `<div class="field" style="margin-bottom:10px">
-              <label for="displayName">اسمك المعروض</label>
-              <input id="displayName" maxlength="16" value="${esc(profile?.displayName ?? '')}" placeholder="اسمك">
+    </div>
+    ${
+      isGuest
+        ? ''
+        : `<div class="card loyalty-form" style="margin-bottom:16px">
+            <div class="acct-name-row">
+              <div class="field">
+                <label for="displayName">اسمك المعروض</label>
+                <input id="displayName" maxlength="16" value="${esc(profile?.displayName ?? '')}" placeholder="اسمك">
+              </div>
+              <button class="btn light" id="saveName">حفظ الاسم</button>
             </div>
-            <button class="btn light" id="saveName">حفظ الاسم</button>`
-      }
-    </div>`;
+          </div>`
+    }`;
 }
 /** يبني الصفحة كاملة ويعيد ربط الأحداث. */
 function render(): void {
@@ -126,19 +124,11 @@ function render(): void {
   view.innerHTML = `
     ${headerMarkup()}
     <div class="card loyalty-form" style="margin-bottom:16px">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:16px">
-        <h3 style="margin:0">حسابك</h3>
-        <button class="btn light" id="tabAdmin">⚙ لوحة الإدارة</button>
-      </div>
+      <h3 style="margin-bottom:16px">حسابك</h3>
       <div id="tabContent"></div>
     </div>
     `;
 
-  $('#tabAdmin')?.addEventListener('click', () => {
-    // لوحة الإدارة أصبحت صفحة مستقلة بعرض كامل
-    showView('admin');
-    void renderAdmin();
-  });
   $('#saveName')?.addEventListener('click', () => void handleSaveName());
 
   renderTab();
@@ -170,19 +160,17 @@ function renderTab(): void {
   box.innerHTML = `
     <h3>أنت تلعب كزائر</h3>
     <p>أضف بريداً وكلمة مرور لتحفظ XP وسجل مبارياتك، وتبقى نقاطك الحالية كما هي.</p>
-    <div class="field" style="margin-bottom:10px">
-      <label for="displayName">اسمك المعروض (اختياري)</label>
-      <input id="displayName" maxlength="16" value="${esc(profile?.displayName ?? '')}" placeholder="مثال: سارة">
-    </div>
-    <div style="margin-bottom:14px">
+    <div class="acct-name-row" style="margin-bottom:14px">
+      <div class="field">
+        <label for="displayName">اسمك المعروض (اختياري)</label>
+        <input id="displayName" maxlength="16" value="${esc(profile?.displayName ?? '')}" placeholder="مثال: سارة">
+      </div>
       <button class="btn light" id="saveNameGuest" type="button">حفظ الاسم</button>
     </div>
-    <div class="form-grid">
-      <div class="field"><label for="playerEmail">البريد الإلكتروني</label><input id="playerEmail" type="email" placeholder="you@example.com"></div>
-      <div class="field"><label for="playerPassword">كلمة المرور</label><input id="playerPassword" type="password" placeholder="8 أحرف على الأقل"></div>
-    </div>
-    <button class="btn" id="linkBtn">أنشئ حسابي واحفظ نقاطي</button>
-    <button class="btn light" id="loginBtn" style="margin-inline-start:8px">لديّ حساب — دخول</button>
+    <div class="field"><label for="playerEmail">البريد الإلكتروني</label><input id="playerEmail" type="email" placeholder="you@example.com"></div>
+    <div class="field"><label for="playerPassword">كلمة المرور</label><input id="playerPassword" type="password" placeholder="8 أحرف على الأقل"></div>
+    <button class="btn acct-full-btn" id="linkBtn">أنشئ حسابي واحفظ نقاطي</button>
+    <button class="acct-login-link" id="loginBtn" type="button">لديّ حساب — دخول</button>
     <div class="notice" id="playerNotice"></div>`;
 
   const saveBtn = $('#saveNameGuest') ?? $('#saveName');

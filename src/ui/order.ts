@@ -16,6 +16,7 @@ import { ensureSession } from '../net/supabase.ts';
 import { listMenu, createExternalOrder, getExternalOrderStatus, fetchOrderStatus, extExtraItem, submitLoyaltyClaim, type MenuItem } from '../net/admin.ts';
 import { saveOrder, loadSavedOrder, subscribeToOrder, ensureSubscribed, hasCurrentSubscription, playReadySound, showLocalNotification, registerServiceWorker, canSubscribe, pushStatus } from '../net/push.ts';
 import { openGame } from './game.ts';
+import { renderAdmin } from './admin.ts';
 
 type OrderStatus = 'preparing' | 'ready' | 'delivered' | 'cancelled';
 type CartLine = { id: string; name: string; quantity: number };
@@ -744,6 +745,11 @@ export function initOrderView(): void {
     else if (location.hash === '#loyalty') showView('loyalty');
     else if (location.hash === '#account') showView('account');
     else if (location.hash === '#rank') showView('weeklyRank');
+    else if (location.hash === '#admin') {
+      // الدخول المباشر للوحة الإدارة (زرها مخفي من صفحة الحساب) — نفس تهيئة الزر السابق تمامًا
+      showView('admin');
+      void renderAdmin();
+    }
   };
   window.addEventListener('hashchange', openFromHash);
   openFromHash();
