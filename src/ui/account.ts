@@ -25,6 +25,8 @@ import {
 let account: MyAccount | null = null;
 let profile: MyProfile | null = null;
 let busy = false;
+/** الزائر: شاشة واحدة في كل مرة — الإنشاء افتراضيًا، والروابط الثانوية تبدّل دون إرسال. */
+let guestMode: 'create' | 'login' = 'create';
 
 /** كاش ذاكرة قصير: زيارات متتالية لصفحة الحساب لا تعيد رحلات الشبكة كاملة. */
 let cachedAt = 0;
@@ -48,6 +50,19 @@ async function loadState(): Promise<void> {
   }
 }
 
+/** بطاقة XP الصغيرة (عمود التعريف) — نفسها في الهيكل المؤقت والمحتوى الكامل. */
+function xpCardMarkup(): string {
+  const xp = profile?.xp ?? 0;
+  return `
+    <div class="card loyalty-form acct-xp-card">
+      <div class="acct-xp-num">${xp}</div>
+      <div>
+        <div class="acct-xp-label">XP</div>
+        <p class="acct-xp-hint">تكسب 1 XP مقابل كل 10 نقاط لعب</p>
+      </div>
+    </div>`;
+}
+
 /** هيكل تحميل فوري: يُرسم قبل أي انتظار شبكي فلا تظهر الصفحة فارغة. */
 function renderSkeleton(): void {
   const view = $('#accountView');
@@ -60,27 +75,57 @@ function renderSkeleton(): void {
       </div>
       <div class="store-label">◎ الحساب</div>
     </div>
-    <div class="card loyalty-form acct-xp-card">
-      <div class="acct-xp-num">…</div>
-      <div>
-        <div class="acct-xp-label">XP</div>
-        <p class="acct-xp-hint">جارٍ تحميل حسابك…</p>
+    <div class="acct-layout">
+      <div class="acct-col">
+        <div class="card loyalty-form acct-xp-card">
+          <div class="acct-xp-num">…</div>
+          <div>
+            <div class="acct-xp-label">XP</div>
+            <p class="acct-xp-hint">جارٍ تحميل حسابك…</p>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="card loyalty-form" style="margin-bottom:16px">
-      <h3>حسابك</h3>
-      <div style="font-size:12px;color:var(--muted)">جارٍ التحميل…</div>
+      <div class="acct-col">
+        <div class="card loyalty-form">
+          <div style="font-size:12px;color:var(--muted)">جارٍ التحميل…</div>
+        </div>
+      </div>
     </div>`;
 }
 
-/** المحتوى المتغيّر أعلى الصفحة (الهيرو + النقاط). */
-function headerMarkup(): string {
+/** بطاقة التعريف (عمود التعريف): الاسم/الحالة + XP. */
+function identityCardMarkup(): string {
   const name = profile?.displayName || (account?.isAnonymous ? 'زائر' : 'مستخدم');
-  const xp = profile?.xp ?? 0;
   const email = account?.email ?? '';
   const isGuest = !account || account.isAnonymous;
 
   return `
+    <div class="loyalty-hero">
+      <small>SANA · ACCOUNT</small>
+      <h2>${name}</h2>
+      <p>${isGuest ? 'أنت تلعب كزائر. أنشئ حساباً الآن لتحفظ ما جمعته.' : `مسجّل بـ ${email}`}</p>
+    </div>
+    ${xpCardMarkup()}`;
+}
+
+/** بطاقة الاسم للمسجّل (أعلى عمود النموذج) — تظهر للمسجّل فقط، كما كانت دائمًا. */
+function nameCardMarkup(): string {
+  return `
+    <div class="card loyalty-form">
+      <div class="field">
+        <label for="displayName">اسمك المعروض</label>
+        <input id="displayName" maxlength="16" value="${esc(profile?.displayName ?? '')}" placeholder="اسمك">
+      </div>
+      <button class="btn light acct-full-btn" id="saveName">حفظ الاسم</button>
+    </div>`;
+}
+/** يبني الصفحة كاملة ويعيد ربط الأحداث. */
+function render(): void {
+  const view = $('#accountView');
+  if (!view) return;
+  const isGuest = !account || account.isAnonymous;
+
+  view.innerHTML = `
     <div class="hero">
       <div>
         <h1>حسابك في سَنا.</h1>
@@ -88,48 +133,30 @@ function headerMarkup(): string {
       </div>
       <div class="store-label">◎ الحساب</div>
     </div>
-
-    <div class="loyalty-hero">
-      <small>SANA · ACCOUNT</small>
-      <h2>${name}</h2>
-      <p>${isGuest ? 'أنت تلعب كزائر. أنشئ حساباً الآن لتحفظ ما جمعته.' : `مسجّل بـ ${email}`}</p>
-    </div>
-
-    <div class="card loyalty-form acct-xp-card">
-      <div class="acct-xp-num">${xp}</div>
-      <div>
-        <div class="acct-xp-label">XP</div>
-        <p class="acct-xp-hint">تكسب 1 XP مقابل كل 10 نقاط لعب</p>
+    <div class="acct-layout">
+      <div class="acct-col">
+        ${identityCardMarkup()}
       </div>
-    </div>
-    ${
-      isGuest
-        ? ''
-        : `<div class="card loyalty-form" style="margin-bottom:16px">
-            <div class="acct-name-row">
-              <div class="field">
-                <label for="displayName">اسمك المعروض</label>
-                <input id="displayName" maxlength="16" value="${esc(profile?.displayName ?? '')}" placeholder="اسمك">
-              </div>
-              <button class="btn light" id="saveName">حفظ الاسم</button>
-            </div>
-          </div>`
-    }`;
-}
-/** يبني الصفحة كاملة ويعيد ربط الأحداث. */
-function render(): void {
-  const view = $('#accountView');
-  if (!view) return;
-
-  view.innerHTML = `
-    ${headerMarkup()}
-    <div class="card loyalty-form" style="margin-bottom:16px">
-      <h3 style="margin-bottom:16px">حسابك</h3>
-      <div id="tabContent"></div>
+      <div class="acct-col">
+        ${isGuest ? '' : nameCardMarkup()}
+        <div class="card loyalty-form">
+          <div id="tabContent"></div>
+        </div>
+      </div>
     </div>
     `;
 
   $('#saveName')?.addEventListener('click', () => void handleSaveName());
+
+  // Enter يُرسل نموذج الزائر الظاهر حاليًا (إنشاء أو دخول) — لا تغيير في منطق الدخول نفسه
+  view.querySelectorAll<HTMLInputElement>('#tabContent input').forEach((input) => {
+    input.addEventListener('keydown', (e) => {
+      if ((e as KeyboardEvent).key !== 'Enter') return;
+      e.preventDefault();
+      if (guestMode === 'create') void handleLink();
+      else void handleLogin();
+    });
+  });
 
   renderTab();
 }
@@ -157,27 +184,54 @@ function renderTab(): void {
     return;
   }
 
-  box.innerHTML = `
-    <h3>أنت تلعب كزائر</h3>
-    <p>أضف بريداً وكلمة مرور لتحفظ XP وسجل مبارياتك، وتبقى نقاطك الحالية كما هي.</p>
-    <div class="acct-name-row" style="margin-bottom:14px">
-      <div class="field">
-        <label for="displayName">اسمك المعروض (اختياري)</label>
-        <input id="displayName" maxlength="16" value="${esc(profile?.displayName ?? '')}" placeholder="مثال: سارة">
-      </div>
-      <button class="btn light" id="saveNameGuest" type="button">حفظ الاسم</button>
+  // الزائر: شاشة واحدة في كل مرة (لا يظهران معًا). التبديل يغيّر الشاشة فقط.
+  if (guestMode === 'create') {
+    box.innerHTML = `
+    <p class="acct-form-note">أنشئ حسابك لتحتفظ بنقاطك ومبارياتك.</p>
+    <div class="field">
+      <label for="displayName">اسمك المعروض (اختياري)</label>
+      <input id="displayName" maxlength="16" value="${esc(profile?.displayName ?? '')}" placeholder="مثال: سارة">
     </div>
     <div class="field"><label for="playerEmail">البريد الإلكتروني</label><input id="playerEmail" type="email" placeholder="you@example.com"></div>
     <div class="field"><label for="playerPassword">كلمة المرور</label><input id="playerPassword" type="password" placeholder="8 أحرف على الأقل"></div>
-    <button class="btn acct-full-btn" id="linkBtn">أنشئ حسابي واحفظ نقاطي</button>
-    <button class="acct-login-link" id="loginBtn" type="button">لديّ حساب — دخول</button>
+    <button class="btn acct-full-btn" id="linkBtn">إنشاء حساب</button>
+    <button class="acct-login-link" id="toLoginBtn" type="button">لديك حساب؟ سجّل الدخول</button>
     <div class="notice" id="playerNotice"></div>`;
 
-  const saveBtn = $('#saveNameGuest') ?? $('#saveName');
-  saveBtn?.addEventListener('click', () => void handleSaveName());
+    const saveBtn = $('#saveNameGuest') ?? $('#saveName');
+    saveBtn?.addEventListener('click', () => void handleSaveName());
 
-  $('#linkBtn')?.addEventListener('click', () => void handleLink());
+    $('#linkBtn')?.addEventListener('click', () => void handleLink());
+    $('#toLoginBtn')?.addEventListener('click', () => {
+      guestMode = 'login';
+      clearNotice('#playerNotice');
+      render();
+    });
+    return;
+  }
+
+  box.innerHTML = `
+    <p class="acct-form-note">سجّل دخولك للوصول إلى نقاطك ومبارياتك.</p>
+    <div class="field"><label for="playerEmail">البريد الإلكتروني</label><input id="playerEmail" type="email" placeholder="you@example.com"></div>
+    <div class="field"><label for="playerPassword">كلمة المرور</label><input id="playerPassword" type="password" placeholder="كلمة المرور"></div>
+    <button class="btn acct-full-btn" id="loginBtn">دخول</button>
+    <button class="acct-login-link" id="toCreateBtn" type="button">ليس لديك حساب؟ أنشئ حساباً</button>
+    <div class="notice" id="playerNotice"></div>`;
+
   $('#loginBtn')?.addEventListener('click', () => void handleLogin());
+  $('#toCreateBtn')?.addEventListener('click', () => {
+    guestMode = 'create';
+    clearNotice('#playerNotice');
+    render();
+  });
+}
+
+/** مسح رسالة التنبيه (عند التبديل بين شاشتي الزائر). */
+function clearNotice(id: string): void {
+  const el = $(id);
+  if (!el) return;
+  el.className = 'notice';
+  el.textContent = '';
 }
 
 /** رسالة داخل التبويب. */
