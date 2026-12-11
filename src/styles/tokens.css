@@ -68,6 +68,22 @@ img[src$=".svg"]{height:auto}
 .order-card.cancelled .step.done .step-icon{background:#c98a80;color:#fff}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .shop-note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.8}
+/* ——— أزرار تحديد الموقع (GPS/يدوي): مكدّسة بعرض كامل على الجوال، متساوية جنبًا إلى جنب من 561px ——— */
+.loc-actions{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}
+@media(min-width:561px){.loc-actions{grid-template-columns:1fr 1fr}}
+.loc-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:10px 14px;border-radius:14px;border:1.5px solid transparent;font:inherit;font-weight:700;font-size:14px;line-height:1.5;cursor:pointer;transition:background .15s,border-color .15s,color .15s,transform .15s}
+.loc-btn:active{transform:scale(.98)}
+.loc-btn:focus-visible{outline:3px solid rgba(42,113,145,.45);outline-offset:2px}
+.loc-btn svg{flex:none}
+.loc-btn-gps{background:var(--solid);color:var(--on-solid);border-color:var(--solid)}
+.loc-btn-gps:hover{opacity:.92}
+.loc-btn-gps[disabled]{opacity:.6;cursor:progress}
+.loc-btn-manual{background:var(--paper);color:var(--ink);border-color:var(--line)}
+.loc-btn-manual:hover{background:var(--paper2)}
+.loc-btn-manual[aria-expanded="true"]{background:var(--paper2);border-color:var(--solid)}
+.loc-status{display:block;margin-top:8px;font-size:12px;line-height:1.8;color:var(--muted);min-height:1.8em}
+:root[data-theme="dark"] .loc-btn-manual{background:var(--paper2);border-color:#5a4636}
+:root[data-theme="dark"] .loc-btn-manual[aria-expanded="true"]{border-color:var(--ink)}
 .phone-hint{display:none;margin-top:6px;font-size:12px;line-height:1.6;color:var(--red)}
 .phone-hint.show{display:block}
 /* ——— صفحة «حسابي»: جوال (<768px) عمود واحد؛ آيباد/كمبيوتر عمودان بعرض الصفحة الرئيسة (الواجهة فقط) ——— */
