@@ -25,12 +25,11 @@ import {
   markOrderPrinted,
   removeStaff,
   reviewLoyaltyClaim,
-  setExternalStatus,
-  setOrderStatus,
+  setExternalStatusById,
+  setInternalStatusById,
   type AdminStats,
   type AuditRow,
   type ExternalOrder,
-  type InternalOrder,
   type LoyaltyClaim,
   type Offer,
   type StaffRow,
@@ -142,10 +141,10 @@ function busy(btn: HTMLButtonElement, on: boolean, label?: string): void {
   }
 }
 
-function statusBtns(current: string, attr: string, num: string): string {
+function statusBtns(id: string, current: string, attr: string, num: string): string {
   return STATUSES.map(
     (s) =>
-      `<button class="btn ${s.key === current ? '' : 'light'}" ${attr}="${s.key}" data-num="${esc(num)}" ${s.key === current ? 'disabled' : ''}>${esc(s.label)}</button>`,
+      `<button class="btn ${s.key === current ? '' : 'light'}" ${attr}="${s.key}" data-id="${esc(id)}" data-num="${esc(num)}" ${s.key === current ? 'disabled' : ''}>${esc(s.label)}</button>`,
   ).join('');
 }
 
@@ -153,6 +152,9 @@ function statusBtns(current: string, attr: string, num: string): string {
 /** يُضبط أثناء عرض قسم الطلبات ليعيد جلب القائمة فقط دون مسّ شريط البحث. */
 let activeReload: (() => Promise<void>) | null = null;
 let autoTimer: number | undefined;
+/** جلب واحد فقط في كل مرة — يمنع جلباً قديماً من الرسم فوق حالة أحدث. */
+let listQueryInFlight = false;
+let pendingReload = false;
 
 /** يشغّل التحديث التلقائي لقسم الطلبات الحالي (يتوقف عند تبديل التبويب). */
 export function startOrdersAutoRefresh(): void {
@@ -179,6 +181,7 @@ export async function renderOrdersSection(): Promise<void> {
 
   let status = '';
   let search = '';
+  let loadSeq = 0;
 
   body.innerHTML =
     toolbar({ status, search, placeholder: 'بحث برقم الطلب' }) +
@@ -194,52 +197,60 @@ export async function renderOrdersSection(): Promise<void> {
   const loadList = async (): Promise<void> => {
     const list = $<HTMLElement>('#adminList');
     if (!list) return;
-
-    let orders: InternalOrder[];
+    if (listQueryInFlight) { pendingReload = true; return; }
+    const seq = ++loadSeq;
+    listQueryInFlight = true;
     try {
-      orders = await listInternalOrders({ status, search });
-    } catch (error) {
-      list.innerHTML = `<p class="admin-empty">${esc(error instanceof Error ? error.message : 'تعذر تحميل الطلبات')}</p>`;
-      return;
-    }
+      const orders = await listInternalOrders({ status, search });
+      if (seq !== loadSeq) return;
 
-    if (!orders.length) {
-      list.innerHTML = '<p class="admin-empty">لا توجد طلبات مطابقة.</p>';
-      return;
-    }
+      if (!orders.length) {
+        list.innerHTML = '<p class="admin-empty">لا توجد طلبات مطابقة.</p>';
+        return;
+      }
 
-    list.innerHTML = orders
-      .map(
-        (o) => `
+      list.innerHTML = orders
+        .map(
+          (o) => `
         <div class="admin-row">
           <div class="admin-row-head">
             <strong>#${esc(o.number)}</strong>
             <span class="chip" style="color:${statusColor(o.status)}">${esc(statusLabel(o.status))}</span>
           </div>
           <div class="admin-row-meta">آخر تحديث: ${esc(fmtDate(o.updatedAt || o.createdAt))}</div>
-          <div class="admin-row-actions">${statusBtns(o.status, 'data-order-status', o.number)}</div>
+          <div class="admin-row-actions">${statusBtns(o.id, o.status, 'data-order-status', o.number)}</div>
         </div>`,
-      )
-      .join('');
+        )
+        .join('');
 
-    list.querySelectorAll<HTMLButtonElement>('[data-order-status]').forEach((b) => {
-      b.addEventListener('click', () => {
-        const num = b.dataset.num ?? '';
-        const next = b.dataset.orderStatus as OrderishStatus | undefined;
-        if (!num || !next) return;
-        busy(b, true);
-        void setOrderStatus(num, next)
-          .then(async () => {
-            toast(`الطلب ${num}: ${statusLabel(next)}`);
-            await loadList();
-            void renderStatsBar();
-          })
-          .catch((error: unknown) => {
-            busy(b, false);
-            toast(error instanceof Error ? error.message : 'تعذر تحديث الطلب');
-          });
+      list.querySelectorAll<HTMLButtonElement>('[data-order-status]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const num = b.dataset.num ?? '';
+          const oid = b.dataset.id ?? '';
+          const next = b.dataset.orderStatus as OrderishStatus | undefined;
+          if (!num || !next) return;
+          list.querySelectorAll<HTMLButtonElement>('[data-num]').forEach((x) => { if (x.dataset.num === num) x.disabled = true; });
+          busy(b, true);
+          void setInternalStatusById(oid, num, next)
+            .then(async () => {
+              toast(`الطلب ${num}: ${statusLabel(next)}`);
+              await loadList();
+              void renderStatsBar();
+            })
+            .catch((error: unknown) => {
+              list.querySelectorAll<HTMLButtonElement>('[data-num]').forEach((x) => { if (x.dataset.num === num && x !== b) x.disabled = false; });
+              busy(b, false);
+              toast(error instanceof Error ? error.message : 'تعذر تحديث الطلب');
+            });
+        });
       });
-    });
+    } catch (error) {
+      if (seq !== loadSeq) return;
+      list.innerHTML = `<p class="admin-empty">${esc(error instanceof Error ? error.message : 'تعذر تحميل الطلبات')}</p>`;
+    } finally {
+      listQueryInFlight = false;
+      if (pendingReload) { pendingReload = false; void loadList(); }
+    }
   };
 
   // يُضبط لإعادة الجلب التلقائي (كل 20 ثانية) على القائمة فقط.
@@ -255,6 +266,7 @@ export async function renderExtOrdersSection(): Promise<void> {
 
   let status = '';
   let search = '';
+  let loadSeq = 0;
 
   body.innerHTML =
     toolbar({ status, search, placeholder: 'بحث برقم الطلب أو الجوال أو الاسم' }) +
@@ -270,63 +282,71 @@ export async function renderExtOrdersSection(): Promise<void> {
   const loadList = async (): Promise<void> => {
     const list = $<HTMLElement>('#adminList');
     if (!list) return;
-
-    let orders: ExternalOrder[];
+    if (listQueryInFlight) { pendingReload = true; return; }
+    const seq = ++loadSeq;
+    listQueryInFlight = true;
     try {
-      orders = await listExternalOrders({ status, search });
+      const orders = await listExternalOrders({ status, search });
+      if (seq !== loadSeq) return;
+
+      if (!orders.length) {
+        list.innerHTML = '<p class="admin-empty">لا توجد طلبات مطابقة.</p>';
+        return;
+      }
+
+      list.innerHTML = orders.map((o) => orderCardHtml(o)).join('');
+
+      // إخفاء أي صورة مصغّرة تعذّر تحميلها (رابط مكسور) بدل إبقاء مربع فارغ.
+      list.querySelectorAll<HTMLImageElement>('img[data-thumb]').forEach((img) => {
+        img.addEventListener('error', () => img.remove(), { once: true });
+      });
+
+      list.querySelectorAll<HTMLButtonElement>('[data-ext-status]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const num = b.dataset.num ?? '';
+          const oid = b.dataset.id ?? '';
+          const next = b.dataset.extStatus as OrderishStatus | undefined;
+          if (!num || !next) return;
+          list.querySelectorAll<HTMLButtonElement>('[data-num]').forEach((x) => { if (x.dataset.num === num) x.disabled = true; });
+          busy(b, true);
+          void setExternalStatusById(oid, num, next)
+            .then(async () => {
+              toast(`الطلب ${num}: ${statusLabel(next)}`);
+              await loadList();
+              void renderStatsBar();
+            })
+            .catch((error: unknown) => {
+              list.querySelectorAll<HTMLButtonElement>('[data-num]').forEach((x) => { if (x.dataset.num === num && x !== b) x.disabled = false; });
+              busy(b, false);
+              toast(error instanceof Error ? error.message : 'تعذر تحديث الطلب');
+            });
+        });
+      });
+
+      // تعليم «طُبع» يدوياً (إن طُبع خارج نقطة البيع) — الدالة تمنع التكرار
+      list.querySelectorAll<HTMLButtonElement>('[data-ext-printed]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const num = b.dataset.extPrinted ?? '';
+          if (!num) return;
+          busy(b, true);
+          void markOrderPrinted(num)
+            .then(async () => {
+              toast(`الطلب ${num}: تم التعليم كمطبوع`);
+              await loadList();
+            })
+            .catch((error: unknown) => {
+              busy(b, false);
+              toast(error instanceof Error ? error.message : 'تعذر التعليم كمطبوع');
+            });
+        });
+      });
     } catch (error) {
+      if (seq !== loadSeq) return;
       list.innerHTML = `<p class="admin-empty">${esc(error instanceof Error ? error.message : 'تعذر تحميل الطلبات')}</p>`;
-      return;
+    } finally {
+      listQueryInFlight = false;
+      if (pendingReload) { pendingReload = false; void loadList(); }
     }
-
-    if (!orders.length) {
-      list.innerHTML = '<p class="admin-empty">لا توجد طلبات مطابقة.</p>';
-      return;
-    }
-
-    list.innerHTML = orders.map((o) => orderCardHtml(o)).join('');
-
-    // إخفاء أي صورة مصغّرة تعذّر تحميلها (رابط مكسور) بدل إبقاء مربع فارغ.
-    list.querySelectorAll<HTMLImageElement>('img[data-thumb]').forEach((img) => {
-      img.addEventListener('error', () => img.remove(), { once: true });
-    });
-
-    list.querySelectorAll<HTMLButtonElement>('[data-ext-status]').forEach((b) => {
-      b.addEventListener('click', () => {
-        const num = b.dataset.num ?? '';
-        const next = b.dataset.extStatus as OrderishStatus | undefined;
-        if (!num || !next) return;
-        busy(b, true);
-        void setExternalStatus(num, next)
-          .then(async () => {
-            toast(`الطلب ${num}: ${statusLabel(next)}`);
-            await loadList();
-            void renderStatsBar();
-          })
-          .catch((error: unknown) => {
-            busy(b, false);
-            toast(error instanceof Error ? error.message : 'تعذر تحديث الطلب');
-          });
-      });
-    });
-
-    // تعليم «طُبع» يدوياً (إن طُبع خارج نقطة البيع) — الدالة تمنع التكرار
-    list.querySelectorAll<HTMLButtonElement>('[data-ext-printed]').forEach((b) => {
-      b.addEventListener('click', () => {
-        const num = b.dataset.extPrinted ?? '';
-        if (!num) return;
-        busy(b, true);
-        void markOrderPrinted(num)
-          .then(async () => {
-            toast(`الطلب ${num}: تم التعليم كمطبوع`);
-            await loadList();
-          })
-          .catch((error: unknown) => {
-            busy(b, false);
-            toast(error instanceof Error ? error.message : 'تعذر التعليم كمطبوع');
-          });
-      });
-    });
   };
 
   // يُضبط لإعادة الجلب التلقائي (كل 20 ثانية) على القائمة فقط.
@@ -390,7 +410,7 @@ function orderCardHtml(o: ExternalOrder): string {
       ${o.address ? `<div class="admin-row-meta">${icon('pin')} ${esc(o.address)}${coords}</div>` : ''}
       ${maps ? `<div class="admin-row-meta">${maps}</div>` : ''}
       ${o.notes ? `<div class="admin-row-meta">${icon('warn')} ${esc(o.notes)}</div>` : ''}
-      <div class="admin-row-actions">${statusBtns(o.status, 'data-ext-status', o.number)}${printBtn}</div>
+      <div class="admin-row-actions">${statusBtns(o.id, o.status, 'data-ext-status', o.number)}${printBtn}</div>
     </div>`;
 }
 

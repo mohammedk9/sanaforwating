@@ -78,6 +78,35 @@ export async function setOrderStatus(number: string, status: OrderStatus): Promi
   if (!data?.ok) throw new Error(adminReason(data?.reason));
 }
 
+/** هل الخطأ يعني أن دالة الـRPC غير موجودة بعد (هجرة 0030 لم تُشغَّل)؟ */
+function isMissingFunctionError(error: unknown): boolean {
+  const msg = error instanceof Error ? error.message : String(error ?? '');
+  return msg.includes('Could not find the function') || msg.includes('لم تُشغَّل هجرة');
+}
+
+/**
+ * الأدمن: تغيير حالة طلب داخلي بمعرّفه الدقيق (0030) — يستهدف الصف نفسه لا الرقم
+ * المتكرر. احتياط: إن غاب المعرّف (قائمة قديمة) أو لم تُشغَّل 0030 بعد، يعود
+ * للدالة القديمة بالرقم حتى لا تتعطل الأزرار أبداً.
+ */
+export async function setInternalStatusById(id: string, number: string, status: OrderStatus): Promise<void> {
+  if (!id) return setOrderStatus(number, status);
+  try {
+    const data = (await rpc('admin_set_internal_status_by_id', { p_id: id, p_status: status })) as {
+      ok?: boolean;
+      reason?: string;
+      id?: string;
+      status?: string;
+    };
+    if (!data?.ok || (data.id !== undefined && String(data.id) !== id) || (data.status !== undefined && data.status !== status)) {
+      throw new Error(adminReason(data?.ok ? 'status-mismatch' : data?.reason));
+    }
+  } catch (error) {
+    if (isMissingFunctionError(error)) return setOrderStatus(number, status);
+    throw error;
+  }
+}
+
 /** الأدمن: قائمة الأسئلة كاملة (تشمل الإجابة الصحيحة). */
 export async function listQuestions(): Promise<AdminQuestion[]> {
   const data = (await rpc('admin_list_questions', {})) as AdminQuestion[];
@@ -517,6 +546,33 @@ export async function setExternalStatus(number: string, status: ExternalOrder['s
   if (!data?.ok) throw new Error(extReason(data?.reason));
 }
 
+/**
+ * الأدمن: تغيير حالة طلب خارجي بمعرّفه الدقيق (0030) — يستهدف الصف نفسه لا
+ * «أحدث طلب بنفس الرقم». احتياط: إن غاب المعرّف أو لم تُشغَّل 0030 بعد، يعود
+ * للدالة القديمة بالرقم حتى لا تتعطل الأزرار أبداً.
+ */
+export async function setExternalStatusById(
+  id: string,
+  number: string,
+  status: ExternalOrder['status'],
+): Promise<void> {
+  if (!id) return setExternalStatus(number, status);
+  try {
+    const data = (await rpc('admin_set_external_status_by_id', { p_id: id, p_status: status })) as {
+      ok?: boolean;
+      reason?: string;
+      id?: string;
+      status?: string;
+    };
+    if (!data?.ok || (data.id !== undefined && String(data.id) !== id) || (data.status !== undefined && data.status !== status)) {
+      throw new Error(extReason(data?.ok ? 'status-mismatch' : data?.reason));
+    }
+  } catch (error) {
+    if (isMissingFunctionError(error)) return setExternalStatus(number, status);
+    throw error;
+  }
+}
+
 export async function createExternalOrder(input: {
   customerName: string;
   phone: string;
@@ -573,6 +629,8 @@ export async function getExternalOrderStatus(
 /* ===== الطلبات الداخلية + السجل + الموظفون + الإحصاءات (0009) ===== */
 
 export interface InternalOrder {
+  /** معرّف الصف (0030): لتغيير الحالة على الصف نفسه لا الرقم المتكرر. */
+  id: string;
   number: string;
   status: OrderStatus;
   createdAt: string;
@@ -613,6 +671,7 @@ export async function listInternalOrders(filter?: { status?: string; search?: st
   })) as Array<Record<string, unknown>>;
   if (!Array.isArray(data)) return [];
   return data.map((row) => ({
+    id: String(row.id ?? ''),
     number: String(row.number ?? ''),
     status: (row.status ?? 'preparing') as OrderStatus,
     createdAt: String(row.createdAt ?? ''),

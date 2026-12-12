@@ -78,8 +78,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // الجوال (اختياري): مع أرقام 100–999 المعاد استخدامها يومياً، المطابقة
   // بالرقم وحده قد تُشعر عميلاً آخر حمل الرقم نفسه في يوم سابق.
   const phone = String(rawBody.phone ?? record.phone ?? '').trim();
-  const status = String(record.status ?? '').trim().toLowerCase();
-  const oldStatus = String(oldRecord.status ?? '').trim().toLowerCase();
+  // نداء مباشر من قاعدة البيانات (pg_net): الحالة تأتي في جسم الطلب نفسه لا داخل record
+  const status = String(record.status ?? rawBody.status ?? '').trim().toLowerCase();
+  const oldStatus = String(oldRecord.status ?? rawBody.oldStatus ?? '').trim().toLowerCase();
 
   // نصوص الإشعار حسب الحالة (نفس نصوص الواجهة المحلية)
   const COPY: Record<string, { title: string; body: string }> = {
