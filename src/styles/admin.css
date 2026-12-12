@@ -61,3 +61,6 @@
 /* مصغّرات صور المنتجات داخل الطلب الخارجي */
 .order-thumb{width:40px;height:40px;object-fit:cover;border-radius:8px;flex:none;background:#f3eee6}
 .order-item-body{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+/* حالة سداد الطلب للكاشير (0029) */
+.pay-status-paid{color:#476b56;font-weight:700}
+.pay-status-unpaid{color:#a65448;font-weight:700}

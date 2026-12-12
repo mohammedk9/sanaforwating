@@ -305,6 +305,20 @@ aside{position:sticky;top:20px;display:flex;flex-direction:column;gap:16px}
 .cart-empty{font-size:13px;color:var(--muted);text-align:center;padding:16px 0}
 .checkout{margin-top:6px}
 .checkout select{width:100%;height:50px;border-radius:14px;border:1px solid var(--line);background:#fff;padding:0 14px;font:inherit}
+/* خيارات طريقة الدفع في نافذة السلة */
+.pay-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pay-option{position:relative;display:flex;align-items:center;gap:10px;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:#fff;cursor:pointer;transition:border-color .15s,background .15s}
+.pay-option:hover{border-color:#DCCFBF}
+.pay-option:focus-within{outline:3px solid rgba(106,174,208,.55);outline-offset:2px}
+.pay-option input{position:absolute;opacity:0;width:1px;height:1px}
+.pay-option:has(input:checked){border-color:var(--solid);background:var(--soft)}
+.pay-option b{font-size:14px;line-height:1.4}
+.pay-note{margin-top:8px;padding:10px 12px;border-radius:12px;background:#F6E3E1;color:var(--danger);font-size:12.5px;font-weight:600;line-height:1.7}
+.pay-note[hidden]{display:none}
+.field-label{display:block;font-size:13px;color:var(--ink-2);margin-bottom:6px;font-weight:500}
+:root[data-theme="dark"] .pay-option{background:var(--soft);border-color:#5A4636;color:var(--ink)}
+:root[data-theme="dark"] .pay-option:hover{border-color:#6B543F}
+:root[data-theme="dark"] .pay-note{background:#3A2620;color:#F0B8AC}
 .order-done{text-align:center;padding:8px 0}
 .order-done-num{font-weight:700;margin-bottom:6px}
 .order-done-num b{direction:ltr;font-size:20px;color:var(--ok)}
@@ -504,6 +518,20 @@ body:has(.cart-bar:not([hidden])) .fab{bottom:84px}
       <div id="oCarBox" hidden>
         <div class="field" style="margin-top:8px"><label for="oCarDesc">سيارتك (اللون، النوع، رقم اللوحة)</label><input id="oCarDesc" placeholder="مثال: تويوتا كامري بيضاء — لوحة أ ب ج 1234"></div>
         <div style="font-size:11px;color:var(--muted);margin-top:4px">سنُخرج إليك الطلب إلى سيارتك عند وصولك. صف لنا سيارتك هنا، وإذا أردت يمكنك أيضاً تحديد موقعك بالـ GPS أعلاه (اختياري) ليسهل العثور عليك.</div>
+      </div>
+      <div class="field">
+        <span class="field-label" id="oPaymentLabel">طريقة الدفع</span>
+        <div class="pay-options" role="radiogroup" aria-labelledby="oPaymentLabel">
+          <label class="pay-option">
+            <input type="radio" name="oPayment" value="cod" checked>
+            <b>الدفع عند الاستلام</b>
+          </label>
+          <label class="pay-option">
+            <input type="radio" name="oPayment" value="pay_now">
+            <b>الدفع الآن</b>
+          </label>
+        </div>
+        <div class="pay-note" id="oPayNowNote" role="status" hidden>خيار «الدفع الآن» تحت الصيانة حالياً — تم اختيار «الدفع عند الاستلام» تلقائياً. شكراً لتفهّمك.</div>
       </div>
       <div class="field"><label for="oNotes">ملاحظات (اختياري)</label><input id="oNotes" placeholder="بدون سكر، حساسية…"></div>
       <button class="btn btn-dark" id="orderSubmit" type="button">تأكيد الطلب</button>
@@ -922,6 +950,28 @@ function orderNotice(msg, kind){
   el.textContent = msg || '';
   el.className = 'notice' + (msg ? ' show ' + (kind||'error') : '');
 }
+/* طريقة الدفع: «الدفع الآن» تحت الصيانة — أي محاولة لاختياره تُظهر التنبيه
+   وتُبقي الاختيار الفعلي على «الدفع عند الاستلام» (cod) دائماً. */
+function syncPaymentMethod(){
+  const payNow = document.querySelector('input[name="oPayment"][value="pay_now"]');
+  const cod = document.querySelector('input[name="oPayment"][value="cod"]');
+  const note = $('#oPayNowNote');
+  if(!payNow) return;
+  if(payNow.checked){
+    if(cod) cod.checked = true;
+    if(note) note.hidden = false;
+  }else if(note){
+    note.hidden = true;
+  }
+}
+function getPaymentMethod(){
+  const chosen = document.querySelector('input[name="oPayment"]:checked');
+  return (chosen && chosen.value === 'pay_now') ? 'pay_now' : 'cod';
+}
+document.querySelectorAll('input[name="oPayment"]').forEach(el => {
+  el.addEventListener('change', syncPaymentMethod);
+  el.addEventListener('click', syncPaymentMethod);
+});
 let menuPagerOrderNumber = '';
 let menuPagerPhone = '';
 function paintMenuPagerButton(state, detail){
@@ -1180,6 +1230,14 @@ $('#orderSubmit')?.addEventListener('click', async () => {
   const type = (typeRaw === 'pickup' || typeRaw === 'car_pickup') ? typeRaw : 'delivery';
   const address = ($('#oAddress').value || '').trim();
   const notes = ($('#oNotes').value || '').trim();
+  // «الدفع الآن» تحت الصيانة حالياً: إن بقي مختاراً رغم المنع البصري، نُظهر
+  // التنبيه ونُرسل الطلب كدفع عند الاستلام (cod) غير مدفوع (unpaid) دائماً.
+  let paymentMethod = getPaymentMethod();
+  if(paymentMethod === 'pay_now'){
+    syncPaymentMethod();
+    paymentMethod = getPaymentMethod();
+  }
+  const paymentStatus = 'unpaid';
   if(!phone){ orderNotice('رقم الجوال غير صحيح (05 + 8 أرقام).'); $('#oPhone').focus(); return; }
   const oc = oCoords(); // قد يكون null عند الاكتفاء بالتفاصيل المكتوبة — الخادم يقبل ذلك
   const locDetails = ($('#oLocDetails')?.value || '').trim();
@@ -1210,7 +1268,9 @@ $('#orderSubmit')?.addEventListener('click', async () => {
       p_address: finalAddress || null,
       p_lat: oc ? oc.lat : null, p_lng: oc ? oc.lng : null,
       p_maps_url: mapsUrlIn || (oc ? 'https://www.google.com/maps?q=' + oc.lat + ',' + oc.lng : null),
-      p_notes: notes || null
+      p_notes: notes || null,
+      p_payment_method: paymentMethod,
+      p_payment_status: paymentStatus
     });
     if(!ok || !data.ok || !data.number){
       const reasons = {

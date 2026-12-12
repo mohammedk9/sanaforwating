@@ -365,6 +365,7 @@ function orderCardHtml(o: ExternalOrder): string {
     o.totalAmount > 0
       ? `<div class="admin-row-meta">المجموع: ${fmtMoney(o.subtotal)} + ضريبة ${fmtMoney(o.taxAmount)} (${Math.round(o.taxRate * 100)}٪) = <b>${fmtMoney(o.totalAmount)}</b></div>`
       : '';
+  const paymentLine = `<div class="admin-row-meta">الدفع: <b>${o.paymentMethod === 'pay_now' ? 'الدفع الآن' : 'الدفع عند الاستلام'}</b> · ${o.paymentStatus === 'paid' ? '<span class="pay-status-paid">مدفوع</span>' : '<span class="pay-status-unpaid">غير مدفوع</span>'}</div>`;
   const printedLine = o.printedAt
     ? `<div class="admin-row-meta">طُبع ${esc(fmtDate(o.printedAt))}${o.printInvoiceNumber ? ` · فاتورة #${esc(o.printInvoiceNumber)}` : ''}</div>`
     : `<div class="admin-row-meta">لم يُطبع بعد (بانتظار نقطة البيع)</div>`;
@@ -384,6 +385,7 @@ function orderCardHtml(o: ExternalOrder): string {
       </div>
       <div class="order-items">${itemsHtml}</div>
       ${moneyLine}
+      ${paymentLine}
       ${printedLine}
       ${o.address ? `<div class="admin-row-meta">${icon('pin')} ${esc(o.address)}${coords}</div>` : ''}
       ${maps ? `<div class="admin-row-meta">${maps}</div>` : ''}

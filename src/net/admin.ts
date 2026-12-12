@@ -173,6 +173,11 @@ export interface ExternalOrderItem {
   itemRefId: string;
 }
 
+/** طريقة الدفع: عند الاستلام (cod) أو الدفع الآن (pay_now — تحت الصيانة حالياً). */
+export type PaymentMethod = 'cod' | 'pay_now';
+/** حالة سداد الطلب من وجهة نظر الكاشير: مدفوع أم لا يزال بانتظار التحصيل. */
+export type PaymentStatus = 'unpaid' | 'paid';
+
 export interface ExternalOrder {
   id: string;
   number: string;
@@ -184,6 +189,10 @@ export interface ExternalOrder {
   itemName: string;
   quantity: number;
   deliveryType: 'delivery' | 'pickup' | 'car_pickup';
+  /** طريقة الدفع (0029): 'cod' عند الاستلام افتراضياً، و'pay_now' للدفع الآن. */
+  paymentMethod: PaymentMethod;
+  /** حالة السداد (0029): 'unpaid' بانتظار التحصيل، و'paid' بعد الدفع الفعلي. */
+  paymentStatus: PaymentStatus;
   address: string;
   lat: number | null;
   lng: number | null;
@@ -463,6 +472,8 @@ export function normalizeExternalOrder(row: Record<string, unknown>): ExternalOr
     })),
     itemsCount: Number(row.itemsCount ?? items.reduce((sum, it) => sum + Number(it.quantity ?? 0), 0)),
     deliveryType: (row.deliveryType === 'pickup' || row.deliveryType === 'car_pickup' ? row.deliveryType : 'delivery') as 'delivery' | 'pickup' | 'car_pickup',
+    paymentMethod: (row.paymentMethod === 'pay_now' ? 'pay_now' : 'cod') as PaymentMethod,
+    paymentStatus: (row.paymentStatus === 'paid' ? 'paid' : 'unpaid') as PaymentStatus,
     address: String(row.address ?? ''),
     lat: row.lat === null || row.lat === undefined ? null : Number(row.lat),
     lng: row.lng === null || row.lng === undefined ? null : Number(row.lng),
