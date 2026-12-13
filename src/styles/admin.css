@@ -64,3 +64,5 @@
 /* حالة سداد الطلب للكاشير (0029) */
 .pay-status-paid{color:#476b56;font-weight:700}
 .pay-status-unpaid{color:#a65448;font-weight:700}
+/* نماذج تعديل/إضافة المنتجات والأسئلة والعروض تُفتح وتُمرَّر إليها — الهامش يبعدها عن حافة الشاشة */
+#mForm,#qForm,#oForm{scroll-margin-top:14px}

@@ -4,7 +4,7 @@
  * تحميل اللوحة كاملة. تتطلب تسجيل موظف + تشغيل migrations/0004_admin.sql
  * + إضافة الحساب إلى staff_members.
  */
-import { $, toast } from './dom.ts';
+import { $, toast, scrollToElement } from './dom.ts';
 import { icon } from './icons.ts';
 import { hasSupabase } from '../env.ts';
 import { signIn, signOut, setPassword } from '../net/account.ts';
@@ -486,6 +486,11 @@ function showQuestionForm(q: Awaited<ReturnType<typeof listQuestions>>[number] |
       </div>
     </div>`;
 
+  // تمرير الشاشة إلى النموذج — بدونه يظن المستخدم أن «تعديل»/«إضافة» لا يفعل شيئًا
+  // لأنه يُفتح أعلى القائمة بعيدًا عن العنصر المضغوط.
+  scrollToElement(form);
+  $<HTMLInputElement>('#qPrompt')?.focus({ preventScroll: true });
+
   $('#cancelQ')?.addEventListener('click', () => (form.innerHTML = ''));
   $('#saveQ')?.addEventListener('click', async () => {
     const prompt = ($<HTMLInputElement>('#qPrompt')?.value ?? '').trim();
@@ -618,6 +623,11 @@ function showMenuForm(item: MenuItem | null): void {
         <button class="btn light" id="cancelM">إلغاء</button>
       </div>
     </div>`;
+
+  // تمرير الشاشة إلى النموذج — بدونه يظن المستخدم أن «تعديل» لا يفعل شيئًا
+  // لأنه يُفتح أعلى القائمة بعيدًا عن العنصر المضغوط.
+  scrollToElement(form);
+  $<HTMLInputElement>('#mName')?.focus({ preventScroll: true });
 
   $('#cancelM')?.addEventListener('click', () => (form.innerHTML = ''));
 

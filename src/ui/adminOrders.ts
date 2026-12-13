@@ -8,7 +8,7 @@
  *  - إحصاءات سريعة
  * كل البيانات تقرأ عبر RPC محمية على الخادم.
  */
-import { $, toast } from './dom.ts';
+import { $, toast, scrollToElement } from './dom.ts';
 import { icon } from './icons.ts';
 import {
   addStaff,
@@ -759,6 +759,11 @@ function showOfferForm(o: Offer | null): void {
         <button class="btn light" id="cancelO">إلغاء</button>
       </div>
     </div>`;
+
+  // تمرير الشاشة إلى النموذج — بدونه يظن المستخدم أن «تعديل»/«إضافة» لا يفعل شيئًا
+  // لأنه يُفتح أعلى القائمة بعيدًا عن العنصر المضغوط.
+  scrollToElement(form);
+  $<HTMLInputElement>('#oName')?.focus({ preventScroll: true });
 
   $('#cancelO')?.addEventListener('click', () => (form.innerHTML = ''));
   $('#saveO')?.addEventListener('click', async () => {

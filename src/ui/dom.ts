@@ -39,6 +39,13 @@ export function safeDelay(ms: number, fn: () => void): () => void {
   return () => { cancelled = true; window.clearTimeout(id); };
 }
 
+/** يمرّر الشاشة بهدوء حتى يُصبح العنصر مرئيًا (مثل نموذج تعديل يُفتح أعلى القائمة). */
+export function scrollToElement(el: Element | null): void {
+  if (!el) return;
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+}
+
 /** قراءة/كتابة رقم من localStorage بأمان (لأفضل النتائج المحلية). */
 export function readNumber(key: string): number {
   try {
