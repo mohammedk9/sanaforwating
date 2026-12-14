@@ -1,0 +1,135 @@
+<style id="sana-cart-v3">
+#cartModal{z-index:70;background:rgba(15,9,6,.62)}
+#cartModal [hidden]{display:none!important}
+
+/* النافذة */
+#cartModal .modal-card{max-width:500px;max-height:min(90vh,820px);overflow-x:hidden;overflow-y:auto;
+  padding:0 18px 14px;background:var(--card);color:var(--ink);border:1px solid var(--line);
+  scrollbar-width:thin;scrollbar-color:var(--line) transparent;overscroll-behavior:contain}
+
+/* العنوان وزر الإغلاق ثابتان */
+#cartModal .modal-head{position:sticky;top:0;z-index:5;background:var(--card);
+  margin:0 -18px 12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+#cartModal .modal-head h2{font-size:20px;margin:0}
+#cartModal .modal-close{width:40px;height:40px;min-width:40px;border-radius:50%;background:var(--soft);color:var(--ink)}
+
+/* المنتجات */
+#cartModal #cartItems{gap:8px;margin-bottom:18px}
+#cartModal .cart-line{background:var(--soft);border-radius:16px;padding:10px 14px;font-size:14px}
+#cartModal .cart-ctrl{gap:4px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+#cartModal .cart-ctrl button{width:32px;height:32px;min-width:32px;border:0;border-radius:50%;
+  background:var(--soft);color:var(--ink);font-size:18px}
+#cartModal .cart-total{min-width:62px;text-align:end}
+#cartModal .cart-sum{border:0;padding:10px 4px 0;font-size:17px}
+
+/* النموذج */
+#cartModal .checkout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 10px;
+  align-items:start;margin:0;padding-top:16px;border-top:1px solid var(--line)}
+#cartModal .checkout>*{grid-column:1/-1;min-width:0}
+#cartModal .field{margin:0}
+#cartModal .field label,#cartModal .field-label{display:block;font-size:13px;font-weight:600;
+  color:var(--ink-2);margin:0 0 6px}
+#cartModal .field input,#cartModal .field select{width:100%;box-sizing:border-box;height:46px;padding:0 14px;
+  border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:16px}
+#cartModal .field input:focus,#cartModal .field select:focus{outline:2px solid var(--solid);outline-offset:1px}
+#cartModal .phone-hint{color:var(--muted)}
+@media(min-width:561px){
+  #cartModal .field:has(#oName),#cartModal .field:has(#oPhone){grid-column:auto}
+}
+
+/* الموقع */
+#cartModal .loc-actions{margin:0;gap:8px}
+#cartModal .loc-btn{min-height:46px;font-size:13px;border-radius:12px;background:transparent;
+  color:var(--ink);border:1px solid var(--line)}
+#cartModal .loc-btn-gps{border-color:var(--solid)}
+#cartModal .loc-status{margin:-8px 0 0;min-height:0}
+
+/* زر التأكيد ثابت أسفل النافذة */
+#cartModal #orderNotice{order:1;position:sticky;bottom:66px;z-index:4;margin:0}
+#cartModal #orderSubmit{order:2;position:sticky;bottom:0;z-index:4;width:100%;height:54px;border:0;
+  border-radius:14px;background:var(--solid);color:var(--on-solid);font-size:16px;font-weight:700;
+  box-shadow:0 0 0 14px var(--card)}
+#cartModal #orderSubmit:disabled{background:var(--line);color:var(--ink-2);opacity:1;cursor:not-allowed}
+
+/* الجوال: لوحة من الأسفل */
+@media(max-width:639px){
+  #cartModal .modal-card{max-width:100%;max-height:92dvh;border-radius:24px 24px 0 0;
+    padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+}
+
+/* نوع الطلب: ثلاثة أزرار بمؤشر ينزلق */
+#cartModal #oType{display:none!important}
+#cartModal .sana-types{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:4px;
+  border-radius:18px;background:var(--soft);border:1px solid var(--line)}
+#cartModal .sana-types i{position:absolute;top:4px;bottom:4px;right:4px;width:calc((100% - 8px)/3);border-radius:14px;
+  background:var(--solid);transform:translateX(calc(var(--i,0) * -100%));transition:transform .38s cubic-bezier(.3,1.3,.5,1)}
+#cartModal .sana-types button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:62px;padding:6px 2px;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:color .25s,transform .12s}
+#cartModal .sana-types small{font-size:11px;font-weight:500;opacity:.75}
+#cartModal .sana-types button[aria-pressed="true"]{color:var(--on-solid)}
+#cartModal[data-type="pickup"] :is(#oAddressField,.loc-actions,.loc-status,#oManualLocBox,.field:has(#oMaps)),
+#cartModal[data-type="car_pickup"] :is(#oAddressField,.loc-actions,.loc-status,#oManualLocBox,.field:has(#oMaps)){display:none!important}
+#cartModal[data-type="car_pickup"] #oCarBox{display:block!important}
+
+/* طرق الدفع */
+#cartModal .pay-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#cartModal .pay-options .pay-option{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  min-height:92px;margin:0;padding:12px 6px;border:1.5px solid var(--line);border-radius:18px;background:var(--soft);
+  color:var(--ink);text-align:center;cursor:pointer;transition:background .25s,color .25s,transform .12s}
+#cartModal .pay-options .pay-option input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+#cartModal .pay-option b{font-size:14px;color:inherit}
+#cartModal .pay-option svg{width:26px;height:26px;flex:none}
+#cartModal .pay-options .pay-option:has(input:checked){background:var(--solid);border-color:var(--solid);color:var(--on-solid);animation:sanaPop .3s ease}
+#cartModal .pay-options .pay-option:has(input:focus-visible){outline:2px solid var(--solid);outline-offset:3px}
+#cartModal .pay-option:has(input[value="pay_now"])::after{content:"قريباً";font-size:11px;opacity:.7}
+
+/* المجموع والرسوم */
+#cartModal .cart-sum{display:none}
+#cartModal #sanaSum{display:grid;gap:4px;margin:0 4px 16px;font-size:14px;color:var(--ink-2)}
+#cartModal #sanaSum div{display:flex;justify-content:space-between}
+#cartModal #sanaSum .t{margin-top:4px;padding-top:8px;border-top:1px dashed var(--line);font-size:18px;font-weight:700;color:var(--ink)}
+#cartModal:has(#checkoutBox[hidden]) #sanaSum{display:none}
+#cartModal #orderSubmit[data-total]::after{content:" (" attr(data-total) ")"}
+
+/* الحركة */
+#cartModal.open .modal-card{animation:sanaUp .32s cubic-bezier(.2,.9,.3,1)}
+#cartModal button:active:not(:disabled),#cartModal .pay-options .pay-option:active,.add-btn:active{transform:scale(.95)}
+@keyframes sanaUp{from{transform:translateY(40px);opacity:0}}
+@keyframes sanaPop{50%{transform:scale(1.05)}}
+@media(prefers-reduced-motion:reduce){#cartModal *{animation:none!important;transition:none!important}}
+</style>
+<script>
+(()=>{
+  const $=s=>document.querySelector(s), m=$('#cartModal'), sel=$('#oType'), items=$('#cartItems');
+  if(!m||!sel||!items||$('#sanaSum')) return;
+  const FEE=5; // رسوم التوصيل
+  const T=[['pickup','من المحل','بدون رسوم'],['delivery','توصيل','+'+FEE+' ر.س'],['car_pickup','من السيارة','بدون رسوم']];
+  const box=document.createElement('div'); box.className='sana-types';
+  box.innerHTML='<i></i>'+T.map(t=>`<button type="button" data-v="${t[0]}">${t[1]}<small>${t[2]}</small></button>`).join('');
+  sel.after(box);
+  const sum=document.createElement('div'); sum.id='sanaSum'; items.after(sum);
+  const icon=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${p}</svg>`;
+  m.querySelectorAll('.pay-option').forEach(l=>l.insertAdjacentHTML('afterbegin', icon(
+    l.querySelector('input').value==='cod'
+      ? '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>'
+      : '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/>')));
+  function sync(){
+    const v=sel.value; m.dataset.type=v;
+    box.style.setProperty('--i', T.findIndex(t=>t[0]===v));
+    box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.v===v));
+    const el=items.querySelector('.cart-sum b'), btn=$('#orderSubmit');
+    if(!el){ sum.innerHTML=''; btn?.removeAttribute('data-total'); return; }
+    const s=parseFloat(el.textContent)||0, f=v==='delivery'?FEE:0, total=Math.round((s+f)*100)/100;
+    sum.innerHTML=`<div><span>المنتجات</span><span>${s} ر.س</span></div>`+
+      (f?`<div><span>رسوم التوصيل</span><span>${f} ر.س</span></div>`:'')+
+      `<div class="t"><span>الإجمالي</span><span>${total} ر.س</span></div>`;
+    btn?.setAttribute('data-total', total+' ر.س');
+  }
+  box.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return;
+    sel.value=b.dataset.v; sel.dispatchEvent(new Event('change',{bubbles:true})); sync(); });
+  sel.addEventListener('change', sync);
+  new MutationObserver(sync).observe(items,{childList:true});
+  new MutationObserver(sync).observe(m,{attributes:true,attributeFilter:['class']});
+  sync();
+})();
+</script>
